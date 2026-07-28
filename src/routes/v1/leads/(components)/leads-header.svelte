@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import * as ButtonGroup from '$lib/components/ui/button-group/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import type { ListType } from '$lib/data/contacts.svelte';
 	import { enrichmentUi } from './enrichments-state.svelte';
+	import Separator from '$lib/components/ui/separator/separator.svelte';
 
 	let {
 		type = 'people',
@@ -26,38 +28,43 @@
 		{@render filter?.()}
 	</div>
 
-	<div class="flex shrink-0 items-center gap-1">
+	<div class="flex shrink-0 items-center gap-2">
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
-					<Button size="sm" class="pr-1.5" {...props}>
-						Actions
-						<Icon name="keyboard_arrow_down" class="text-[16px] opacity-60" />
+					<Button size="icon-sm" variant="ghost" {...props}>
+						<Icon name="more_vert" class="text-[16px] opacity-60" />
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end" class="w-48">
 				<DropdownMenu.Item>
-					<Icon name="auto_awesome" class="text-grey-600" />
-					Enrich {entityPlural}
+					<Icon name="add" class="text-grey-600" />
+					Import people from...
 				</DropdownMenu.Item>
 				<DropdownMenu.Item>
 					<Icon name={type === 'company' ? 'search' : 'search'} class="text-grey-600" />
 					Find similar {entityPlural}
 				</DropdownMenu.Item>
-
-				<DropdownMenu.Separator />
-
-				<DropdownMenu.Item>
-					<Icon name="sync" class="text-grey-600" />
-					Sync to CRM
-				</DropdownMenu.Item>
-				<DropdownMenu.Item>
-					<Icon name="download" class="text-grey-600" />
-					Export as...
-				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
+
+		<Button size="sm" variant="outline">
+			<Icon name="drive_file_move" class="text-grey-600" />
+			Move to...
+		</Button>
+
+		<ButtonGroup.Root>
+			<Button size="sm" variant="outline">Export as...</Button>
+			<Button size="icon-sm" variant="outline">
+				<Icon name="cloud_sync" class="text-grey-600" />
+			</Button>
+		</ButtonGroup.Root>
+
+		<Button size="sm">
+			<Icon name="auto_awesome" class="opacity-75" />
+			Enrich
+		</Button>
 
 		{#if type === 'people' && enrichmentUi.collapsed}
 			<Button
