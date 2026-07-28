@@ -91,9 +91,7 @@
 	function startEnrichment() {
 		// The list picked in the submenu — deferred "New list" gets created now.
 		const listId =
-			selectedListId === NEW_LIST_ID
-				? createList('people').id
-				: (selectedListId ?? undefined);
+			selectedListId === NEW_LIST_ID ? createList('people').id : (selectedListId ?? undefined);
 		onEnrich([...checkedFields], listId);
 		open = false;
 	}
@@ -160,7 +158,10 @@
 					<ListIcon icon="add" color="grey" class="size-5 rounded-[4px]" />
 					New list
 				{:else}
-					<ListIcon icon="folder" color="grey" class="size-5 rounded-[4px]" />
+					<ListIcon
+						icon="folder"
+						class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+					/>
 
 					Select list
 				{/if}

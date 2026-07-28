@@ -7,7 +7,7 @@
 		icon,
 		color,
 		class: className
-	}: { icon: string; color: ListColor; class?: string } = $props();
+	}: { icon: string; color?: ListColor; class?: string } = $props();
 </script>
 
 <!-- data-color-lock keeps dropdown items from recoloring the chip on hover. -->
@@ -15,7 +15,7 @@
 	data-color-lock
 	class={cn(
 		'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
-		LIST_COLORS[color].chip,
+		color && LIST_COLORS[color].chip,
 		className
 	)}
 >
