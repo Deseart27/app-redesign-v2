@@ -1,0 +1,81 @@
+<script lang="ts" module>
+	import type { TableColumn } from './data-table.svelte';
+
+	export const PEOPLE_COLUMNS: TableColumn[] = [
+		{ key: 'name', label: 'Name', icon: 'person' },
+		{ key: 'jobTitle', label: 'Job title', icon: 'work' },
+		{ key: 'company', label: 'Company', icon: 'domain' },
+		{
+			key: 'mobileNumber',
+			label: 'Phone number',
+			icon: 'custom-phone',
+			enrichChip: 'bg-brand-100'
+		},
+		{
+			key: 'workEmail',
+			label: 'Work email',
+			icon: 'custom-work_email',
+			enrichChip: 'bg-pink-100'
+		},
+		{
+			key: 'personalEmail',
+			label: 'Personal email',
+			icon: 'custom-personal_email',
+			enrichChip: 'bg-blue-100'
+		},
+		{ key: 'location', label: 'Location', icon: 'place' },
+		{ key: 'socialUrl', label: 'Social URL', icon: 'link' },
+		{ key: 'companyHeadcount', label: 'Company headcount', icon: 'groups' },
+		{ key: 'companyLocation', label: 'Company location', icon: 'pin_drop' },
+		{ key: 'companyIndustry', label: 'Company industry', icon: 'category' },
+		{ key: 'companyFunding', label: 'Company funding', icon: 'paid' }
+	];
+</script>
+
+<script lang="ts">
+	import { page } from '$app/state';
+	import {
+		fieldAttempted,
+		fieldPending,
+		fieldValues,
+		startContactEnrichment,
+		type Contact,
+		type EnrichmentTarget
+	} from '$lib/data/contacts.svelte';
+	import EnrichDropdown, {
+		type EnrichField
+	} from '../../search/(components)/enrich-dropdown.svelte';
+	import DataTable, { type CellState, type TableRow } from './data-table.svelte';
+
+	let { people }: { people: Contact[] } = $props();
+
+	const ENRICHABLE = new Set<string>(['mobileNumber', 'workEmail', 'personalEmail']);
+
+	function cellState(row: TableRow, key: string): CellState {
+		if (!ENRICHABLE.has(key)) return { kind: 'default' };
+		const contact = row as Contact;
+		const field = key as EnrichmentTarget;
+		if (fieldPending(contact, field)) return { kind: 'pending' };
+		const attempted = fieldAttempted(contact, field);
+		if (!contact[field]) {
+			if (attempted) return { kind: 'not-found' };
+			// Blank fill-in rows keep plain editable cells, no Find button.
+			return contact.name ? { kind: 'find' } : { kind: 'default' };
+		}
+		// Statuses only exist for enriched values — manual entries stay plain.
+		if (!attempted) return { kind: 'default' };
+		return { kind: 'values', values: fieldValues(contact, field) };
+	}
+
+</script>
+
+{#snippet findCell(row: TableRow, key: string)}
+	<EnrichDropdown
+		field={key as EnrichField}
+		personName={row.name}
+		preselectedListId={page.params.listId ?? null}
+		onEnrich={(fields, listId) => startContactEnrichment(row as Contact, fields, 'Leads', listId)}
+	/>
+{/snippet}
+
+<DataTable rows={people} columns={PEOPLE_COLUMNS} {cellState} {findCell} />

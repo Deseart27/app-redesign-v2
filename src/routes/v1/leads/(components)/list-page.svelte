@@ -1,0 +1,156 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import Button from '$lib/components/ui/button/button.svelte';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import {
+		basePath,
+		db,
+		deleteList,
+		listPath,
+		touchList,
+		type ListType
+	} from '$lib/data/contacts.svelte';
+	import ColumnFilters from './column-filters.svelte';
+	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
+	import { enrichmentUi } from './enrichments-state.svelte';
+	import { matchesFilters } from './filters';
+	import { filtersUi } from './filters-state.svelte';
+	import IconPicker from './icon-picker.svelte';
+	import LeadsHeader from './leads-header.svelte';
+	import PeopleTable, { PEOPLE_COLUMNS } from './people-table.svelte';
+
+	let { type }: { type: ListType } = $props();
+
+	const list = $derived(
+		db.lists.find((candidate) => candidate.id === page.params.listId && candidate.type === type)
+	);
+
+	// A list opened under the wrong section redirects to its canonical URL.
+	$effect(() => {
+		const misplaced = db.lists.find(
+			(candidate) => candidate.id === page.params.listId && candidate.type !== type
+		);
+		if (misplaced) goto(listPath(misplaced), { replaceState: true });
+	});
+
+	let renaming = $state(false);
+	// Column filters stack on top of the list scope and job filter — shared
+	// session state, so they survive navigating between lists and views.
+	const filters = $derived(filtersUi[type]);
+
+	const visiblePeople = $derived.by(() => {
+		if (!list || list.type !== 'people') return [];
+		const jobId = enrichmentUi.selectedJobId;
+		return db.contacts.filter(
+			(contact) =>
+				contact.listIds.includes(list.id) &&
+				(!jobId || contact.enrichmentIds.includes(jobId)) &&
+				matchesFilters(contact, filters)
+		);
+	});
+
+	const visibleCompanies = $derived.by(() => {
+		if (!list || list.type !== 'company') return [];
+		return db.companies.filter(
+			(company) => company.listIds.includes(list.id) && matchesFilters(company, filters)
+		);
+	});
+
+	const count = $derived(type === 'company' ? visibleCompanies.length : visiblePeople.length);
+
+	function commitRename(value: string) {
+		if (list && value.trim() && value.trim() !== list.name) {
+			list.name = value.trim();
+			touchList(list);
+		}
+		renaming = false;
+	}
+
+	function onDelete() {
+		if (!list) return;
+		deleteList(list.id);
+		goto(basePath(type));
+	}
+</script>
+
+{#if list}
+	<LeadsHeader {type}>
+		{#snippet left()}
+			<!-- List icon & color picker -->
+			<IconPicker {list} />
+
+			<!-- List name with Rename / Export / Delete -->
+			{#if renaming}
+				<input
+					value={list.name}
+					type="text"
+					aria-label="List name"
+					class="ml-0.5 h-8 w-48 rounded-md border border-grey-200 bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+					{@attach (node) => {
+						node.focus();
+						node.select();
+					}}
+					onblur={(event) => commitRename(event.currentTarget.value)}
+					onkeydown={(event) => {
+						if (event.key === 'Enter') event.currentTarget.blur();
+						if (event.key === 'Escape') renaming = false;
+					}}
+				/>
+			{:else}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button
+								variant="ghost"
+								size="sm"
+								class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
+								{...props}
+							>
+								{list.name}
+								<span class="font-normal text-grey-600 tabular-nums">{count}</span>
+								<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start" class="w-40">
+						<DropdownMenu.Item onclick={() => (renaming = true)}>
+							<Icon name="edit" class="text-grey-600" />
+							Rename
+						</DropdownMenu.Item>
+						<DropdownMenu.Item>
+							<Icon name="download" class="text-grey-600" />
+							Export
+						</DropdownMenu.Item>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item variant="destructive" onclick={onDelete}>
+							<Icon name="delete" />
+							Delete
+						</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			{/if}
+		{/snippet}
+		{#snippet filter()}
+			<ColumnFilters
+				columns={list.type === 'company' ? COMPANY_COLUMNS : PEOPLE_COLUMNS}
+				{filters}
+			/>
+		{/snippet}
+	</LeadsHeader>
+
+	{#if list.type === 'company'}
+		<CompaniesTable companies={visibleCompanies} />
+	{:else}
+		<PeopleTable people={visiblePeople} />
+	{/if}
+{:else}
+	<div class="flex flex-1 flex-col items-center justify-center gap-2">
+		<Icon name="folder_off" class="text-[28px] text-grey-500" />
+		<p class="text-sm font-medium text-grey-900">This list doesn't exist</p>
+		<Button variant="outline" size="sm" href={basePath(type)}>
+			Back to {type === 'company' ? 'companies' : 'people'}
+		</Button>
+	</div>
+{/if}

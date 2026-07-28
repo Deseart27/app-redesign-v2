@@ -1,0 +1,1238 @@
+/**
+ * Mock data layer for the contacts prototype.
+ * Everything lives in memory — edits (renames, cell edits, deletions)
+ * persist for the duration of the session only.
+ */
+
+export type ListColor = keyof typeof LIST_COLORS;
+
+/**
+ * Full literal class strings so Tailwind can statically extract them.
+ * `chip` styles the small rounded list icon, `icon` tints icons in the picker
+ * grid, `swatch` is the saturated round color swatch in the picker.
+ */
+export const LIST_COLORS = {
+	grey: { chip: 'bg-grey-100 text-grey-600', icon: 'text-grey-600', swatch: 'bg-grey-500' },
+	pink: { chip: 'bg-pink-100 text-pink-400', icon: 'text-pink-400', swatch: 'bg-pink-400' },
+	blue: { chip: 'bg-blue-100 text-blue-400', icon: 'text-blue-400', swatch: 'bg-blue-400' },
+	yellow: {
+		chip: 'bg-yellow-100 text-yellow-500',
+		icon: 'text-yellow-500',
+		swatch: 'bg-yellow-400'
+	},
+	brand: { chip: 'bg-brand-100 text-brand-500', icon: 'text-brand-500', swatch: 'bg-brand-500' },
+	green: { chip: 'bg-green-100 text-green-500', icon: 'text-green-500', swatch: 'bg-green-500' },
+	red: { chip: 'bg-red-100 text-red-400', icon: 'text-red-400', swatch: 'bg-red-400' },
+	orange: {
+		chip: 'bg-orange-100 text-orange-400',
+		icon: 'text-orange-400',
+		swatch: 'bg-orange-400'
+	},
+	teal: { chip: 'bg-teal-100 text-teal-500', icon: 'text-teal-500', swatch: 'bg-teal-500' }
+} as const;
+
+export interface ListIconOption {
+	/** Material Icons Round ligature name. */
+	name: string;
+	/** Human-readable label — searched along with name and keywords. */
+	label: string;
+	keywords?: string[];
+}
+
+/** Curated Material icons for B2B lead lists, with searchable labels. */
+export const LIST_ICONS: ListIconOption[] = [
+	// Organizing
+	{ name: 'folder', label: 'Folder' },
+	{ name: 'folder_special', label: 'Starred folder' },
+	{ name: 'star', label: 'Star', keywords: ['favorite'] },
+	{ name: 'favorite', label: 'Heart', keywords: ['favorite', 'love'] },
+	{ name: 'bookmark', label: 'Bookmark', keywords: ['save'] },
+	{ name: 'label', label: 'Label', keywords: ['tag'] },
+	{ name: 'category', label: 'Category', keywords: ['shapes', 'segment'] },
+	{ name: 'dashboard', label: 'Dashboard', keywords: ['overview'] },
+	{ name: 'push_pin', label: 'Pin' },
+	{ name: 'flag', label: 'Flag', keywords: ['milestone', 'priority'] },
+	{ name: 'verified', label: 'Verified', keywords: ['badge', 'check', 'qualified'] },
+	{ name: 'auto_awesome', label: 'Sparkles', keywords: ['ai', 'magic', 'enrich'] },
+	{ name: 'bolt', label: 'Lightning', keywords: ['energy', 'fast'] },
+	{ name: 'rocket_launch', label: 'Rocket', keywords: ['launch', 'startup'] },
+	{ name: 'lightbulb', label: 'Idea', keywords: ['bulb', 'innovation'] },
+	{ name: 'diamond', label: 'Diamond', keywords: ['premium', 'vip'] },
+	{ name: 'local_fire_department', label: 'Fire', keywords: ['hot', 'warm leads'] },
+	{ name: 'eco', label: 'Leaf', keywords: ['green', 'sustainability', 'climate'] },
+	{ name: 'emoji_events', label: 'Trophy', keywords: ['winner', 'award', 'won'] },
+	{ name: 'workspace_premium', label: 'Medal', keywords: ['certified', 'premium'] },
+	{ name: 'thumb_up', label: 'Thumbs up', keywords: ['like', 'approved'] },
+	// People & roles
+	{ name: 'person', label: 'Person', keywords: ['contact', 'user'] },
+	{ name: 'group', label: 'People', keywords: ['team', 'contacts'] },
+	{ name: 'groups', label: 'Community', keywords: ['audience', 'crowd'] },
+	{ name: 'badge', label: 'ID badge', keywords: ['employee', 'name tag'] },
+	{ name: 'support_agent', label: 'Support agent', keywords: ['customer service', 'headset'] },
+	{ name: 'engineering', label: 'Engineer', keywords: ['developer', 'technical', 'hard hat'] },
+	{ name: 'school', label: 'Graduation cap', keywords: ['education', 'university', 'alumni'] },
+	{ name: 'psychology', label: 'Brain', keywords: ['mind', 'psychology', 'thinking'] },
+	// Companies & industries
+	{ name: 'work', label: 'Briefcase', keywords: ['job', 'business'] },
+	{ name: 'business_center', label: 'Business case', keywords: ['portfolio', 'work'] },
+	{ name: 'domain', label: 'Company', keywords: ['office', 'building', 'organization'] },
+	{ name: 'apartment', label: 'Apartment building', keywords: ['real estate', 'property'] },
+	{ name: 'corporate_fare', label: 'Corporate building', keywords: ['enterprise', 'headquarters'] },
+	{ name: 'factory', label: 'Factory', keywords: ['manufacturing', 'industrial'] },
+	{ name: 'storefront', label: 'Storefront', keywords: ['shop', 'retail', 'smb'] },
+	{ name: 'store', label: 'Store', keywords: ['shop', 'commerce'] },
+	{ name: 'precision_manufacturing', label: 'Robot arm', keywords: ['automation', 'robotics'] },
+	{ name: 'local_shipping', label: 'Truck', keywords: ['logistics', 'delivery', 'freight'] },
+	{ name: 'agriculture', label: 'Tractor', keywords: ['farming', 'agtech'] },
+	{ name: 'construction', label: 'Tools', keywords: ['builder', 'hammer', 'wrench'] },
+	{ name: 'science', label: 'Flask', keywords: ['lab', 'research', 'chemistry'] },
+	{ name: 'biotech', label: 'Microscope', keywords: ['pharma', 'life science'] },
+	{ name: 'medical_services', label: 'Medical bag', keywords: ['health', 'doctor', 'healthcare'] },
+	{ name: 'restaurant', label: 'Restaurant', keywords: ['food', 'hospitality', 'dining'] },
+	// Sales & marketing
+	{ name: 'campaign', label: 'Megaphone', keywords: ['marketing', 'announcement', 'outreach'] },
+	{ name: 'sell', label: 'Price tag', keywords: ['sales', 'deal', 'discount'] },
+	{ name: 'shopping_cart', label: 'Shopping cart', keywords: ['ecommerce', 'buyer'] },
+	{ name: 'trending_up', label: 'Growth chart', keywords: ['trend', 'increase', 'growth'] },
+	{ name: 'insights', label: 'Insights', keywords: ['analytics', 'chart'] },
+	{ name: 'bar_chart', label: 'Bar chart', keywords: ['analytics', 'stats'] },
+	{ name: 'pie_chart', label: 'Pie chart', keywords: ['analytics', 'share'] },
+	{ name: 'leaderboard', label: 'Leaderboard', keywords: ['ranking', 'top'] },
+	{ name: 'track_changes', label: 'Target', keywords: ['goal', 'aim', 'icp'] },
+	// Communication
+	{ name: 'email', label: 'Envelope', keywords: ['mail', 'message', 'outreach'] },
+	{ name: 'phone', label: 'Phone', keywords: ['call', 'dial', 'cold call'] },
+	{ name: 'chat', label: 'Chat bubble', keywords: ['message', 'conversation'] },
+	{ name: 'forum', label: 'Conversation', keywords: ['discussion', 'community'] },
+	{ name: 'send', label: 'Paper plane', keywords: ['send', 'sequence'] },
+	{ name: 'alternate_email', label: 'At sign', keywords: ['email', 'mention'] },
+	{ name: 'contact_mail', label: 'Contact card', keywords: ['address book', 'crm'] },
+	// Finance
+	{ name: 'attach_money', label: 'Dollar', keywords: ['money', 'revenue', 'pricing'] },
+	{ name: 'payments', label: 'Banknotes', keywords: ['payment', 'cash', 'fintech'] },
+	{ name: 'paid', label: 'Coin', keywords: ['money', 'paid'] },
+	{ name: 'savings', label: 'Piggy bank', keywords: ['savings', 'budget'] },
+	{ name: 'credit_card', label: 'Credit card', keywords: ['payment', 'billing'] },
+	{ name: 'account_balance', label: 'Bank', keywords: ['finance', 'institution', 'funding'] },
+	{ name: 'account_balance_wallet', label: 'Wallet', keywords: ['money', 'spend'] },
+	{ name: 'monetization_on', label: 'Money circle', keywords: ['revenue', 'monetize'] },
+	// Tech
+	{ name: 'computer', label: 'Laptop', keywords: ['device', 'it'] },
+	{ name: 'memory', label: 'Chip', keywords: ['hardware', 'semiconductor', 'ai'] },
+	{ name: 'cloud', label: 'Cloud', keywords: ['saas', 'hosting'] },
+	{ name: 'code', label: 'Code', keywords: ['developer', 'software'] },
+	{ name: 'terminal', label: 'Terminal', keywords: ['console', 'cli', 'developer'] },
+	{ name: 'smartphone', label: 'Smartphone', keywords: ['mobile', 'app'] },
+	{ name: 'security', label: 'Shield', keywords: ['cybersecurity', 'protection'] },
+	{ name: 'lock', label: 'Lock', keywords: ['security', 'private'] },
+	{ name: 'storage', label: 'Database', keywords: ['data', 'server'] },
+	{ name: 'api', label: 'API', keywords: ['integration', 'developer'] },
+	// Geography
+	{ name: 'public', label: 'Globe', keywords: ['world', 'international', 'global'] },
+	{ name: 'language', label: 'Website globe', keywords: ['web', 'international'] },
+	{ name: 'map', label: 'Map', keywords: ['territory', 'region'] },
+	{ name: 'place', label: 'Map pin', keywords: ['location', 'local'] },
+	{ name: 'location_city', label: 'City', keywords: ['urban', 'metro'] },
+	{ name: 'flight', label: 'Airplane', keywords: ['travel', 'international'] },
+	{ name: 'explore', label: 'Compass', keywords: ['discover', 'navigate'] },
+	{ name: 'travel_explore', label: 'Search globe', keywords: ['prospecting', 'global search'] },
+	// Time & planning
+	{ name: 'event', label: 'Calendar', keywords: ['date', 'meeting', 'conference'] },
+	{ name: 'schedule', label: 'Clock', keywords: ['time', 'follow-up', 'later'] }
+];
+
+export type ListType = 'people' | 'company';
+
+export interface ContactList {
+	id: string;
+	name: string;
+	icon: string;
+	color: ListColor;
+	createdByMe: boolean;
+	type: ListType;
+	owner: string;
+	/** ISO timestamp. */
+	createdAt: string;
+	/** ISO timestamp of the last modification — the sidebar sorts on this. */
+	updatedAt: string;
+}
+
+/** Relative to "now" so date-based filters stay meaningful over time. */
+function daysAgo(days: number): string {
+	return new Date(Date.now() - days * 86_400_000).toISOString();
+}
+
+/** The signed-in user in the prototype — owner of "created by me" lists. */
+export const CURRENT_USER = 'Enzo Romera';
+
+export interface Contact {
+	id: string;
+	name: string;
+	company: string;
+	socialUrl: string;
+	mobileNumber: string;
+	workEmail: string;
+	personalEmail: string;
+	location: string;
+	jobTitle: string;
+	companyHeadcount: string;
+	companyLocation: string;
+	companyIndustry: string;
+	companyFunding: string;
+	listIds: string[];
+	/** Enrichment jobs this contact was part of. */
+	enrichmentIds: string[];
+	/** Search database person this lead was saved from, when it came from Search. */
+	searchPersonId?: string;
+}
+
+export interface Company {
+	id: string;
+	name: string;
+	website: string;
+	socialUrl: string;
+	headcount: string;
+	location: string;
+	industry: string;
+	funding: string;
+	listIds: string[];
+}
+
+export type EnrichmentType = 'contact-info' | 'reverse-lookup' | 'crm';
+export type EnrichmentStatus = 'completed' | 'in-progress' | 'failed';
+/** Contact fields an enrichment can find. */
+export type EnrichmentTarget = 'mobileNumber' | 'workEmail' | 'personalEmail';
+
+export interface EnrichmentJob {
+	id: string;
+	type: EnrichmentType;
+	status: EnrichmentStatus;
+	/** Fields the job tried to find. */
+	targets: EnrichmentTarget[];
+	/** Where the input came from: 'CSV upload', 'Leads', 'Search', 'HubSpot'... */
+	source: string;
+	createdBy: string;
+	/** ISO timestamp. */
+	createdAt: string;
+	/** ISO timestamp — absent while running or failed. */
+	completedAt?: string;
+	/** Size of the waterfall of data providers queried. */
+	providersChecked: number;
+	/** Fraction of contacts processed so far, 0–1. Always 1 once completed. */
+	progress: number;
+}
+
+const TARGET_LABELS: Record<EnrichmentTarget, string> = {
+	mobileNumber: 'Phone',
+	workEmail: 'Work email',
+	personalEmail: 'Personal email'
+};
+
+/**
+ * Jobs are named after what they do: "Phone enrichment", "Full enrichment",
+ * "Phone + Work email enrichment", "Reverse email lookup", "CRM enrichment".
+ */
+export function enrichmentJobName(job: EnrichmentJob): string {
+	if (job.type === 'crm') return 'CRM enrichment';
+	if (job.type === 'reverse-lookup') return 'Reverse email lookup';
+	if (ENRICHMENT_TARGETS.every((target) => job.targets.includes(target))) {
+		return 'Full enrichment';
+	}
+	const labels = ENRICHMENT_TARGETS.filter((target) => job.targets.includes(target)).map(
+		(target) => TARGET_LABELS[target]
+	);
+	return `${labels.join(' + ')} enrichment`;
+}
+
+const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
+	{
+		// "Phone enrichment" — failed before processing anyone.
+		id: 'enr-conference-phones',
+		type: 'contact-info',
+		status: 'failed',
+		targets: ['mobileNumber'],
+		source: 'CSV upload',
+		createdBy: 'Benjamin Douablin',
+		createdAt: daysAgo(60),
+		providersChecked: 3,
+		progress: 0
+	},
+	{
+		// "Full enrichment" — ran on a selection of favorites.
+		id: 'enr-favorites-full',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail', 'personalEmail'],
+		source: 'Leads',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(2),
+		completedAt: daysAgo(1.9),
+		providersChecked: 24,
+		progress: 1
+	},
+	{
+		// "Work email enrichment" — outbound campaign input.
+		id: 'enr-q3-outbound',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['workEmail'],
+		source: 'CSV upload',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(9),
+		completedAt: daysAgo(8.9),
+		providersChecked: 18,
+		progress: 1
+	},
+	{
+		// "Personal email enrichment" — recruiting reaches candidates on
+		// personal channels, not work email.
+		id: 'enr-candidates-personal',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['personalEmail'],
+		source: 'CSV upload',
+		createdBy: 'Sarah Chen',
+		createdAt: daysAgo(21),
+		completedAt: daysAgo(20.8),
+		providersChecked: 15,
+		progress: 1
+	},
+	{
+		// "Work email + Personal email enrichment" — webinar attendees.
+		id: 'enr-webinar-emails',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['workEmail', 'personalEmail'],
+		source: 'CSV upload',
+		createdBy: 'Camille Fontaine',
+		createdAt: daysAgo(35),
+		completedAt: daysAgo(34.9),
+		providersChecked: 9,
+		progress: 1
+	}
+];
+
+const SEED_LISTS: Array<Omit<ContactList, 'updatedAt'>> = [
+	{
+		id: 'favorites',
+		name: 'Favorites',
+		icon: 'favorite',
+		color: 'pink',
+		createdByMe: true,
+		type: 'people',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(3)
+	},
+	{
+		id: 'enzos-list',
+		name: 'Enzo’s list',
+		icon: 'folder',
+		color: 'blue',
+		createdByMe: true,
+		type: 'people',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(12)
+	},
+	{
+		id: 'creative-collaborators',
+		name: 'Creative Collaborators',
+		icon: 'star',
+		color: 'yellow',
+		createdByMe: false,
+		type: 'people',
+		owner: 'Sarah Chen',
+		createdAt: daysAgo(26)
+	},
+	{
+		// The recruiting use case: the only list whose contacts carry
+		// personal emails (candidates are reached outside work channels).
+		id: 'engineering-candidates',
+		name: 'Engineering Candidates',
+		icon: 'engineering',
+		color: 'brand',
+		createdByMe: true,
+		type: 'people',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(45)
+	},
+	{
+		id: 'tech-innovators-network',
+		name: 'Tech Innovators Network',
+		icon: 'phone',
+		color: 'green',
+		createdByMe: false,
+		type: 'people',
+		owner: 'Benjamin Douablin',
+		createdAt: daysAgo(80)
+	},
+	{
+		id: 'global-business-connect',
+		name: 'Global Business Connect',
+		icon: 'email',
+		color: 'red',
+		createdByMe: false,
+		type: 'people',
+		owner: 'Camille Fontaine',
+		createdAt: daysAgo(170)
+	},
+	{
+		id: 'saas-scaleups',
+		name: 'SaaS Scale-ups',
+		icon: 'cloud',
+		color: 'blue',
+		createdByMe: true,
+		type: 'company',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(5)
+	},
+	{
+		id: 'ai-startups',
+		name: 'AI Startups',
+		icon: 'memory',
+		color: 'brand',
+		createdByMe: true,
+		type: 'company',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(20)
+	},
+	{
+		id: 'fintech-targets',
+		name: 'Fintech Targets',
+		icon: 'account_balance',
+		color: 'green',
+		createdByMe: false,
+		type: 'company',
+		owner: 'Benjamin Douablin',
+		createdAt: daysAgo(60)
+	},
+	{
+		id: 'enterprise-accounts',
+		name: 'Enterprise Accounts',
+		icon: 'domain',
+		color: 'teal',
+		createdByMe: false,
+		type: 'company',
+		owner: 'Sarah Chen',
+		createdAt: daysAgo(120)
+	},
+	{
+		id: 'series-b-plus',
+		name: 'Series B and beyond',
+		icon: 'trending_up',
+		color: 'orange',
+		createdByMe: true,
+		type: 'company',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(200)
+	}
+];
+
+/** First rows match the Figma design exactly. */
+const DESIGNED_CONTACTS: Array<[name: string, company: string, phone: string]> = [
+	['Benjamin Douablin', 'FullEnrich', '(415) 555-3782'],
+	['Sophia Rodriguez', 'EcoInnovate', '(212) 555-6421'],
+	['Liam Johnson', 'TechSavvy', '(305) 555-0198'],
+	['Olivia Smith', 'HealthSphere', '(718) 555-1123'],
+	['Noah Brown', 'MarketPulse', '(408) 555-2938'],
+	['Emma Davis', 'DataStream', '(617) 555-7654'],
+	['Ava Wilson', 'DesignHive', '(202) 555-4871'],
+	['Mason Garcia', 'FinTech Solutions', '(804) 555-9321'],
+	['Isabella Martinez', 'CreativeImpact', '(210) 555-4826'],
+	['Lucas Anderson', 'SmartTech', '(415) 555-7390'],
+	['Charlotte Thompson', 'GlobalReach', '(505) 555-1274'],
+	['Ethan Taylor', 'NextGen Ventures', '(916) 555-0453'],
+	['Amelia White', 'UrbanGrowth', '(303) 555-9912'],
+	['James Harris', 'CloudSolutions', '(212) 555-6047'],
+	['Harper Lee', 'VirtualVista', '(718) 555-2233'],
+	['Alexander Clark', 'Innovative Minds', '(504) 555-1684'],
+	['Sofia Lewis', 'WebArtistry', '(773) 555-3456']
+];
+
+const FIRST_NAMES = [
+	'Aiden',
+	'Bella',
+	'Carter',
+	'Delphine',
+	'Elias',
+	'Fiona',
+	'Gabriel',
+	'Hana',
+	'Ines',
+	'Jasper',
+	'Kaia',
+	'Leo',
+	'Maya',
+	'Nina',
+	'Oscar',
+	'Priya',
+	'Quentin',
+	'Rosa',
+	'Samuel',
+	'Tessa',
+	'Ulysse',
+	'Valentina',
+	'Wesley',
+	'Ximena',
+	'Yann',
+	'Zoe',
+	'Amir',
+	'Brooke',
+	'Cyrus',
+	'Daphne',
+	'Emil',
+	'Freya',
+	'Hugo',
+	'Iris',
+	'Jonas',
+	'Lena',
+	'Marius',
+	'Naomi',
+	'Pablo',
+	'Stella'
+];
+
+const LAST_NAMES = [
+	'Almeida',
+	'Baker',
+	'Carvalho',
+	'Dubois',
+	'Eriksen',
+	'Fischer',
+	'Gonzalez',
+	'Hoffmann',
+	'Ivanov',
+	'Jansen',
+	'Kowalski',
+	'Lambert',
+	'Moreau',
+	'Nakamura',
+	'Olsen',
+	'Petit',
+	'Quinn',
+	'Rossi',
+	'Silva',
+	'Tanaka',
+	'Ueda',
+	'Vidal',
+	'Weber',
+	'Xu',
+	'Yamamoto',
+	'Zimmermann',
+	'Andersson',
+	'Bianchi',
+	'Costa',
+	'Dupont',
+	'Engel',
+	'Fontaine',
+	'Garnier',
+	'Haas',
+	'Ito',
+	'Klein',
+	'Lopes',
+	'Meyer',
+	'Novak',
+	'Roux'
+];
+
+const COMPANIES = [
+	'BrightLoop',
+	'CloudNova',
+	'DataForge',
+	'EchoWorks',
+	'FlowState',
+	'GreenSpark',
+	'HyperGrid',
+	'InsightIQ',
+	'Junction Labs',
+	'KiteMetrics',
+	'LaunchPad',
+	'MetricWave',
+	'NorthBeam',
+	'OrbitSoft',
+	'PulseTech',
+	'QuantumLeaf',
+	'RiverStone',
+	'SignalPath',
+	'TerraByte',
+	'UpStream',
+	'VectorShift',
+	'WaveLength',
+	'XenonLabs',
+	'YieldWise',
+	'ZenithHQ',
+	'AtlasCore',
+	'BlueFern',
+	'CopperField',
+	'DriftWood',
+	'EmberGlow',
+	'FrostByte',
+	'GoldLeaf'
+];
+
+const CITIES = [
+	'San Francisco, CA',
+	'New York, NY',
+	'Paris, France',
+	'London, UK',
+	'Berlin, Germany',
+	'Austin, TX',
+	'Toronto, Canada',
+	'Amsterdam, Netherlands',
+	'Lisbon, Portugal',
+	'Barcelona, Spain',
+	'Sydney, Australia',
+	'Singapore',
+	'Boston, MA',
+	'Dublin, Ireland'
+];
+
+const JOB_TITLES = [
+	'CEO',
+	'CTO',
+	'Head of Sales',
+	'Account Executive',
+	'Growth Marketer',
+	'Product Manager',
+	'Software Engineer',
+	'Data Analyst',
+	'Customer Success Manager',
+	'Head of Marketing',
+	'Sales Development Rep',
+	'VP of Engineering',
+	'Recruiter',
+	'Operations Manager'
+];
+
+/** Titles for the recruiting list — its members are engineering candidates. */
+const CANDIDATE_TITLES = [
+	'Senior Software Engineer',
+	'Staff Engineer',
+	'Frontend Engineer',
+	'Backend Engineer',
+	'Full-Stack Developer',
+	'DevOps Engineer',
+	'Site Reliability Engineer',
+	'Machine Learning Engineer',
+	'Data Engineer',
+	'Engineering Manager'
+];
+
+const INDUSTRIES = [
+	'SaaS',
+	'Fintech',
+	'Healthtech',
+	'E-commerce',
+	'Cybersecurity',
+	'Martech',
+	'Edtech',
+	'AI & Machine Learning',
+	'Logistics',
+	'Real Estate',
+	'Media',
+	'Climate Tech'
+];
+
+const HEADCOUNTS = ['1-10', '11-50', '51-200', '201-500', '501-1,000', '1,000+'];
+
+const FUNDING_STAGES = [
+	'Bootstrapped',
+	'Pre-seed',
+	'Seed',
+	'Series A',
+	'Series B',
+	'Series C',
+	'Public'
+];
+
+/** Deterministic PRNG so mock data is identical on server and client. */
+export function mulberry32(seed: number) {
+	return () => {
+		seed |= 0;
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+/** Stable hash so a given company always gets the same attributes. */
+export function hashString(value: string): number {
+	let hash = 0;
+	for (let i = 0; i < value.length; i++) {
+		hash = (Math.imul(hash, 31) + value.charCodeAt(i)) | 0;
+	}
+	return Math.abs(hash);
+}
+
+function companyAttributes(company: string) {
+	const hash = hashString(company);
+	return {
+		companyHeadcount: HEADCOUNTS[hash % HEADCOUNTS.length],
+		companyLocation: CITIES[(hash >> 3) % CITIES.length],
+		companyIndustry: INDUSTRIES[(hash >> 6) % INDUSTRIES.length],
+		companyFunding: FUNDING_STAGES[(hash >> 9) % FUNDING_STAGES.length]
+	};
+}
+
+function slugify(name: string): string {
+	return name
+		.toLowerCase()
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+}
+
+/** Overlapping memberships, sized to feel realistic (~500 contacts total). */
+function membershipsFor(index: number): string[] {
+	// Candidates are recruiting prospects, not sales leads: they belong to
+	// the recruiting list only, keeping personal emails exclusive to it.
+	if (index % 4 === 1) return ['engineering-candidates'];
+	const ids: string[] = [];
+	if (index % 4 === 0) ids.push('favorites');
+	if (index % 2 === 1) ids.push('enzos-list');
+	if (index % 5 === 2) ids.push('creative-collaborators');
+	if (index % 5 === 3) ids.push('tech-innovators-network');
+	if (index % 3 === 2) ids.push('global-business-connect');
+	return ids;
+}
+
+/**
+ * Company list memberships are keyed on the company (not the contact), so
+ * every contact at the same company belongs to the same company lists.
+ */
+function companyMembershipsFor(company: string): string[] {
+	const hash = hashString(company);
+	const ids: string[] = [];
+	if (hash % 3 === 0) ids.push('saas-scaleups');
+	if (hash % 5 === 1) ids.push('ai-startups');
+	if (hash % 4 === 2) ids.push('fintech-targets');
+	if (hash % 5 === 3) ids.push('enterprise-accounts');
+	if (hash % 3 === 1) ids.push('series-b-plus');
+	return ids;
+}
+
+/**
+ * Jobs and lists are only related through their shared people, so seeding
+ * correlates some jobs with the lists whose members they ran on (covering a
+ * subset — some members were added after the run), plus index rules for
+ * runs that cut across lists.
+ */
+function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
+	// Candidates only ever go through the personal email run, so no other
+	// job can fill their fields (and no other job reaches them).
+	if (listIds.includes('engineering-candidates')) {
+		return index % 5 === 2 ? [] : ['enr-candidates-personal'];
+	}
+	const ids: string[] = [];
+	if (listIds.includes('favorites') && index % 5 !== 4) ids.push('enr-favorites-full');
+	if (listIds.includes('enzos-list') && index % 3 !== 0) ids.push('enr-q3-outbound');
+	if (index % 7 === 3) ids.push('enr-webinar-emails');
+	if (index % 9 === 5) ids.push('enr-conference-phones');
+	return ids;
+}
+
+/** Realistic hit rates: phones are hardest, personal emails are rare. */
+const HIT_RATES: Record<EnrichmentTarget, number> = {
+	mobileNumber: 0.87,
+	workEmail: 0.72,
+	personalEmail: 0.4
+};
+
+const PERSONAL_EMAIL_DOMAINS = ['gmail.com', 'gmail.com', 'outlook.com', 'yahoo.com', 'icloud.com'];
+
+function workEmailFor(contact: Pick<Contact, 'name' | 'company'>): string {
+	return `${slugify(contact.name).replaceAll('-', '.')}@${slugify(contact.company)}.com`;
+}
+
+function personalEmailFor(contact: Pick<Contact, 'name'>): string {
+	const hash = hashString(contact.name);
+	const domain = PERSONAL_EMAIL_DOMAINS[hash % PERSONAL_EMAIL_DOMAINS.length];
+	return `${slugify(contact.name).replaceAll('-', '.')}${(hash % 90) + 10}@${domain}`;
+}
+
+/** Whether a job has reached this contact yet (partial for running jobs). */
+export function jobProcessed(job: EnrichmentJob, contactId: string): boolean {
+	if (job.status === 'failed') return false;
+	if (job.status === 'completed') return true;
+	return hashString(`${job.id}|${contactId}`) % 100 < job.progress * 100;
+}
+
+/**
+ * Deterministic per-contact hit roll, shared across jobs so two jobs
+ * targeting the same field agree on the outcome.
+ */
+function fieldHit(contactId: string, field: EnrichmentTarget): boolean {
+	return (hashString(`${contactId}|${field}`) % 1000) / 1000 < HIT_RATES[field];
+}
+
+/** Whether a given job found a given field for a given contact. */
+export function jobFoundField(
+	job: EnrichmentJob,
+	contact: Contact,
+	field: EnrichmentTarget
+): boolean {
+	if (!job.targets.includes(field)) return false;
+	if (!jobProcessed(job, contact.id)) return false;
+	// Reverse lookups take emails as input, so the email is a given.
+	if (job.type === 'reverse-lookup' && field === 'workEmail') return true;
+	return fieldHit(contact.id, field);
+}
+
+const ENRICHMENT_TARGETS: EnrichmentTarget[] = ['mobileNumber', 'workEmail', 'personalEmail'];
+
+/**
+ * Writes enrichment outcomes into the contacts. Every value in the data is
+ * an enrichment result — never a manual entry: emails are filled on hits,
+ * and the seeded phone either becomes the found number or goes away.
+ */
+function applyEnrichmentResults(contacts: Contact[], jobs: EnrichmentJob[]) {
+	const jobById = new Map(jobs.map((job) => [job.id, job]));
+	for (const contact of contacts) {
+		const memberJobs = contact.enrichmentIds
+			.map((id) => jobById.get(id))
+			.filter((job) => job !== undefined);
+		for (const field of ENRICHMENT_TARGETS) {
+			const found = memberJobs.some((job) => jobFoundField(job, contact, field));
+			if (field === 'mobileNumber') {
+				if (!found) contact.mobileNumber = '';
+			} else if (found) {
+				contact[field] = field === 'workEmail' ? workEmailFor(contact) : personalEmailFor(contact);
+			}
+		}
+	}
+}
+
+function generateContacts(total: number): Contact[] {
+	const random = mulberry32(20260727);
+	const contacts: Contact[] = [];
+	const usedNames = new Set<string>();
+
+	for (let i = 0; i < total; i++) {
+		let name: string;
+		let company: string;
+		let phone: string;
+
+		if (i < DESIGNED_CONTACTS.length) {
+			[name, company, phone] = DESIGNED_CONTACTS[i];
+		} else {
+			do {
+				name = `${FIRST_NAMES[Math.floor(random() * FIRST_NAMES.length)]} ${LAST_NAMES[Math.floor(random() * LAST_NAMES.length)]}`;
+			} while (usedNames.has(name));
+			company = COMPANIES[Math.floor(random() * COMPANIES.length)];
+			const area = 201 + Math.floor(random() * 700);
+			phone = `(${area}) 555-${String(1000 + Math.floor(random() * 9000))}`;
+		}
+		usedNames.add(name);
+
+		const listIds = [...membershipsFor(i), ...companyMembershipsFor(company)];
+		const titles = listIds.includes('engineering-candidates') ? CANDIDATE_TITLES : JOB_TITLES;
+		contacts.push({
+			id: `contact-${i}`,
+			name,
+			company,
+			socialUrl: `linkedin.com/in/${slugify(name)}/`,
+			mobileNumber: phone,
+			workEmail: '',
+			personalEmail: '',
+			location: CITIES[Math.floor(random() * CITIES.length)],
+			jobTitle: titles[Math.floor(random() * titles.length)],
+			...companyAttributes(company),
+			listIds,
+			enrichmentIds: enrichmentMembershipsFor(i, listIds)
+		});
+	}
+
+	return contacts;
+}
+
+/** One company per unique contact company, sharing the same derived attributes. */
+function generateCompanies(contacts: Contact[]): Company[] {
+	const names = [...new Set(contacts.map((contact) => contact.company))];
+	return names.map((name) => {
+		const attributes = companyAttributes(name);
+		const slug = slugify(name);
+		return {
+			id: `company-${slug}`,
+			name,
+			website: `${slug}.com`,
+			socialUrl: `linkedin.com/company/${slug}/`,
+			headcount: attributes.companyHeadcount,
+			location: attributes.companyLocation,
+			industry: attributes.companyIndustry,
+			funding: attributes.companyFunding,
+			listIds: companyMembershipsFor(name)
+		};
+	});
+}
+
+export type DataMode = 'mock' | 'scratch';
+
+/**
+ * How the current session was started from the home page. Stays null until
+ * the user picks a mode there — deep links without a session are sent back
+ * to the home page by the root layout.
+ */
+export const session = $state({ mode: null as DataMode | null });
+
+export const db = $state({
+	lists: [] as ContactList[],
+	contacts: [] as Contact[],
+	companies: [] as Company[],
+	enrichments: [] as EnrichmentJob[]
+});
+
+/**
+ * (Re)initializes the in-memory database for a session. Mock data is cloned
+ * from the seeds on every call, so coming back to the home page and starting
+ * over always yields a pristine dataset.
+ */
+export function startSession(mode: DataMode) {
+	session.mode = mode;
+
+	if (mode === 'scratch') {
+		db.lists = [];
+		db.contacts = [];
+		db.companies = [];
+		db.enrichments = [];
+		return;
+	}
+
+	const enrichments = INITIAL_ENRICHMENTS.map((job) => ({ ...job, targets: [...job.targets] }));
+	const contacts = generateContacts(500);
+	applyEnrichmentResults(contacts, enrichments);
+	db.lists = SEED_LISTS.map((list) => ({ ...list, updatedAt: list.createdAt }));
+	db.contacts = contacts;
+	db.companies = generateCompanies(contacts);
+	db.enrichments = enrichments;
+}
+
+/** Root URL of a leads section. */
+export function basePath(type: ListType): string {
+	return type === 'company' ? '/v1/leads/companies' : '/v1/leads/people';
+}
+
+/** Canonical URL of a list, based on its type. */
+export function listPath(list: ContactList): string {
+	return `${basePath(list.type)}/${list.id}`;
+}
+
+export function contactsInList(listId: string): Contact[] {
+	return db.contacts.filter((contact) => contact.listIds.includes(listId));
+}
+
+export function contactsInEnrichment(jobId: string): Contact[] {
+	return db.contacts.filter((contact) => contact.enrichmentIds.includes(jobId));
+}
+
+export type EmailStatus = 'valid' | 'catch-all' | 'invalid';
+
+/**
+ * Deterministic verification status for one of a contact's email fields —
+ * null when that field is empty.
+ */
+export function emailStatus(
+	contact: Contact,
+	field: 'workEmail' | 'personalEmail'
+): EmailStatus | null {
+	if (!contact[field]) return null;
+	const roll = hashString(`${contact.id}|${field}|status`) % 100;
+	if (roll < 76) return 'valid';
+	if (roll < 91) return 'catch-all';
+	return 'invalid';
+}
+
+/** The lead a Search person was saved as, if any. */
+export function leadForSearchPerson(searchPersonId: string): Contact | undefined {
+	return db.contacts.find((contact) => contact.searchPersonId === searchPersonId);
+}
+
+/** Whether a running job is still trying to find this field for this contact. */
+export function fieldPending(contact: Contact, field: EnrichmentTarget): boolean {
+	return db.enrichments.some(
+		(job) =>
+			job.status === 'in-progress' &&
+			job.targets.includes(field) &&
+			contact.enrichmentIds.includes(job.id)
+	);
+}
+
+/** Whether any enrichment job has tried to find this field for this contact. */
+export function fieldAttempted(contact: Contact, field: EnrichmentTarget): boolean {
+	return db.enrichments.some(
+		(job) =>
+			contact.enrichmentIds.includes(job.id) &&
+			job.targets.includes(field) &&
+			jobProcessed(job, contact.id)
+	);
+}
+
+export type PhoneStatus = 'mobile' | 'landline';
+
+/**
+ * Deterministic line type for a contact's phone number —
+ * null when no number was found.
+ */
+export function phoneStatus(contact: Contact): PhoneStatus | null {
+	if (!contact.mobileNumber) return null;
+	return hashString(`${contact.id}|phone|status`) % 100 < 85 ? 'mobile' : 'landline';
+}
+
+/** A value's verification result, across emails and phones. */
+export type FieldStatus = EmailStatus | PhoneStatus;
+
+export interface FieldValue {
+	value: string;
+	status: FieldStatus;
+}
+
+// Best-to-worst, per field family.
+const EMAIL_SEVERITY: EmailStatus[] = ['valid', 'catch-all', 'invalid'];
+const PHONE_SEVERITY: PhoneStatus[] = ['mobile', 'landline'];
+
+/**
+ * Every value the waterfall returned for a field, primary first. Alternates
+ * are deterministic and never better than the primary — the waterfall would
+ * have promoted them otherwise.
+ */
+export function fieldValues(contact: Contact, field: EnrichmentTarget): FieldValue[] {
+	if (!contact[field]) return [];
+	const status = field === 'mobileNumber' ? phoneStatus(contact)! : emailStatus(contact, field)!;
+	const values: FieldValue[] = [{ value: contact[field], status }];
+	const roll = hashString(`${contact.id}|${field}|alternates`) % 100;
+	let extras = 0;
+	if (roll < 12) extras = 2;
+	else if (roll < 38) extras = 1;
+	const severities: FieldStatus[] = field === 'mobileNumber' ? PHONE_SEVERITY : EMAIL_SEVERITY;
+	const worst = severities.indexOf(status);
+	for (let i = 0; i < extras; i++) {
+		const statusRoll = hashString(`${contact.id}|${field}|alt|${i}`);
+		values.push({
+			value: alternateFieldValue(contact, field, i),
+			status: severities[worst + (statusRoll % (severities.length - worst))]
+		});
+	}
+	return values;
+}
+
+function alternateFieldValue(contact: Contact, field: EnrichmentTarget, index: number): string {
+	if (field === 'mobileNumber') {
+		const hash = hashString(`${contact.name}|phone-alt|${index}`);
+		return `(${201 + (hash % 700)}) 555-${String(1000 + (hash % 9000))}`;
+	}
+	const [first = 'contact', last = ''] = slugify(contact.name).split('-');
+	if (field === 'workEmail') {
+		const domain = slugify(contact.company);
+		return index === 0 ? `${first.charAt(0)}${last}@${domain}.com` : `${first}@${domain}.com`;
+	}
+	const hash = hashString(`${contact.name}|personal-alt|${index}`);
+	const domain = PERSONAL_EMAIL_DOMAINS[hash % PERSONAL_EMAIL_DOMAINS.length];
+	return `${first}${(hash % 90) + 10}@${domain}`;
+}
+
+export interface EnrichmentStats {
+	/** Contacts submitted to the job. */
+	total: number;
+	/** Contacts the job has run through so far (equals total once completed). */
+	processed: number;
+	phoneFound: number;
+	workEmailFound: number;
+	personalEmailFound: number;
+	/** Processed contacts with at least one targeted field found. */
+	withResults: number;
+	creditsSpent: number;
+	/** Fraction of processed contacts with at least one targeted field found. */
+	successRate: number;
+}
+
+/** 1 credit per email, 10 per phone number. */
+const CREDITS_PER_PHONE = 10;
+const CREDITS_PER_EMAIL = 1;
+
+/**
+ * Analytics derived from the same deterministic rolls that filled the data,
+ * so the numbers always match what the table shows. Pass `members` to scope
+ * the stats to a subset of the job's people (e.g. those in the open list).
+ */
+export function enrichmentStats(
+	job: EnrichmentJob,
+	members: Contact[] = contactsInEnrichment(job.id)
+): EnrichmentStats {
+	const processed = members.filter((contact) => jobProcessed(job, contact.id));
+	let phoneFound = 0;
+	let workEmailFound = 0;
+	let personalEmailFound = 0;
+	let anyFound = 0;
+	for (const contact of processed) {
+		const phone = jobFoundField(job, contact, 'mobileNumber');
+		const work = jobFoundField(job, contact, 'workEmail');
+		const personal = jobFoundField(job, contact, 'personalEmail');
+		if (phone) phoneFound++;
+		if (work) workEmailFound++;
+		if (personal) personalEmailFound++;
+		if (phone || work || personal) anyFound++;
+	}
+	return {
+		total: members.length,
+		processed: processed.length,
+		phoneFound,
+		workEmailFound,
+		personalEmailFound,
+		withResults: anyFound,
+		creditsSpent:
+			phoneFound * CREDITS_PER_PHONE + (workEmailFound + personalEmailFound) * CREDITS_PER_EMAIL,
+		successRate: processed.length === 0 ? 0 : anyFound / processed.length
+	};
+}
+
+export function createList(type: ListType = 'people'): ContactList {
+	const list: ContactList = {
+		id: `list-${Date.now().toString(36)}`,
+		name: 'Untitled list',
+		icon: 'folder',
+		color: 'grey',
+		createdByMe: true,
+		type,
+		owner: CURRENT_USER,
+		createdAt: new Date().toISOString(),
+		updatedAt: new Date().toISOString()
+	};
+	db.lists.push(list);
+	return list;
+}
+
+/** Marks a list as just modified so it moves to the top of the sidebar. */
+export function touchList(list: ContactList) {
+	list.updatedAt = new Date().toISOString();
+}
+
+/** Everything needed to save someone as a lead, minus the enrichable fields. */
+export type LeadInput = Pick<
+	Contact,
+	| 'name'
+	| 'company'
+	| 'socialUrl'
+	| 'location'
+	| 'jobTitle'
+	| 'companyHeadcount'
+	| 'companyLocation'
+	| 'companyIndustry'
+	| 'companyFunding'
+	| 'searchPersonId'
+>;
+
+/**
+ * Starts a contact-info enrichment on an existing lead: creates a running
+ * job whose results land a few seconds later, and adds the contact to the
+ * target list when one is given.
+ */
+export function startContactEnrichment(
+	contact: Contact,
+	targets: EnrichmentTarget[],
+	source: string,
+	listId?: string
+): EnrichmentJob {
+	const job: EnrichmentJob = {
+		id: `enr-${Date.now().toString(36)}`,
+		type: 'contact-info',
+		status: 'in-progress',
+		targets,
+		source,
+		createdBy: CURRENT_USER,
+		createdAt: new Date().toISOString(),
+		providersChecked: 15 + (hashString(contact.id) % 10),
+		progress: 0
+	};
+	db.enrichments.push(job);
+	contact.enrichmentIds.push(job.id);
+
+	if (listId && !contact.listIds.includes(listId)) {
+		contact.listIds.push(listId);
+		const list = db.lists.find((candidate) => candidate.id === listId);
+		if (list) touchList(list);
+	}
+
+	simulateJobRun(job);
+	return job;
+}
+
+/**
+ * Starts an enrichment from the Search page: saves the person as a lead
+ * (reusing an existing contact with the same name), then runs the job on it.
+ */
+export function startSearchEnrichment(
+	lead: LeadInput,
+	targets: EnrichmentTarget[],
+	listId?: string
+): EnrichmentJob {
+	let contact = db.contacts.find(
+		(candidate) =>
+			(lead.searchPersonId !== undefined && candidate.searchPersonId === lead.searchPersonId) ||
+			candidate.name === lead.name
+	);
+	if (!contact) {
+		contact = {
+			...lead,
+			id: `contact-${Date.now().toString(36)}`,
+			mobileNumber: '',
+			workEmail: '',
+			personalEmail: '',
+			listIds: [],
+			enrichmentIds: []
+		};
+		db.contacts.push(contact);
+	}
+	contact.searchPersonId ??= lead.searchPersonId;
+	return startContactEnrichment(contact, targets, 'Search', listId);
+}
+
+const SIMULATION_TICK_MS = 1200;
+
+/** Fakes the provider waterfall: progress ticks up, then results land. */
+function simulateJobRun(job: EnrichmentJob) {
+	const interval = setInterval(() => {
+		job.progress = Math.min(1, job.progress + 0.34);
+		if (job.progress < 1) return;
+		clearInterval(interval);
+		job.status = 'completed';
+		job.completedAt = new Date().toISOString();
+		for (const contact of contactsInEnrichment(job.id)) {
+			applyJobOutcome(job, contact);
+		}
+	}, SIMULATION_TICK_MS);
+}
+
+/**
+ * Writes a finished job's outcomes into a contact, reusing the same
+ * deterministic rolls the stats are computed from.
+ */
+function applyJobOutcome(job: EnrichmentJob, contact: Contact) {
+	for (const field of job.targets) {
+		if (!jobFoundField(job, contact, field)) continue;
+		if (field === 'mobileNumber') {
+			if (!contact.mobileNumber) contact.mobileNumber = mobileNumberFor(contact);
+		} else {
+			contact[field] = field === 'workEmail' ? workEmailFor(contact) : personalEmailFor(contact);
+		}
+	}
+}
+
+function mobileNumberFor(contact: Pick<Contact, 'name'>): string {
+	const hash = hashString(`${contact.name}|phone`);
+	return `(${201 + (hash % 700)}) 555-${String(1000 + (hash % 9000))}`;
+}
+
+export function deleteList(listId: string) {
+	const index = db.lists.findIndex((list) => list.id === listId);
+	if (index !== -1) db.lists.splice(index, 1);
+	// Only memberships go — records and their enrichment history are untouched.
+	for (const member of [...db.contacts, ...db.companies]) {
+		const memberIndex = member.listIds.indexOf(listId);
+		if (memberIndex !== -1) member.listIds.splice(memberIndex, 1);
+	}
+}
+
+export function formatCount(count: number): string {
+	if (count < 1000) return String(count);
+	return `${(count / 1000).toFixed(count < 10000 ? 1 : 0).replace(/\.0$/, '')}k`;
+}

@@ -1,0 +1,77 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Button from '$lib/components/ui/button/button.svelte';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import type { ListType } from '$lib/data/contacts.svelte';
+	import { enrichmentUi } from './enrichments-state.svelte';
+
+	let {
+		type = 'people',
+		left,
+		filter
+	}: {
+		type?: ListType;
+		left: Snippet;
+		/** Rendered after the title (e.g. the column filters button). */
+		filter?: Snippet;
+	} = $props();
+
+	const entityPlural = $derived(type === 'company' ? 'companies' : 'people');
+</script>
+
+<header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-grey-200 px-3">
+	<div class="flex min-w-0 items-center gap-0.5">
+		{@render left()}
+		{@render filter?.()}
+	</div>
+
+	<div class="flex shrink-0 items-center gap-1">
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<Button size="sm" class="pr-1.5" {...props}>
+						Actions
+						<Icon name="keyboard_arrow_down" class="text-[16px] opacity-60" />
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="w-48">
+				<DropdownMenu.Item>
+					<Icon name="auto_awesome" class="text-grey-600" />
+					Enrich {entityPlural}
+				</DropdownMenu.Item>
+				<DropdownMenu.Item>
+					<Icon name={type === 'company' ? 'search' : 'search'} class="text-grey-600" />
+					Find similar {entityPlural}
+				</DropdownMenu.Item>
+
+				<DropdownMenu.Separator />
+
+				<DropdownMenu.Item>
+					<Icon name="sync" class="text-grey-600" />
+					Sync to CRM
+				</DropdownMenu.Item>
+				<DropdownMenu.Item>
+					<Icon name="download" class="text-grey-600" />
+					Export as...
+				</DropdownMenu.Item>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+
+		{#if type === 'people' && enrichmentUi.collapsed}
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				class="relative"
+				aria-label="Show enrichments"
+				onclick={() => (enrichmentUi.collapsed = false)}
+			>
+				<Icon name="menu_open" class="text-[18px] text-grey-600" />
+				{#if enrichmentUi.selectedJobId}
+					<span class="absolute top-0 right-0 size-2 rounded-full bg-brand-600"></span>
+				{/if}
+			</Button>
+		{/if}
+	</div>
+</header>
