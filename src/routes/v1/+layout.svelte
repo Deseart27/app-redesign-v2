@@ -29,7 +29,7 @@
 		{
 			label: 'API & Integrations',
 			href: `${BASE_PATH}/integrations`,
-			description: 'Connect FullEnrich to your workflow and tools.'
+			description: 'Connect FullEnrich to your'
 		}
 	];
 

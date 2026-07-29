@@ -4,6 +4,8 @@
  * persist for the duration of the session only.
  */
 
+import { page } from '$app/state';
+
 export type ListColor = keyof typeof LIST_COLORS;
 
 /**
@@ -274,8 +276,8 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		targets: ['mobileNumber', 'workEmail', 'personalEmail'],
 		source: 'Leads',
 		createdBy: CURRENT_USER,
-		createdAt: daysAgo(2),
-		completedAt: daysAgo(1.9),
+		createdAt: daysAgo(1.2),
+		completedAt: daysAgo(1.15),
 		providersChecked: 24,
 		progress: 1
 	},
@@ -287,8 +289,8 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		targets: ['workEmail'],
 		source: 'CSV upload',
 		createdBy: CURRENT_USER,
-		createdAt: daysAgo(9),
-		completedAt: daysAgo(8.9),
+		createdAt: daysAgo(4),
+		completedAt: daysAgo(3.9),
 		providersChecked: 18,
 		progress: 1
 	},
@@ -933,9 +935,15 @@ export function startSession(mode: DataMode) {
 	db.enrichments = enrichments;
 }
 
-/** Root URL of a leads section. */
+/** Prototype version prefix (e.g. "/v2") derived from the current URL. */
+function versionPrefix(): string {
+	const match = /^\/(v\d+)(?:\/|$)/.exec(page.url.pathname);
+	return match ? `/${match[1]}` : '/v1';
+}
+
+/** Root URL of a leads section, within the version currently being viewed. */
 export function basePath(type: ListType): string {
-	return type === 'company' ? '/v1/leads/companies' : '/v1/leads/people';
+	return `${versionPrefix()}/leads/${type === 'company' ? 'companies' : 'people'}`;
 }
 
 /** Canonical URL of a list, based on its type. */
