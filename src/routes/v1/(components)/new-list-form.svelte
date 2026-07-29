@@ -17,7 +17,7 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { LIST_COLORS, LIST_ICONS } from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-	import ListIcon from '../../leads/(components)/list-icon.svelte';
+	import ListIcon from './list-icon.svelte';
 
 	let { draft = $bindable() }: { draft: NewListDraft } = $props();
 

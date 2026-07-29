@@ -20,7 +20,7 @@
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-	import { enrichmentUi, toggleJobFilter } from './enrichments-state.svelte';
+	import { enrichmentUi, toggleJobFilter } from '../../(components)/enrichments-state.svelte';
 	import StatDonut from './stat-donut.svelte';
 
 	/** Field rows shown in the analytics panel, matching the table chips. */

@@ -2,29 +2,23 @@
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as ButtonGroup from '$lib/components/ui/button-group/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
-		addToList,
-		createList,
 		db,
-		listPath,
-		removeFromList,
 		startContactsEnrichment,
 		type Company,
 		type Contact,
-		type ContactList,
 		type ListType
 	} from '$lib/data/contacts.svelte';
-	import type { EnrichField } from '../../search/(components)/enrich-fields';
-	import EnrichMenu from '../../search/(components)/enrich-menu.svelte';
-	import NewListForm, { newListDraft } from '../../search/(components)/new-list-form.svelte';
-	import { enrichmentUi } from './enrichments-state.svelte';
-	import ListIcon from './list-icon.svelte';
+	import type { EnrichField } from '../../(components)/enrich-fields';
+	import EnrichMenu from '../../(components)/enrich-menu.svelte';
+	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import ScopeStep, { type BulkScope } from '../../(components)/scope-step.svelte';
+	import ListMembershipMenu from './list-membership-menu.svelte';
 
 	let {
 		type = 'people',
@@ -54,19 +48,13 @@
 	}
 
 	// --- Bulk actions -----------------------------------------------------
-	/** With no selection, a first dropdown step picks the scope to act on. */
-	type Scope = 'page' | 'view';
-
 	let actionsOpen = $state(false);
 	let enrichOpen = $state(false);
-	let listScope = $state<Scope | null>(null);
-	let enrichScope = $state<Scope | null>(null);
-	let listSearch = $state('');
-	// "New list" shows a draft form; the list is only created on confirm.
-	let creatingList = $state(false);
-	let draft = $state(newListDraft());
+	// With no selection, a first dropdown step picks the scope to act on.
+	let listScope = $state<BulkScope | null>(null);
+	let enrichScope = $state<BulkScope | null>(null);
 
-	function idsFor(scope: Scope | null): string[] {
+	function idsFor(scope: BulkScope | null): string[] {
 		if (selected.size > 0) return [...selected];
 		if (scope === 'page') return pageIds;
 		if (scope === 'view') return allIds;
@@ -79,48 +67,7 @@
 		return ids.map((id) => byId.get(id)).filter((member) => member !== undefined);
 	}
 
-	const lists = $derived(db.lists.filter((list) => list.type === type));
-	const filteredLists = $derived(
-		lists.filter((list) => list.name.toLowerCase().includes(listSearch.trim().toLowerCase()))
-	);
-
 	const bulkDisabled = $derived(selected.size === 0 && allIds.length === 0);
-
-	/**
-	 * Selection vs list membership: 'all' members in, 'none', or a mix —
-	 * rendered as checked / unchecked / indeterminate.
-	 */
-	function membership(
-		list: ContactList,
-		members: Array<Contact | Company>
-	): 'all' | 'some' | 'none' {
-		const count = members.filter((member) => member.listIds.includes(list.id)).length;
-		if (count === 0) return 'none';
-		return count === members.length ? 'all' : 'some';
-	}
-
-	/** Checked removes everyone, anything else adds everyone (Gmail-labels style). */
-	function toggleList(list: ContactList, members: Array<Contact | Company>) {
-		const label = `${members.length} ${entityLabel(members.length)}`;
-		if (membership(list, members) === 'all') {
-			for (const member of members) removeFromList(member, list.id);
-			toast.success(`Removed ${label} from “${list.name}”`);
-		} else {
-			for (const member of members) addToList(member, list.id);
-			toast.success(`Added ${label} to “${list.name}”`, {
-				action: { label: 'View list', onClick: () => goto(listPath(list)) }
-			});
-		}
-	}
-
-	function createListAndAdd(members: Array<Contact | Company>) {
-		const list = createList(type, draft);
-		for (const member of members) addToList(member, list.id);
-		actionsOpen = false;
-		toast.success(`Added ${members.length} ${entityLabel(members.length)} to “${list.name}”`, {
-			action: { label: 'View list', onClick: () => goto(listPath(list)) }
-		});
-	}
 
 	function bulkEnrich(fields: EnrichField[], listId?: string) {
 		const contacts = membersFor(idsFor(enrichScope)) as Contact[];
@@ -133,18 +80,6 @@
 	}
 </script>
 
-{#snippet scopeStep(choose: (scope: Scope) => void)}
-	<DropdownMenu.Label>Continue with</DropdownMenu.Label>
-	<DropdownMenu.Item closeOnSelect={false} onclick={() => choose('page')}>
-		All in page
-		<span class="ml-auto text-xs text-grey-600 tabular-nums">{pageIds.length}</span>
-	</DropdownMenu.Item>
-	<DropdownMenu.Item closeOnSelect={false} onclick={() => choose('view')}>
-		All in view
-		<span class="ml-auto text-xs text-grey-600 tabular-nums">{allIds.length}</span>
-	</DropdownMenu.Item>
-{/snippet}
-
 <header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-grey-200 px-3">
 	<div class="flex min-w-0 items-center gap-0.5">
 		{@render left()}
@@ -155,12 +90,7 @@
 		<DropdownMenu.Root
 			bind:open={actionsOpen}
 			onOpenChange={(next) => {
-				if (next) {
-					listScope = null;
-					listSearch = '';
-					creatingList = false;
-					draft = newListDraft();
-				}
+				if (next) listScope = null;
 			}}
 		>
 			<DropdownMenu.Trigger>
@@ -175,75 +105,21 @@
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger disabled={bulkDisabled}>
 						<Icon name="drive_file_move" class="text-grey-600" />
-						Move to ...
+						Move selection to ...
 					</DropdownMenu.SubTrigger>
 					<DropdownMenu.SubContent class="w-64">
 						{#if selected.size === 0 && listScope === null}
-							{@render scopeStep((scope) => (listScope = scope))}
+							<ScopeStep
+								pageCount={pageIds.length}
+								viewCount={allIds.length}
+								onChoose={(scope) => (listScope = scope)}
+							/>
 						{:else}
-							{@const members = membersFor(idsFor(listScope))}
-							{#if creatingList}
-								<div class="mb-1 flex items-center gap-1">
-									<Button
-										variant="ghost"
-										size="sm"
-										aria-label="Back to list picker"
-										onclick={() => (creatingList = false)}
-									>
-										<Icon name="arrow_back" class="text-[16px] text-grey-600" />
-										New list
-									</Button>
-								</div>
-								<DropdownMenu.Separator />
-								<NewListForm bind:draft />
-								<div class="flex justify-end p-1">
-									<Button size="sm" onclick={() => createListAndAdd(members)}>
-										Add {members.length}
-										{entityLabel(members.length)}
-									</Button>
-								</div>
-							{:else}
-								<DropdownMenu.Label>
-									Lists for {members.length}
-									{entityLabel(members.length)}
-								</DropdownMenu.Label>
-								<div class="relative p-1 pt-0.5">
-									<Icon
-										name="search"
-										class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-grey-600 opacity-70"
-									/>
-									<input
-										bind:value={listSearch}
-										type="text"
-										placeholder="List name..."
-										aria-label="Search lists"
-										class="h-7 w-full rounded-md border border-grey-200 bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
-										onkeydown={(event) => event.stopPropagation()}
-									/>
-								</div>
-								<div class="max-h-60 overflow-y-auto">
-									{#if filteredLists.length === 0}
-										<p class="px-2 py-3 text-center text-sm text-grey-600">No lists found.</p>
-									{/if}
-									{#each filteredLists as list (list.id)}
-										{@const state = membership(list, members)}
-										<DropdownMenu.CheckboxItem
-											checked={state === 'all'}
-											indeterminate={state === 'some'}
-											closeOnSelect={false}
-											onCheckedChange={() => toggleList(list, members)}
-										>
-											<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
-											<span class="truncate">{list.name}</span>
-										</DropdownMenu.CheckboxItem>
-									{/each}
-								</div>
-								<DropdownMenu.Separator />
-								<DropdownMenu.Item closeOnSelect={false} onclick={() => (creatingList = true)}>
-									<ListIcon icon="add" color="grey" class="size-5 rounded-[4px]" />
-									New list
-								</DropdownMenu.Item>
-							{/if}
+							<ListMembershipMenu
+								{type}
+								members={membersFor(idsFor(listScope))}
+								onCreated={() => (actionsOpen = false)}
+							/>
 						{/if}
 					</DropdownMenu.SubContent>
 				</DropdownMenu.Sub>
@@ -289,7 +165,11 @@
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end" class="w-64">
 					{#if selected.size === 0 && enrichScope === null}
-						{@render scopeStep((scope) => (enrichScope = scope))}
+						<ScopeStep
+							pageCount={pageIds.length}
+							viewCount={allIds.length}
+							onChoose={(scope) => (enrichScope = scope)}
+						/>
 					{:else}
 						{@const ids = idsFor(enrichScope)}
 						<EnrichMenu

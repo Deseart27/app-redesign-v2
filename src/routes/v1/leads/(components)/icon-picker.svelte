@@ -9,7 +9,7 @@
 		type ListColor
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-	import ListIcon from './list-icon.svelte';
+	import ListIcon from '../../(components)/list-icon.svelte';
 
 	let { list }: { list: ContactList } = $props();
 

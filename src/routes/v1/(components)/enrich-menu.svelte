@@ -6,9 +6,10 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { createList, db } from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-	import ListIcon from '../../leads/(components)/list-icon.svelte';
 	import { ENRICH_FIELDS, type EnrichField } from './enrich-fields';
-	import NewListForm, { newListDraft } from './new-list-form.svelte';
+	import ListIcon from './list-icon.svelte';
+	import ListPicker from './list-picker.svelte';
+	import { newListDraft } from './new-list-form.svelte';
 
 	let {
 		count = 1,
@@ -35,7 +36,6 @@
 	const checkedFields = new SvelteSet<EnrichField>(initialField ? [initialField] : []);
 	// svelte-ignore state_referenced_locally
 	let selectedListId = $state<string | null>(preselectedListId);
-	let listSearch = $state('');
 
 	function toggleField(key: EnrichField) {
 		if (checkedFields.has(key)) checkedFields.delete(key);
@@ -60,9 +60,6 @@
 	}
 
 	const peopleLists = $derived(db.lists.filter((list) => list.type === 'people'));
-	const filteredLists = $derived(
-		peopleLists.filter((list) => list.name.toLowerCase().includes(listSearch.trim().toLowerCase()))
-	);
 	const selectedList = $derived(peopleLists.find((list) => list.id === selectedListId));
 	const totalCredits = $derived(
 		ENRICH_FIELDS.filter((candidate) => checkedFields.has(candidate.key)).reduce(
@@ -116,73 +113,39 @@
 		{/if}
 	</DropdownMenu.SubTrigger>
 	<DropdownMenu.SubContent class="w-60">
-		{#if creatingList}
-			<div class="mb-1 flex items-center gap-1">
-				<Button
-					variant="ghost"
-					size="sm"
-					aria-label="Back to list picker"
-					onclick={() => (creatingList = false)}
+		<ListPicker lists={peopleLists} bind:draft bind:creating={creatingList}>
+			{#snippet item(list)}
+				<DropdownMenu.CheckboxItem
+					checked={selectedListId === list.id}
+					closeOnSelect={false}
+					onCheckedChange={(checked) => {
+						selectedListId = checked ? list.id : null;
+					}}
 				>
-					<Icon name="arrow_back" class="text-[16px] text-grey-600" />
-					New list
-				</Button>
-			</div>
-			<DropdownMenu.Separator />
-			<NewListForm bind:draft />
-		{:else}
-			<div class="relative p-1 pt-0.5">
-				<Icon
-					name="search"
-					class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-grey-600 opacity-70"
-				/>
-				<input
-					bind:value={listSearch}
-					type="text"
-					placeholder="List name..."
-					aria-label="Search lists"
-					class="h-7 w-full rounded-md border border-grey-200 bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
-					onkeydown={(event) => event.stopPropagation()}
-				/>
-			</div>
-			<div class="max-h-60 overflow-y-auto">
-				{#if filteredLists.length === 0}
-					<p class="px-2 py-3 text-center text-sm text-grey-600">No lists found.</p>
-				{/if}
-				{#each filteredLists as list (list.id)}
-					<DropdownMenu.CheckboxItem
-						checked={selectedListId === list.id}
-						closeOnSelect={false}
-						onCheckedChange={(checked) => {
-							selectedListId = checked ? list.id : null;
-						}}
-					>
-						<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
-						<span class="truncate">{list.name}</span>
-					</DropdownMenu.CheckboxItem>
-				{/each}
-			</div>
-
-			<DropdownMenu.Separator />
-
-			<DropdownMenu.CheckboxItem
-				checked={selectedListId === NEW_LIST_ID}
-				closeOnSelect={false}
-				onCheckedChange={(checked) => {
-					selectedListId = checked ? NEW_LIST_ID : null;
-					// Checking navigates to the draft form; unchecking just clears.
-					if (checked) creatingList = true;
-				}}
-			>
-				{#if selectedListId === NEW_LIST_ID}
-					<ListIcon icon={draft.icon} color={draft.color} class="size-5 rounded-[4px]" />
-					<span class="truncate">{draft.name.trim() || 'New list'}</span>
-				{:else}
-					<ListIcon icon="add" color="grey" class="size-5 rounded-[4px]" />
-					New list
-				{/if}
-			</DropdownMenu.CheckboxItem>
-		{/if}
+					<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
+					<span class="truncate">{list.name}</span>
+				</DropdownMenu.CheckboxItem>
+			{/snippet}
+			{#snippet newListRow(openForm)}
+				<DropdownMenu.CheckboxItem
+					checked={selectedListId === NEW_LIST_ID}
+					closeOnSelect={false}
+					onCheckedChange={(checked) => {
+						selectedListId = checked ? NEW_LIST_ID : null;
+						// Checking navigates to the draft form; unchecking just clears.
+						if (checked) openForm();
+					}}
+				>
+					{#if selectedListId === NEW_LIST_ID}
+						<ListIcon icon={draft.icon} color={draft.color} class="size-5 rounded-[4px]" />
+						<span class="truncate">{draft.name.trim() || 'New list'}</span>
+					{:else}
+						<ListIcon icon="add" color="grey" class="size-5 rounded-[4px]" />
+						New list
+					{/if}
+				</DropdownMenu.CheckboxItem>
+			{/snippet}
+		</ListPicker>
 	</DropdownMenu.SubContent>
 </DropdownMenu.Sub>
 

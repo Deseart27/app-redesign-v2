@@ -36,7 +36,7 @@
 	import type { FieldValue } from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
 	import EditableCell from './editable-cell.svelte';
-	import FieldValues from './field-values.svelte';
+	import FieldValues from '../../(components)/field-values.svelte';
 
 	let {
 		rows,

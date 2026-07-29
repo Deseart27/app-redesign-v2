@@ -43,8 +43,8 @@
 		type Contact,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
-	import EnrichDropdown from '../../search/(components)/enrich-dropdown.svelte';
-	import type { EnrichField } from '../../search/(components)/enrich-fields';
+	import EnrichDropdown from '../../(components)/enrich-dropdown.svelte';
+	import type { EnrichField } from '../../(components)/enrich-fields';
 	import DataTable, { type CellState, type TableRow } from './data-table.svelte';
 
 	let {

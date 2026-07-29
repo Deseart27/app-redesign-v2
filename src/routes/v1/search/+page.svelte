@@ -23,9 +23,9 @@
 		searchPeople,
 		type SearchTab
 	} from '$lib/data/search';
-	import { enrichmentUi } from '../leads/(components)/enrichments-state.svelte';
+	import type { EnrichField } from '../(components)/enrich-fields';
+	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
 	import BulkActions from './(components)/bulk-actions.svelte';
-	import type { EnrichField } from './(components)/enrich-fields';
 	import SearchFiltersSidebar from './(components)/search-filters-sidebar.svelte';
 	import SearchHomeCard from './(components)/search-home-card.svelte';
 	import SearchResults from './(components)/search-results.svelte';

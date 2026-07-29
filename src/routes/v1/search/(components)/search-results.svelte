@@ -27,10 +27,10 @@
 		type SearchTab
 	} from '$lib/data/search';
 	import { cn } from '$lib/utils';
-	import { enrichmentUi } from '../../leads/(components)/enrichments-state.svelte';
-	import FieldValues from '../../leads/(components)/field-values.svelte';
-	import EnrichDropdown from './enrich-dropdown.svelte';
-	import type { EnrichField } from './enrich-fields';
+	import EnrichDropdown from '../../(components)/enrich-dropdown.svelte';
+	import type { EnrichField } from '../../(components)/enrich-fields';
+	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import FieldValues from '../../(components)/field-values.svelte';
 
 	let {
 		tab,

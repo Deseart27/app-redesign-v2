@@ -15,7 +15,7 @@
 	} from '$lib/data/contacts.svelte';
 	import ColumnFilters from './column-filters.svelte';
 	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
-	import { enrichmentUi } from './enrichments-state.svelte';
+	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import { activeFilters, matchesFilters } from './filters';
 	import { filtersUi } from './filters-state.svelte';
 	import IconPicker from './icon-picker.svelte';

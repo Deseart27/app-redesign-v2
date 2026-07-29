@@ -3,7 +3,7 @@
 	import * as Resizable from '$lib/components/ui/resizable';
 	import { basePath, db } from '$lib/data/contacts.svelte';
 	import EnrichmentsSidebar from './(components)/enrichments-sidebar.svelte';
-	import { enrichmentUi } from './(components)/enrichments-state.svelte';
+	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
 	import ListsSidebar from './(components)/lists-sidebar.svelte';
 
 	let { children } = $props();
