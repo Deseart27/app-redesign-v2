@@ -12,6 +12,8 @@
 </script>
 
 <script lang="ts">
+	import { toast } from 'svelte-sonner';
+	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import type { FieldValue } from '$lib/data/contacts.svelte';
@@ -20,7 +22,40 @@
 	let { values }: { values: FieldValue[] } = $props();
 
 	const primary = $derived(values[0]);
+
+	// Only confirmed-good values are worth rating — catch-all/landline/invalid
+	// already carry their own caveat.
+	const RATABLE: ReadonlySet<FieldStatus> = new Set(['valid', 'mobile']);
+
+	function rate(item: FieldValue, correct: boolean) {
+		// Fire-and-forget for now — no rating is stored.
+		toast.success(correct ? 'Marked as correct — thanks!' : 'Marked as incorrect — thanks!', {
+			description: item.value
+		});
+	}
 </script>
+
+{#snippet thumbs(item: FieldValue)}
+	<!-- Double-clicks are swallowed so rapid rating never opens the cell editor. -->
+	<Button
+		variant="ghost"
+		size="icon-xs"
+		aria-label={`Mark ${item.value} as correct`}
+		onclick={() => rate(item, true)}
+		ondblclick={(event: MouseEvent) => event.stopPropagation()}
+	>
+		<Icon name="thumb_up" class="text-[14px] text-grey-600" />
+	</Button>
+	<Button
+		variant="ghost"
+		size="icon-xs"
+		aria-label={`Mark ${item.value} as incorrect`}
+		onclick={() => rate(item, false)}
+		ondblclick={(event: MouseEvent) => event.stopPropagation()}
+	>
+		<Icon name="thumb_down" class="text-[14px] text-grey-600" />
+	</Button>
+{/snippet}
 
 {#snippet valueList()}
 	<Tooltip.Content
@@ -36,6 +71,11 @@
 				/>
 				<span class="text-sm whitespace-nowrap">{item.value}</span>
 				<span class="ml-auto pl-3 text-xs text-grey-500">{STATUS_META[item.status].label}</span>
+				{#if RATABLE.has(item.status)}
+					<span class="flex shrink-0 items-center">
+						{@render thumbs(item)}
+					</span>
+				{/if}
 			</div>
 		{/each}
 	</Tooltip.Content>
@@ -78,5 +118,11 @@
 			</Tooltip.Trigger>
 			{@render valueList()}
 		</Tooltip.Root>
+	{/if}
+	{#if RATABLE.has(primary.status)}
+		<!-- Revealed on row hover. -->
+		<span class="ml-auto hidden shrink-0 items-center group-hover/row:flex">
+			{@render thumbs(primary)}
+		</span>
 	{/if}
 {/if}

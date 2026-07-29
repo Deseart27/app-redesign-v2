@@ -13,6 +13,7 @@
 	style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border);"
 	toastOptions={{
 		classes: {
+			description: '!text-muted-foreground',
 			actionButton:
 				'!bg-secondary !text-secondary-foreground !rounded-md !h-7 !px-2.5 !text-xs !font-medium hover:!bg-secondary/90'
 		}
