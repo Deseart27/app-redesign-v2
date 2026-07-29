@@ -35,8 +35,10 @@
 				{initialKind}
 				{initialInputMode}
 				onStarted={(job) => {
+					// Land on Contacts filtered by the job that just started, so
+					// results stream into the table as they are found.
 					enrichmentUi.selectedJobId = job.id;
-					goto('/v2/enrichments');
+					goto('/v2/leads/people');
 				}}
 			/>
 		</div>
