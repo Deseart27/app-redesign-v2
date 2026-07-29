@@ -2,7 +2,6 @@ import type { VersionInfo } from '$lib/versions';
 
 export const version: VersionInfo = {
 	title: 'Version 1',
-	description:
-		'First redesign iteration — Search, Leads with lists, inline editing and enrichment analytics.',
+	description: 'First redesign iteration based on François v9 prototype.',
 	status: 'in-progress'
 };

@@ -16,7 +16,15 @@
 	import type { Company } from '$lib/data/contacts.svelte';
 	import DataTable from './data-table.svelte';
 
-	let { companies }: { companies: Company[] } = $props();
+	let {
+		companies,
+		filtered = false,
+		onClearFilters
+	}: {
+		companies: Company[];
+		filtered?: boolean;
+		onClearFilters?: () => void;
+	} = $props();
 </script>
 
 <DataTable
@@ -25,4 +33,6 @@
 	entitySingular="company"
 	entityPlural="companies"
 	emptyIcon="domain_disabled"
+	{filtered}
+	{onClearFilters}
 />

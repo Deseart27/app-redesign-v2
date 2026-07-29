@@ -5,7 +5,12 @@
  * never exposes contact info (phones/emails show as locked columns).
  */
 
-import { hashString, mulberry32 } from './contacts.svelte';
+import {
+	hashString,
+	mulberry32,
+	type CompanyLeadInput,
+	type LeadInput
+} from './contacts.svelte';
 
 export type SearchTab = 'people' | 'companies';
 
@@ -401,6 +406,37 @@ const companyById = new Map(searchCompanies.map((company) => [company.id, compan
 
 export function searchCompanyOf(person: SearchPerson): SearchCompany {
 	return companyById.get(person.companyId)!;
+}
+
+/** Maps a search person to the shape leads are saved as. */
+export function leadInputFor(person: SearchPerson): LeadInput {
+	const company = searchCompanyOf(person);
+	return {
+		searchPersonId: person.id,
+		name: person.name,
+		company: company.name,
+		socialUrl: person.socialUrl,
+		location: person.location,
+		jobTitle: person.jobTitle,
+		companyHeadcount: company.headcount,
+		companyLocation: company.headquarters,
+		companyIndustry: company.industry,
+		companyFunding: company.funding
+	};
+}
+
+/** Maps a search company to the shape workspace companies are saved as. */
+export function companyLeadInputFor(company: SearchCompany): CompanyLeadInput {
+	return {
+		searchCompanyId: company.id,
+		name: company.name,
+		website: company.domain,
+		socialUrl: company.socialUrl,
+		headcount: company.headcount,
+		location: company.headquarters,
+		industry: company.industry,
+		funding: company.funding
+	};
 }
 
 // --- Mock filters ---------------------------------------------------------

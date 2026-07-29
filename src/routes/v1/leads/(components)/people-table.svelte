@@ -42,12 +42,19 @@
 		type Contact,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
-	import EnrichDropdown, {
-		type EnrichField
-	} from '../../search/(components)/enrich-dropdown.svelte';
+	import EnrichDropdown from '../../search/(components)/enrich-dropdown.svelte';
+	import type { EnrichField } from '../../search/(components)/enrich-fields';
 	import DataTable, { type CellState, type TableRow } from './data-table.svelte';
 
-	let { people }: { people: Contact[] } = $props();
+	let {
+		people,
+		filtered = false,
+		onClearFilters
+	}: {
+		people: Contact[];
+		filtered?: boolean;
+		onClearFilters?: () => void;
+	} = $props();
 
 	const ENRICHABLE = new Set<string>(['mobileNumber', 'workEmail', 'personalEmail']);
 
@@ -78,4 +85,4 @@
 	/>
 {/snippet}
 
-<DataTable rows={people} columns={PEOPLE_COLUMNS} {cellState} {findCell} />
+<DataTable rows={people} columns={PEOPLE_COLUMNS} {filtered} {onClearFilters} {cellState} {findCell} />

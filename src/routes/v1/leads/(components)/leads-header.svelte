@@ -5,7 +5,7 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import type { ListType } from '$lib/data/contacts.svelte';
+	import { db, type ListType } from '$lib/data/contacts.svelte';
 	import { enrichmentUi } from './enrichments-state.svelte';
 
 	let {
@@ -69,7 +69,8 @@
 			Enrich
 		</Button>
 
-		{#if type === 'people' && enrichmentUi.collapsed}
+		<!-- Reopen trigger only exists once the workspace has enrichment jobs. -->
+		{#if type === 'people' && db.enrichments.length > 0 && enrichmentUi.collapsed}
 			<Button
 				variant="ghost"
 				size="icon-sm"

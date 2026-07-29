@@ -7,7 +7,7 @@
 	import ColumnFilters from './column-filters.svelte';
 	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
 	import { enrichmentUi } from './enrichments-state.svelte';
-	import { matchesFilters } from './filters';
+	import { activeFilters, matchesFilters } from './filters';
 	import { filtersUi } from './filters-state.svelte';
 	import LeadsHeader from './leads-header.svelte';
 	import PeopleTable, { PEOPLE_COLUMNS } from './people-table.svelte';
@@ -36,6 +36,17 @@
 	const noRecords = $derived(
 		type === 'company' ? db.companies.length === 0 : db.contacts.length === 0
 	);
+
+	// Something is narrowing the table — column filters, or the enrichment
+	// job filter on people. An empty result then means "no matches".
+	const filtering = $derived(
+		activeFilters(filters).length > 0 || (type === 'people' && jobId !== null)
+	);
+
+	function clearAllFilters() {
+		filtersUi[type] = [];
+		enrichmentUi.selectedJobId = null;
+	}
 </script>
 
 <LeadsHeader {type}>
@@ -87,7 +98,7 @@
 		</Empty.Content>
 	</Empty.Root>
 {:else if type === 'company'}
-	<CompaniesTable companies={visibleCompanies} />
+	<CompaniesTable companies={visibleCompanies} filtered={filtering} onClearFilters={clearAllFilters} />
 {:else}
-	<PeopleTable people={visiblePeople} />
+	<PeopleTable people={visiblePeople} filtered={filtering} onClearFilters={clearAllFilters} />
 {/if}

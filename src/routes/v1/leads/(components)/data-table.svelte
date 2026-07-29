@@ -44,6 +44,8 @@
 		entitySingular = 'person',
 		entityPlural = 'people',
 		emptyIcon = 'person_search',
+		filtered = false,
+		onClearFilters,
 		cellState,
 		findCell
 	}: {
@@ -52,6 +54,11 @@
 		entitySingular?: string;
 		entityPlural?: string;
 		emptyIcon?: string;
+		/** True when active filters are narrowing the rows — an empty result
+		 * then reads "no matches" instead of "nothing here". */
+		filtered?: boolean;
+		/** Clears every filter feeding this table (column filters, job filter…). */
+		onClearFilters?: () => void;
 		/** Per-cell enrichment state — omit for tables without enrichable columns. */
 		cellState?: (row: TableRow, key: string) => CellState;
 		/** Rendered in 'find' cells (the enrich button + dropdown). */
@@ -294,11 +301,27 @@
 		</div>
 
 		{#if rows.length === 0}
-			<div class="flex flex-col items-center gap-1 py-16 text-center">
-				<Icon name={emptyIcon} class="text-[24px] text-grey-500" />
-				<p class="text-sm font-medium text-grey-900">No {entityPlural} found</p>
-				<p class="text-sm text-grey-600">Try a different search.</p>
-			</div>
+			{#if filtered}
+				<div class="flex flex-col items-center gap-1 py-16 text-center">
+					<Icon name="filter_list_off" class="text-[24px] text-grey-500" />
+					<p class="text-sm font-medium text-grey-900">
+						No {entityPlural} match your filters
+					</p>
+					<p class="text-sm text-grey-600">Adjust or clear the filters to see more.</p>
+					{#if onClearFilters}
+						<Button variant="outline" size="sm" class="mt-2" onclick={onClearFilters}>
+							<Icon name="filter_list_off" class="text-[16px] opacity-60" />
+							Clear filters
+						</Button>
+					{/if}
+				</div>
+			{:else}
+				<div class="flex flex-col items-center gap-1 py-16 text-center">
+					<Icon name={emptyIcon} class="text-[24px] text-grey-500" />
+					<p class="text-sm font-medium text-grey-900">No {entityPlural} here yet</p>
+					<p class="text-sm text-grey-600">Add {entityPlural} to see them in this table.</p>
+				</div>
+			{/if}
 		{/if}
 	</div>
 

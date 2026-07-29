@@ -15,7 +15,7 @@
 	import ColumnFilters from './column-filters.svelte';
 	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
 	import { enrichmentUi } from './enrichments-state.svelte';
-	import { matchesFilters } from './filters';
+	import { activeFilters, matchesFilters } from './filters';
 	import { filtersUi } from './filters-state.svelte';
 	import IconPicker from './icon-picker.svelte';
 	import LeadsHeader from './leads-header.svelte';
@@ -59,6 +59,17 @@
 	});
 
 	const count = $derived(type === 'company' ? visibleCompanies.length : visiblePeople.length);
+
+	// Something is narrowing the table beyond the list scope itself.
+	const filtering = $derived(
+		activeFilters(filters).length > 0 ||
+			(type === 'people' && enrichmentUi.selectedJobId !== null)
+	);
+
+	function clearAllFilters() {
+		filtersUi[type] = [];
+		enrichmentUi.selectedJobId = null;
+	}
 
 	function commitRename(value: string) {
 		if (list && value.trim() && value.trim() !== list.name) {
@@ -141,9 +152,13 @@
 	</LeadsHeader>
 
 	{#if list.type === 'company'}
-		<CompaniesTable companies={visibleCompanies} />
+		<CompaniesTable
+			companies={visibleCompanies}
+			filtered={filtering}
+			onClearFilters={clearAllFilters}
+		/>
 	{:else}
-		<PeopleTable people={visiblePeople} />
+		<PeopleTable people={visiblePeople} filtered={filtering} onClearFilters={clearAllFilters} />
 	{/if}
 {:else}
 	<div class="flex flex-1 flex-col items-center justify-center gap-2">

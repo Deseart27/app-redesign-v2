@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import * as Resizable from '$lib/components/ui/resizable';
-	import { basePath } from '$lib/data/contacts.svelte';
+	import { basePath, db } from '$lib/data/contacts.svelte';
 	import EnrichmentsSidebar from './(components)/enrichments-sidebar.svelte';
 	import { enrichmentUi } from './(components)/enrichments-state.svelte';
 	import ListsSidebar from './(components)/lists-sidebar.svelte';
@@ -9,7 +9,10 @@
 	let { children } = $props();
 
 	// Enrichment jobs are people-only for now, so the panel hides on companies.
+	// It also stays hidden until the workspace has run at least one enrichment —
+	// the first job makes it appear automatically (collapsed defaults to false).
 	const isPeopleSection = $derived(!page.url.pathname.startsWith(basePath('company')));
+	const hasEnrichments = $derived(db.enrichments.length > 0);
 
 	// PaneForge sizes panes in percentages; measuring the container lets us
 	// express the sidebars' default/min/max widths in pixels instead.
@@ -43,7 +46,7 @@
 		<Resizable.Pane order={2} class="flex min-w-0 flex-col">
 			{@render children()}
 		</Resizable.Pane>
-		{#if isPeopleSection && !enrichmentUi.collapsed}
+		{#if isPeopleSection && hasEnrichments && !enrichmentUi.collapsed}
 			<Resizable.Handle />
 			<Resizable.Pane
 				order={3}

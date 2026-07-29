@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
+	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -24,3 +25,5 @@
 		{@render children()}
 	{/if}
 </Tooltip.Provider>
+
+<Toaster />

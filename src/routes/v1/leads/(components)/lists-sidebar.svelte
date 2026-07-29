@@ -97,6 +97,16 @@
 			.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
 	);
 
+	// No list of this type exists at all vs. search/filters hiding them all —
+	// the two cases get different empty states below.
+	const hasLists = $derived(db.lists.some((list) => list.type === listType));
+	const narrowing = $derived(search.trim() !== '' || activeFilterCount > 0);
+
+	function resetSearchAndFilters() {
+		search = '';
+		clearFilters();
+	}
+
 	function memberCount(list: { id: string; type: ListType }): number {
 		const members = list.type === 'company' ? db.companies : db.contacts;
 		return members.filter((member) => member.listIds.includes(list.id)).length;
@@ -272,22 +282,41 @@
 	<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
 		<nav class="flex flex-col gap-0.5">
 			{#if visibleLists.length === 0}
-				<Empty.Root>
-					<Empty.Header>
-						<Empty.Title class="text-base">No lists found</Empty.Title>
-						<Empty.Description class="text-sm">
-							Create lists to organize your leads.
-						</Empty.Description>
-					</Empty.Header>
-					<Empty.Content>
-						<div class="flex items-center gap-2">
-							<Button variant="outline" size="sm" onclick={onNewList}>
-								<Icon name="add" class="text-[16px] opacity-60" />
-								Create a list
-							</Button>
-						</div>
-					</Empty.Content>
-				</Empty.Root>
+				{#if hasLists && narrowing}
+					<Empty.Root>
+						<Empty.Header>
+							<Empty.Title class="text-base">No lists match</Empty.Title>
+							<Empty.Description class="text-sm">
+								Adjust your search or filters to see your lists.
+							</Empty.Description>
+						</Empty.Header>
+						<Empty.Content>
+							<div class="flex items-center gap-2">
+								<Button variant="outline" size="sm" onclick={resetSearchAndFilters}>
+									<Icon name="filter_list_off" class="text-[16px] opacity-60" />
+									Clear filters
+								</Button>
+							</div>
+						</Empty.Content>
+					</Empty.Root>
+				{:else}
+					<Empty.Root>
+						<Empty.Header>
+							<Empty.Title class="text-base">No lists yet</Empty.Title>
+							<Empty.Description class="text-sm">
+								Create lists to organize your leads.
+							</Empty.Description>
+						</Empty.Header>
+						<Empty.Content>
+							<div class="flex items-center gap-2">
+								<Button variant="outline" size="sm" onclick={onNewList}>
+									<Icon name="add" class="text-[16px] opacity-60" />
+									Create a list
+								</Button>
+							</div>
+						</Empty.Content>
+					</Empty.Root>
+				{/if}
 			{/if}
 			{#each visibleLists as list (list.id)}
 				{@const active = page.params.listId === list.id}
@@ -327,8 +356,8 @@
 		</nav>
 	</section>
 
-	{#if visibleLists.length > 0}
-		<!-- Outside the scroll container so it stays pinned while lists scroll. -->
+{#if hasLists}
+	<!-- Outside the scroll container so it stays pinned while lists scroll. -->
 		<footer class="shrink-0 border-t border-grey-200 p-3">
 			<Button
 				variant="secondary"

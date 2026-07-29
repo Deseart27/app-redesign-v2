@@ -1,8 +1,31 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
+	import { toast } from 'svelte-sonner';
+	import { goto } from '$app/navigation';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { filterCompanies, filterPeople, type SearchTab } from '$lib/data/search';
+	import {
+		addToList,
+		basePath,
+		listPath,
+		saveCompanyLead,
+		saveLead,
+		startSearchBulkEnrichment,
+		type ContactList
+	} from '$lib/data/contacts.svelte';
+	import {
+		companyLeadInputFor,
+		filterCompanies,
+		filterPeople,
+		leadInputFor,
+		searchCompanies,
+		searchPeople,
+		type SearchTab
+	} from '$lib/data/search';
+	import { enrichmentUi } from '../leads/(components)/enrichments-state.svelte';
+	import BulkActions from './(components)/bulk-actions.svelte';
+	import type { EnrichField } from './(components)/enrich-fields';
 	import SearchFiltersSidebar from './(components)/search-filters-sidebar.svelte';
 	import SearchHomeCard from './(components)/search-home-card.svelte';
 	import SearchResults from './(components)/search-results.svelte';
@@ -10,12 +33,15 @@
 
 	let tab = $state<SearchTab>('people');
 	const activeFilters = new SvelteSet<string>();
+	const selected = new SvelteSet<string>();
 
 	function onTabChange(next: SearchTab) {
 		if (next === tab) return;
 		tab = next;
 		// Filters from the other tab would silently keep filtering, so reset.
 		activeFilters.clear();
+		selected.clear();
+		pageIndex = 0;
 	}
 
 	const people = $derived(filterPeople(activeFilters));
@@ -29,6 +55,102 @@
 	// With no filter, the page is the app's home: skeleton rows behind the
 	// floating "Find & Enrich" card.
 	const idle = $derived(activeFilters.size === 0);
+
+	// --- Pagination -------------------------------------------------------
+	const ROWS_PER_PAGE_OPTIONS = [25, 50, 100];
+	let rowsPerPage = $state(25);
+	let pageIndex = $state(0);
+
+	const pageCount = $derived(Math.max(1, Math.ceil(count / rowsPerPage)));
+	const currentPage = $derived(Math.min(pageIndex, pageCount - 1));
+	const pagePeople = $derived(
+		tab === 'people' ? people.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage) : []
+	);
+	const pageCompanies = $derived(
+		tab === 'companies'
+			? companies.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage)
+			: []
+	);
+
+	// Window of up to 5 page buttons centered on the current page.
+	const pageNumbers = $derived.by(() => {
+		const windowSize = Math.min(5, pageCount);
+		const start = Math.max(0, Math.min(currentPage - 2, pageCount - windowSize));
+		return Array.from({ length: windowSize }, (_, i) => start + i);
+	});
+
+	function goToPage(index: number) {
+		pageIndex = Math.max(0, Math.min(index, pageCount - 1));
+	}
+
+	function setRowsPerPage(value: number) {
+		rowsPerPage = value;
+		pageIndex = 0;
+	}
+
+	// --- Bulk actions -----------------------------------------------------
+	const pageIds = $derived(
+		tab === 'people' ? pagePeople.map((p) => p.id) : pageCompanies.map((c) => c.id)
+	);
+	const allIds = $derived(tab === 'people' ? people.map((p) => p.id) : companies.map((c) => c.id));
+
+	// Selection can outlive filter changes, so ids resolve against the full
+	// search database, not just the visible results.
+	const personById = new Map(searchPeople.map((person) => [person.id, person]));
+	const companyById = new Map(searchCompanies.map((company) => [company.id, company]));
+
+	function bulkAddToList(ids: string[], list: ContactList) {
+		let added = 0;
+		for (const id of ids) {
+			if (tab === 'people') {
+				const person = personById.get(id);
+				if (person) {
+					addToList(saveLead(leadInputFor(person)), list.id);
+					added++;
+				}
+			} else {
+				const company = companyById.get(id);
+				if (company) {
+					addToList(saveCompanyLead(companyLeadInputFor(company)), list.id);
+					added++;
+				}
+			}
+		}
+		selected.clear();
+		const entity =
+			tab === 'people'
+				? added === 1
+					? 'person'
+					: 'people'
+				: added === 1
+					? 'company'
+					: 'companies';
+		toast.success(`Added ${added} ${entity} to “${list.name}”`, {
+			action: { label: 'View list', onClick: () => goto(listPath(list)) }
+		});
+	}
+
+	function bulkEnrich(ids: string[], fields: EnrichField[], listId?: string) {
+		const leads = ids
+			.map((id) => personById.get(id))
+			.filter((person) => person !== undefined)
+			.map(leadInputFor);
+		const job = startSearchBulkEnrichment(leads, fields, listId);
+		selected.clear();
+		toast.success(
+			`Enrichment started on ${leads.length} ${leads.length === 1 ? 'person' : 'people'}`,
+			{
+				action: {
+					label: 'View in leads',
+					onClick: () => {
+						// Land on the people view already filtered by this job.
+						enrichmentUi.selectedJobId = job.id;
+						goto(basePath('people'));
+					}
+				}
+			}
+		);
+	}
 </script>
 
 <svelte:head>
@@ -51,14 +173,81 @@
 					{count}
 					{countLabel}
 				</h1>
-				<Button variant="ghost" size="sm" onclick={() => activeFilters.clear()}>
-					<Icon name="filter_list_off" class="text-[16px] text-grey-600" />
-					Clear filters
-				</Button>
+				<div class="flex items-center gap-2">
+					<Button variant="ghost" size="sm" onclick={() => activeFilters.clear()}>
+						<Icon name="filter_list_off" class="text-[16px] text-grey-600" />
+						Clear filters
+					</Button>
+					<div class="h-6 w-px bg-grey-200"></div>
+					<BulkActions
+						{tab}
+						{selected}
+						{pageIds}
+						{allIds}
+						onAddToList={bulkAddToList}
+						onEnrich={bulkEnrich}
+					/>
+				</div>
 			</header>
 			{#key tab}
-				<SearchResults {tab} {people} {companies} />
+				<SearchResults {tab} people={pagePeople} companies={pageCompanies} {selected} />
 			{/key}
+
+			<!-- Paginator — same controls as the leads table -->
+			<footer class="flex shrink-0 items-center justify-between border-t border-grey-200 p-3">
+				<div class="flex items-center gap-2">
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						disabled={currentPage === 0}
+						aria-label="Previous page"
+						onclick={() => goToPage(currentPage - 1)}
+					>
+						<Icon name="arrow_back" class="text-[16px] text-grey-800" />
+					</Button>
+					{#each pageNumbers as pageNumber (pageNumber)}
+						<Button
+							variant={pageNumber === currentPage ? 'outline' : 'ghost'}
+							size="icon-sm"
+							class="font-medium"
+							onclick={() => goToPage(pageNumber)}
+						>
+							{pageNumber + 1}
+						</Button>
+					{/each}
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						disabled={currentPage >= pageCount - 1}
+						aria-label="Next page"
+						onclick={() => goToPage(currentPage + 1)}
+					>
+						<Icon name="arrow_forward" class="text-[16px] text-grey-800" />
+					</Button>
+				</div>
+
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button variant="outline" size="sm" class="pr-1.5 font-medium" {...props}>
+								Rows per page
+								<span class="font-medium text-grey-600">{rowsPerPage}</span>
+								<Icon name="expand_more" class="text-[16px] text-grey-800" />
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end" class="min-w-24">
+						{#each ROWS_PER_PAGE_OPTIONS as option (option)}
+							<DropdownMenu.Item onclick={() => setRowsPerPage(option)}>
+								{option}
+								{#if option === rowsPerPage}
+									<Icon name="check" class="ml-auto text-grey-600" />
+								{/if}
+							</DropdownMenu.Item>
+						{/each}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			</footer>
 		{/if}
 	</section>
 </div>

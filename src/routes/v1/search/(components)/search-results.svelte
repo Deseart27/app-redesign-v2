@@ -1,37 +1,49 @@
 <script lang="ts">
-	import { SvelteSet } from 'svelte/reactivity';
+	import type { SvelteSet } from 'svelte/reactivity';
+	import { toast } from 'svelte-sonner';
+	import { goto } from '$app/navigation';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
+		basePath,
 		db,
 		fieldAttempted,
 		fieldPending,
 		fieldValues,
 		leadForSearchPerson,
+		listPath,
 		startSearchEnrichment,
 		type Contact,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import {
+		leadInputFor,
 		searchCompanyOf,
 		type SearchCompany,
 		type SearchPerson,
 		type SearchTab
 	} from '$lib/data/search';
 	import { cn } from '$lib/utils';
+	import { enrichmentUi } from '../../leads/(components)/enrichments-state.svelte';
 	import FieldValues from '../../leads/(components)/field-values.svelte';
-	import EnrichDropdown, { type EnrichField } from './enrich-dropdown.svelte';
+	import EnrichDropdown from './enrich-dropdown.svelte';
+	import type { EnrichField } from './enrich-fields';
 
 	let {
 		tab,
 		people,
-		companies
+		companies,
+		selected
 	}: {
 		tab: SearchTab;
+		/** Rows of the current page only — pagination lives in the parent. */
 		people: SearchPerson[];
 		companies: SearchCompany[];
+		/** Checked row ids, owned by the parent so bulk actions can see them. */
+		selected: SvelteSet<string>;
 	} = $props();
 
 	// Same columns as the leads people/companies tables so both sections read
@@ -88,7 +100,6 @@
 	const GRID_TEMPLATE = $derived(`40px repeat(${columns.length}, 220px)`);
 	const MIN_WIDTH = $derived(40 + columns.length * 220);
 
-	const selected = new SvelteSet<string>();
 	const allSelected = $derived(rowIds.length > 0 && rowIds.every((id) => selected.has(id)));
 	const someSelected = $derived(rowIds.some((id) => selected.has(id)));
 
@@ -117,28 +128,18 @@
 	}
 
 	/** Saves the person as a lead and starts the job on them. */
-	function enrich(
-		person: SearchPerson,
-		company: SearchCompany,
-		fields: EnrichField[],
-		listId?: string
-	) {
-		startSearchEnrichment(
-			{
-				searchPersonId: person.id,
-				name: person.name,
-				company: company.name,
-				socialUrl: person.socialUrl,
-				location: person.location,
-				jobTitle: person.jobTitle,
-				companyHeadcount: company.headcount,
-				companyLocation: company.headquarters,
-				companyIndustry: company.industry,
-				companyFunding: company.funding
-			},
-			fields,
-			listId
-		);
+	function enrich(person: SearchPerson, fields: EnrichField[], listId?: string) {
+		const job = startSearchEnrichment(leadInputFor(person), fields, listId);
+		toast.success(`Enrichment started on ${person.name}`, {
+			action: {
+				label: 'View in leads',
+				onClick: () => {
+					// Land on the people view already filtered by this job.
+					enrichmentUi.selectedJobId = job.id;
+					goto(basePath('people'));
+				}
+			}
+		});
 	}
 
 	/** Hover text for the "saved to leads" indicator on a person's name. */
@@ -147,6 +148,12 @@
 			.filter((list) => lead.listIds.includes(list.id))
 			.map((list) => list.name);
 		return names.length > 0 ? `Saved to ${names.join(', ')}` : 'Saved to leads';
+	}
+
+	/** Where the saved indicator links: the lead's first list, or all people. */
+	function savedHref(lead: Contact): string {
+		const list = db.lists.find((candidate) => lead.listIds.includes(candidate.id));
+		return list ? listPath(list) : basePath('people');
 	}
 
 	function companyCell(company: SearchCompany, key: string): string {
@@ -253,7 +260,7 @@
 									<EnrichDropdown
 										field={column.key as EnrichField}
 										personName={person.name}
-										onEnrich={(fields, listId) => enrich(person, company, fields, listId)}
+										onEnrich={(fields, listId) => enrich(person, fields, listId)}
 									/>
 								{/if}
 							{:else if column.key === 'company'}
@@ -263,7 +270,19 @@
 								<span class="truncate text-sm text-grey-950">{person.name}</span>
 								{#if lead}
 									<span title={savedTitle(lead)} class="ml-auto flex shrink-0">
-										<Icon name="bookmark_added" class="text-[16px] text-primary" />
+										<Tooltip.Root delayDuration={0}>
+											<Tooltip.Trigger>
+												<Button variant="ghost" size="icon-xs" href={savedHref(lead)}>
+													<Icon
+														name="bookmark_added"
+														class="text-[16px] text-muted-foreground/30"
+													/>
+												</Button>
+											</Tooltip.Trigger>
+											<Tooltip.Content>
+												<p>{savedTitle(lead)}</p>
+											</Tooltip.Content>
+										</Tooltip.Root>
 									</span>
 								{/if}
 							{:else}

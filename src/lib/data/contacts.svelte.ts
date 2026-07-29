@@ -196,6 +196,8 @@ export interface Company {
 	industry: string;
 	funding: string;
 	listIds: string[];
+	/** Search database company this record was saved from, when it came from Search. */
+	searchCompanyId?: string;
 }
 
 export type EnrichmentType = 'contact-info' | 'reverse-lookup' | 'crm';
@@ -1085,12 +1087,15 @@ export function enrichmentStats(
 	};
 }
 
-export function createList(type: ListType = 'people'): ContactList {
+export function createList(
+	type: ListType = 'people',
+	init?: Partial<Pick<ContactList, 'name' | 'icon' | 'color'>>
+): ContactList {
 	const list: ContactList = {
 		id: `list-${Date.now().toString(36)}`,
-		name: 'Untitled list',
-		icon: 'folder',
-		color: 'grey',
+		name: init?.name?.trim() || 'Untitled list',
+		icon: init?.icon ?? 'folder',
+		color: init?.color ?? 'grey',
 		createdByMe: true,
 		type,
 		owner: CURRENT_USER,
@@ -1104,6 +1109,21 @@ export function createList(type: ListType = 'people'): ContactList {
 /** Marks a list as just modified so it moves to the top of the sidebar. */
 export function touchList(list: ContactList) {
 	list.updatedAt = new Date().toISOString();
+}
+
+/** Adds a record to a list (deduped) and bumps the list's updated date. */
+export function addToList(member: Contact | Company, listId: string) {
+	if (member.listIds.includes(listId)) return;
+	member.listIds.push(listId);
+	const list = db.lists.find((candidate) => candidate.id === listId);
+	if (list) touchList(list);
+}
+
+// Date.now alone collides when creating many records in the same
+// millisecond (bulk saves), so a counter keeps ids unique.
+let idSeq = 0;
+function uniqueId(prefix: string): string {
+	return `${prefix}-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 }
 
 /** Everything needed to save someone as a lead, minus the enrichable fields. */
@@ -1121,50 +1141,24 @@ export type LeadInput = Pick<
 	| 'searchPersonId'
 >;
 
-/**
- * Starts a contact-info enrichment on an existing lead: creates a running
- * job whose results land a few seconds later, and adds the contact to the
- * target list when one is given.
- */
-export function startContactEnrichment(
-	contact: Contact,
-	targets: EnrichmentTarget[],
-	source: string,
-	listId?: string
-): EnrichmentJob {
-	const job: EnrichmentJob = {
-		id: `enr-${Date.now().toString(36)}`,
-		type: 'contact-info',
-		status: 'in-progress',
-		targets,
-		source,
-		createdBy: CURRENT_USER,
-		createdAt: new Date().toISOString(),
-		providersChecked: 15 + (hashString(contact.id) % 10),
-		progress: 0
-	};
-	db.enrichments.push(job);
-	contact.enrichmentIds.push(job.id);
-
-	if (listId && !contact.listIds.includes(listId)) {
-		contact.listIds.push(listId);
-		const list = db.lists.find((candidate) => candidate.id === listId);
-		if (list) touchList(list);
-	}
-
-	simulateJobRun(job);
-	return job;
-}
+/** Everything needed to save a company from Search. */
+export type CompanyLeadInput = Pick<
+	Company,
+	| 'name'
+	| 'website'
+	| 'socialUrl'
+	| 'headcount'
+	| 'location'
+	| 'industry'
+	| 'funding'
+	| 'searchCompanyId'
+>;
 
 /**
- * Starts an enrichment from the Search page: saves the person as a lead
- * (reusing an existing contact with the same name), then runs the job on it.
+ * Saves a search person as a lead, reusing an existing contact with the
+ * same search identity or name.
  */
-export function startSearchEnrichment(
-	lead: LeadInput,
-	targets: EnrichmentTarget[],
-	listId?: string
-): EnrichmentJob {
+export function saveLead(lead: LeadInput): Contact {
 	let contact = db.contacts.find(
 		(candidate) =>
 			(lead.searchPersonId !== undefined && candidate.searchPersonId === lead.searchPersonId) ||
@@ -1173,7 +1167,7 @@ export function startSearchEnrichment(
 	if (!contact) {
 		contact = {
 			...lead,
-			id: `contact-${Date.now().toString(36)}`,
+			id: uniqueId('contact'),
 			mobileNumber: '',
 			workEmail: '',
 			personalEmail: '',
@@ -1183,7 +1177,90 @@ export function startSearchEnrichment(
 		db.contacts.push(contact);
 	}
 	contact.searchPersonId ??= lead.searchPersonId;
-	return startContactEnrichment(contact, targets, 'Search', listId);
+	return contact;
+}
+
+/**
+ * Saves a search company as a workspace company, reusing an existing record
+ * with the same search identity or name.
+ */
+export function saveCompanyLead(input: CompanyLeadInput): Company {
+	let company = db.companies.find(
+		(candidate) =>
+			(input.searchCompanyId !== undefined &&
+				candidate.searchCompanyId === input.searchCompanyId) ||
+			candidate.name === input.name
+	);
+	if (!company) {
+		company = { ...input, id: uniqueId('company'), listIds: [] };
+		db.companies.push(company);
+	}
+	company.searchCompanyId ??= input.searchCompanyId;
+	return company;
+}
+
+/**
+ * Starts a contact-info enrichment on existing leads: one running job
+ * covering the whole batch, whose results land a few seconds later. The
+ * contacts also join the target list when one is given.
+ */
+export function startContactsEnrichment(
+	contacts: Contact[],
+	targets: EnrichmentTarget[],
+	source: string,
+	listId?: string
+): EnrichmentJob {
+	const id = uniqueId('enr');
+	const job: EnrichmentJob = {
+		id,
+		type: 'contact-info',
+		status: 'in-progress',
+		targets,
+		source,
+		createdBy: CURRENT_USER,
+		createdAt: new Date().toISOString(),
+		providersChecked: 15 + (hashString(id) % 10),
+		progress: 0
+	};
+	db.enrichments.push(job);
+	for (const contact of contacts) {
+		contact.enrichmentIds.push(job.id);
+		if (listId) addToList(contact, listId);
+	}
+
+	simulateJobRun(job);
+	return job;
+}
+
+/** Single-contact convenience over {@link startContactsEnrichment}. */
+export function startContactEnrichment(
+	contact: Contact,
+	targets: EnrichmentTarget[],
+	source: string,
+	listId?: string
+): EnrichmentJob {
+	return startContactsEnrichment([contact], targets, source, listId);
+}
+
+/**
+ * Starts an enrichment from the Search page: saves the people as leads
+ * (reusing existing contacts), then runs a single job on all of them.
+ */
+export function startSearchBulkEnrichment(
+	leads: LeadInput[],
+	targets: EnrichmentTarget[],
+	listId?: string
+): EnrichmentJob {
+	return startContactsEnrichment(leads.map(saveLead), targets, 'Search', listId);
+}
+
+/** Single-person convenience over {@link startSearchBulkEnrichment}. */
+export function startSearchEnrichment(
+	lead: LeadInput,
+	targets: EnrichmentTarget[],
+	listId?: string
+): EnrichmentJob {
+	return startSearchBulkEnrichment([lead], targets, listId);
 }
 
 const SIMULATION_TICK_MS = 1200;
