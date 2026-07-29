@@ -1119,6 +1119,15 @@ export function addToList(member: Contact | Company, listId: string) {
 	if (list) touchList(list);
 }
 
+/** Removes a record from a list and bumps the list's updated date. */
+export function removeFromList(member: Contact | Company, listId: string) {
+	const index = member.listIds.indexOf(listId);
+	if (index === -1) return;
+	member.listIds.splice(index, 1);
+	const list = db.lists.find((candidate) => candidate.id === listId);
+	if (list) touchList(list);
+}
+
 // Date.now alone collides when creating many records in the same
 // millisecond (bulk saves), so a counter keeps ids unique.
 let idSeq = 0;

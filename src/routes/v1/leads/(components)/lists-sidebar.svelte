@@ -285,14 +285,14 @@
 				{#if hasLists && narrowing}
 					<Empty.Root>
 						<Empty.Header>
-							<Empty.Title class="text-base">No lists match</Empty.Title>
+							<Empty.Title class="text-base">No lists found</Empty.Title>
 							<Empty.Description class="text-sm">
 								Adjust your search or filters to see your lists.
 							</Empty.Description>
 						</Empty.Header>
 						<Empty.Content>
 							<div class="flex items-center gap-2">
-								<Button variant="outline" size="sm" onclick={resetSearchAndFilters}>
+								<Button variant="outline" size="xs" onclick={resetSearchAndFilters}>
 									<Icon name="filter_list_off" class="text-[16px] opacity-60" />
 									Clear filters
 								</Button>
@@ -356,8 +356,8 @@
 		</nav>
 	</section>
 
-{#if hasLists}
-	<!-- Outside the scroll container so it stays pinned while lists scroll. -->
+	{#if hasLists}
+		<!-- Outside the scroll container so it stays pinned while lists scroll. -->
 		<footer class="shrink-0 border-t border-grey-200 p-3">
 			<Button
 				variant="secondary"

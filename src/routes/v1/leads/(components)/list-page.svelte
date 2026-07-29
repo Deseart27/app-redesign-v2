@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
@@ -71,6 +72,20 @@
 		enrichmentUi.selectedJobId = null;
 	}
 
+	// Bulk-action state shared between the header and the table.
+	const selected = new SvelteSet<string>();
+	let pageIds = $state<string[]>([]);
+	const allIds = $derived(
+		type === 'company' ? visibleCompanies.map((c) => c.id) : visiblePeople.map((c) => c.id)
+	);
+
+	// The component survives navigating between lists, so a stale selection
+	// must not carry over to the next list.
+	$effect(() => {
+		void page.params.listId;
+		selected.clear();
+	});
+
 	function commitRename(value: string) {
 		if (list && value.trim() && value.trim() !== list.name) {
 			list.name = value.trim();
@@ -87,7 +102,7 @@
 </script>
 
 {#if list}
-	<LeadsHeader {type}>
+	<LeadsHeader {type} {selected} {pageIds} {allIds}>
 		{#snippet left()}
 			<!-- List icon & color picker -->
 			<IconPicker {list} />
@@ -156,9 +171,17 @@
 			companies={visibleCompanies}
 			filtered={filtering}
 			onClearFilters={clearAllFilters}
+			{selected}
+			bind:pageIds
 		/>
 	{:else}
-		<PeopleTable people={visiblePeople} filtered={filtering} onClearFilters={clearAllFilters} />
+		<PeopleTable
+			people={visiblePeople}
+			filtered={filtering}
+			onClearFilters={clearAllFilters}
+			{selected}
+			bind:pageIds
+		/>
 	{/if}
 {:else}
 	<div class="flex flex-1 flex-col items-center justify-center gap-2">

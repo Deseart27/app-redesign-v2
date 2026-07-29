@@ -13,17 +13,22 @@
 </script>
 
 <script lang="ts">
+	import type { SvelteSet } from 'svelte/reactivity';
 	import type { Company } from '$lib/data/contacts.svelte';
 	import DataTable from './data-table.svelte';
 
 	let {
 		companies,
 		filtered = false,
-		onClearFilters
+		onClearFilters,
+		selected,
+		pageIds = $bindable([])
 	}: {
 		companies: Company[];
 		filtered?: boolean;
 		onClearFilters?: () => void;
+		selected?: SvelteSet<string>;
+		pageIds?: string[];
 	} = $props();
 </script>
 
@@ -35,4 +40,6 @@
 	emptyIcon="domain_disabled"
 	{filtered}
 	{onClearFilters}
+	{selected}
+	bind:pageIds
 />

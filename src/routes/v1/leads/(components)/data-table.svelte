@@ -46,6 +46,8 @@
 		emptyIcon = 'person_search',
 		filtered = false,
 		onClearFilters,
+		selected = new SvelteSet<string>(),
+		pageIds = $bindable([]),
 		cellState,
 		findCell
 	}: {
@@ -59,6 +61,10 @@
 		filtered?: boolean;
 		/** Clears every filter feeding this table (column filters, job filter…). */
 		onClearFilters?: () => void;
+		/** Checked row ids — pass your own set to drive bulk actions from outside. */
+		selected?: SvelteSet<string>;
+		/** Ids of the rows on the current page, kept in sync for "All in page" scopes. */
+		pageIds?: string[];
 		/** Per-cell enrichment state — omit for tables without enrichable columns. */
 		cellState?: (row: TableRow, key: string) => CellState;
 		/** Rendered in 'find' cells (the enrich button + dropdown). */
@@ -85,11 +91,14 @@
 
 	let rowsPerPage = $state(100);
 	let pageIndex = $state(0);
-	const selected = new SvelteSet<string>();
 
 	const pageCount = $derived(Math.max(1, Math.ceil(rows.length / rowsPerPage)));
 	const currentPage = $derived(Math.min(pageIndex, pageCount - 1));
 	const pageRows = $derived(rows.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage));
+
+	$effect(() => {
+		pageIds = pageRows.map((row) => row.id);
+	});
 
 	const allSelected = $derived(
 		pageRows.length > 0 && pageRows.every((row) => selected.has(row.id))
@@ -303,13 +312,12 @@
 		{#if rows.length === 0}
 			{#if filtered}
 				<div class="flex flex-col items-center gap-1 py-16 text-center">
-					<Icon name="filter_list_off" class="text-[24px] text-grey-500" />
 					<p class="text-sm font-medium text-grey-900">
 						No {entityPlural} match your filters
 					</p>
-					<p class="text-sm text-grey-600">Adjust or clear the filters to see more.</p>
+					<p class="text-sm font-light text-grey-600">Adjust or clear the filters to see more.</p>
 					{#if onClearFilters}
-						<Button variant="outline" size="sm" class="mt-2" onclick={onClearFilters}>
+						<Button variant="outline" size="xs" class="mt-2" onclick={onClearFilters}>
 							<Icon name="filter_list_off" class="text-[16px] opacity-60" />
 							Clear filters
 						</Button>
@@ -317,9 +325,10 @@
 				</div>
 			{:else}
 				<div class="flex flex-col items-center gap-1 py-16 text-center">
-					<Icon name={emptyIcon} class="text-[24px] text-grey-500" />
-					<p class="text-sm font-medium text-grey-900">No {entityPlural} here yet</p>
-					<p class="text-sm text-grey-600">Add {entityPlural} to see them in this table.</p>
+					<p class="text-sm font-medium text-grey-900">No {entityPlural} yet</p>
+					<p class="text-sm font-light text-grey-600">
+						Add {entityPlural} to see them in this table.
+					</p>
 				</div>
 			{/if}
 		{/if}

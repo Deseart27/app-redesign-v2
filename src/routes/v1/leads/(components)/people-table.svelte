@@ -33,6 +33,7 @@
 </script>
 
 <script lang="ts">
+	import type { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import {
 		fieldAttempted,
@@ -49,11 +50,15 @@
 	let {
 		people,
 		filtered = false,
-		onClearFilters
+		onClearFilters,
+		selected,
+		pageIds = $bindable([])
 	}: {
 		people: Contact[];
 		filtered?: boolean;
 		onClearFilters?: () => void;
+		selected?: SvelteSet<string>;
+		pageIds?: string[];
 	} = $props();
 
 	const ENRICHABLE = new Set<string>(['mobileNumber', 'workEmail', 'personalEmail']);
@@ -85,4 +90,13 @@
 	/>
 {/snippet}
 
-<DataTable rows={people} columns={PEOPLE_COLUMNS} {filtered} {onClearFilters} {cellState} {findCell} />
+<DataTable
+	rows={people}
+	columns={PEOPLE_COLUMNS}
+	{filtered}
+	{onClearFilters}
+	{selected}
+	bind:pageIds
+	{cellState}
+	{findCell}
+/>

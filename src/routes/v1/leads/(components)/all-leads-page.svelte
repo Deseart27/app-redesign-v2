@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Empty from '$lib/components/ui/empty';
@@ -47,9 +48,16 @@
 		filtersUi[type] = [];
 		enrichmentUi.selectedJobId = null;
 	}
+
+	// Bulk-action state shared between the header and the table.
+	const selected = new SvelteSet<string>();
+	let pageIds = $state<string[]>([]);
+	const allIds = $derived(
+		type === 'company' ? visibleCompanies.map((c) => c.id) : visiblePeople.map((c) => c.id)
+	);
 </script>
 
-<LeadsHeader {type}>
+<LeadsHeader {type} {selected} {pageIds} {allIds}>
 	{#snippet left()}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
@@ -98,7 +106,19 @@
 		</Empty.Content>
 	</Empty.Root>
 {:else if type === 'company'}
-	<CompaniesTable companies={visibleCompanies} filtered={filtering} onClearFilters={clearAllFilters} />
+	<CompaniesTable
+		companies={visibleCompanies}
+		filtered={filtering}
+		onClearFilters={clearAllFilters}
+		{selected}
+		bind:pageIds
+	/>
 {:else}
-	<PeopleTable people={visiblePeople} filtered={filtering} onClearFilters={clearAllFilters} />
+	<PeopleTable
+		people={visiblePeople}
+		filtered={filtering}
+		onClearFilters={clearAllFilters}
+		{selected}
+		bind:pageIds
+	/>
 {/if}
