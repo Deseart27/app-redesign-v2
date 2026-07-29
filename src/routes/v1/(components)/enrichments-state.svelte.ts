@@ -5,7 +5,8 @@
 export const enrichmentUi = $state({
 	/** Job currently used to filter the people tables, if any. */
 	selectedJobId: null as string | null,
-	collapsed: false
+	/** Hidden by default on Leads — the header's sparkle button toggles it. */
+	collapsed: true
 });
 
 export function toggleJobFilter(jobId: string) {

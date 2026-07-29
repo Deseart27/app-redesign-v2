@@ -105,7 +105,7 @@
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger disabled={bulkDisabled}>
 						<Icon name="drive_file_move" class="text-grey-600" />
-						Move selection to ...
+						Move to ...
 					</DropdownMenu.SubTrigger>
 					<DropdownMenu.SubContent class="w-64">
 						{#if selected.size === 0 && listScope === null}

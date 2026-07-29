@@ -43,7 +43,7 @@
 			{/each}
 		</div>
 		<div class="inline-flex items-center gap-2">
-			<Button variant="outline" size="sm">
+			<Button variant="outline" size="sm" href="{BASE_PATH}/enrichments/new">
 				<Icon name="add" class="text-[16px] opacity-60" />
 				New enrichment
 			</Button>

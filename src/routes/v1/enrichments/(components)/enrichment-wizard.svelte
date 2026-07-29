@@ -1,0 +1,639 @@
+<script lang="ts" module>
+	/** Wizard-startable job types — CRM is not, it only exists as a teaser. */
+	export type WizardKind = 'contact-info' | 'reverse-lookup';
+</script>
+
+<script lang="ts">
+	import { toast } from 'svelte-sonner';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { goto } from '$app/navigation';
+	import Badge from '$lib/components/ui/badge/badge.svelte';
+	import Button from '$lib/components/ui/button/button.svelte';
+	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
+	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import Input from '$lib/components/ui/input/input.svelte';
+	import {
+		basePath,
+		createList,
+		saveEnrichmentLead,
+		startContactsEnrichment,
+		startReverseLookup,
+		type EnrichmentJob
+	} from '$lib/data/contacts.svelte';
+	import { cn } from '$lib/utils';
+	import { ENRICH_FIELDS, type EnrichField } from '../../(components)/enrich-fields';
+	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { newListDraft } from '../../(components)/new-list-form.svelte';
+	import { guessColumn, parseCsv, type ParsedCsv } from './csv';
+	import ListSelect, { NEW_LIST_ID } from './list-select.svelte';
+
+	type Step = 'type' | 'input' | 'mapping' | 'configure';
+
+	/**
+	 * The new-enrichment flow: type → input (manual rows / CSV upload) →
+	 * column mapping (CSV only) → configure (fields + list) → start.
+	 * When `initialKind` is given the type step is skipped — the caller
+	 * already made that choice (e.g. via the starter cards).
+	 */
+	let {
+		initialKind = null,
+		initialInputMode = 'manual',
+		onExit,
+		onStarted
+	}: {
+		/** Skips the type step and starts on input for this job type. */
+		initialKind?: WizardKind | null;
+		/** Input tab preselected when the wizard opens. */
+		initialInputMode?: 'manual' | 'csv';
+		/** Called when backing out of the first visible step. */
+		onExit?: () => void;
+		/** Called once the job is running (after the toast fires). */
+		onStarted?: (job: EnrichmentJob) => void;
+	} = $props();
+
+	// The wizard is mounted fresh per flow, so initial prop values are enough.
+	// svelte-ignore state_referenced_locally
+	let kind = $state<WizardKind>(initialKind ?? 'contact-info');
+	// svelte-ignore state_referenced_locally
+	let step = $state<Step>(initialKind ? 'input' : 'type');
+	// svelte-ignore state_referenced_locally
+	let inputMode = $state<'manual' | 'csv'>(initialInputMode);
+
+	// ---- Step 1: type ------------------------------------------------------
+
+	const TYPE_CARDS: Array<{
+		kind: WizardKind | 'crm';
+		label: string;
+		description: string;
+		icon: string;
+		chip: string;
+	}> = [
+		{
+			kind: 'contact-info',
+			label: 'Contact info enrichment',
+			description: 'Find mobile numbers and emails for a list of people.',
+			icon: 'auto_awesome',
+			chip: 'bg-brand-100'
+		},
+		{
+			kind: 'reverse-lookup',
+			label: 'Reverse email lookup',
+			description: 'Find out who is behind a list of email addresses.',
+			icon: 'person_search',
+			chip: 'bg-pink-100'
+		},
+		{
+			kind: 'crm',
+			label: 'CRM enrichment',
+			description: 'Enrich records straight from your HubSpot or Salesforce.',
+			icon: 'sync',
+			chip: 'bg-blue-100'
+		}
+	];
+
+	function chooseKind(next: WizardKind) {
+		if (kind !== next) {
+			checkedFields.clear();
+			if (next === 'contact-info') {
+				checkedFields.add('mobileNumber');
+				checkedFields.add('workEmail');
+			}
+		}
+		kind = next;
+		step = 'input';
+	}
+
+	function backFromInput() {
+		if (initialKind && onExit) onExit();
+		else step = 'type';
+	}
+
+	// ---- Step 2: input (manual rows or CSV upload) -------------------------
+
+	let people = $state<Array<{ name: string; company: string }>>([{ name: '', company: '' }]);
+	let emails = $state<string[]>(['']);
+
+	let csv = $state<ParsedCsv | null>(null);
+	let csvError = $state('');
+	/** Wizard field id → CSV column index. */
+	let mapping = $state<Record<string, number | null>>({});
+
+	const manualPeople = $derived(
+		people
+			.map((row) => ({ name: row.name.trim(), company: row.company.trim() }))
+			.filter((row) => row.name !== '')
+	);
+	const manualEmails = $derived(
+		emails.map((email) => email.trim()).filter((email) => email.includes('@'))
+	);
+
+	async function onFilePicked(file: File | undefined) {
+		if (!file) return;
+		csvError = '';
+		const { headers, rows } = parseCsv(await file.text());
+		if (headers.length === 0 || rows.length === 0) {
+			csvError = 'This file looks empty — it needs a header row plus at least one data row.';
+			return;
+		}
+		csv = { fileName: file.name, headers, rows };
+		mapping = Object.fromEntries(
+			MAP_FIELDS[kind].map((field) => [field.id, guessColumn(headers, field.guess)])
+		);
+		step = 'mapping';
+	}
+
+	// ---- Step 3: mapping (CSV only) -----------------------------------------
+
+	const MAP_FIELDS: Record<WizardKind, Array<{ id: string; label: string; guess: RegExp[] }>> = {
+		'contact-info': [
+			{ id: 'fullName', label: 'Full name', guess: [/^(full[\s_-]?)?name$/i] },
+			{ id: 'firstName', label: 'First name', guess: [/first[\s_-]?name/i] },
+			{ id: 'lastName', label: 'Last name', guess: [/last[\s_-]?name|surname/i] },
+			{ id: 'company', label: 'Company', guess: [/company|organi[sz]ation|account/i] },
+			{ id: 'jobTitle', label: 'Job title', guess: [/job[\s_-]?title|^title$|role|position/i] },
+			{ id: 'socialUrl', label: 'LinkedIn URL', guess: [/linkedin|social|profile/i] }
+		],
+		'reverse-lookup': [{ id: 'email', label: 'Email', guess: [/e-?mail/i] }]
+	};
+
+	function cell(row: string[], fieldId: string): string {
+		const index = mapping[fieldId];
+		return index == null ? '' : (row[index] ?? '').trim();
+	}
+
+	const csvPeople = $derived.by(() => {
+		if (!csv) return [];
+		return csv.rows
+			.map((row) => {
+				const full = cell(row, 'fullName');
+				const name = full || `${cell(row, 'firstName')} ${cell(row, 'lastName')}`.trim();
+				return {
+					name,
+					company: cell(row, 'company'),
+					jobTitle: cell(row, 'jobTitle'),
+					socialUrl: cell(row, 'socialUrl')
+				};
+			})
+			.filter((person) => person.name !== '');
+	});
+	const csvEmails = $derived.by(() => {
+		if (!csv) return [];
+		return csv.rows.map((row) => cell(row, 'email')).filter((email) => email.includes('@'));
+	});
+
+	const mappingValid = $derived(
+		kind === 'reverse-lookup'
+			? mapping.email != null
+			: mapping.fullName != null || (mapping.firstName != null && mapping.lastName != null)
+	);
+
+	// ---- Step 4: configure --------------------------------------------------
+
+	// svelte-ignore state_referenced_locally
+	const checkedFields = new SvelteSet<EnrichField>(
+		initialKind === 'reverse-lookup' ? [] : ['mobileNumber', 'workEmail']
+	);
+	let selectedListId = $state<string | null>(null);
+	let draft = $state(newListDraft());
+
+	// Reverse lookups: the work email is the input, so only the rest is optional.
+	const toggleableFields = $derived(
+		kind === 'reverse-lookup'
+			? ENRICH_FIELDS.filter((field) => field.key !== 'workEmail')
+			: ENRICH_FIELDS
+	);
+
+	function toggleField(key: EnrichField) {
+		if (checkedFields.has(key)) checkedFields.delete(key);
+		else checkedFields.add(key);
+	}
+
+	const inputCount = $derived(
+		kind === 'reverse-lookup'
+			? (inputMode === 'csv' ? csvEmails : manualEmails).length
+			: (inputMode === 'csv' ? csvPeople : manualPeople).length
+	);
+
+	// Reverse lookups cost 1 credit per resolved identity on top of extras.
+	const creditsPerPerson = $derived(
+		(kind === 'reverse-lookup' ? 1 : 0) +
+			ENRICH_FIELDS.filter(
+				(field) => checkedFields.has(field.key) && toggleableFields.includes(field)
+			).reduce((sum, field) => sum + field.credits, 0)
+	);
+
+	const canStart = $derived(
+		inputCount > 0 && (kind === 'reverse-lookup' || checkedFields.size > 0)
+	);
+
+	function start() {
+		const listId =
+			selectedListId === NEW_LIST_ID ? createList('people', draft).id : (selectedListId ?? undefined);
+		const source = inputMode === 'csv' ? 'CSV upload' : 'Manual';
+		let job: EnrichmentJob;
+		if (kind === 'reverse-lookup') {
+			const batch = inputMode === 'csv' ? csvEmails : manualEmails;
+			job = startReverseLookup(
+				batch,
+				[...checkedFields].filter((field) => field !== 'workEmail'),
+				source,
+				listId
+			);
+		} else {
+			const batch = (inputMode === 'csv' ? csvPeople : manualPeople).map(saveEnrichmentLead);
+			job = startContactsEnrichment(batch, [...checkedFields], source, listId);
+		}
+		toast.success(`Enrichment started on ${inputCount} ${inputCount === 1 ? 'person' : 'people'}`, {
+			description: 'Results land in your leads as they are found.',
+			action: {
+				label: 'View in leads',
+				onClick: () => {
+					enrichmentUi.selectedJobId = job.id;
+					goto(basePath('people'));
+				}
+			}
+		});
+		onStarted?.(job);
+	}
+
+	// ---- Step indicator ------------------------------------------------------
+
+	const STEP_LABELS: Record<Step, string> = {
+		type: 'Type',
+		input: 'Input',
+		mapping: 'Mapping',
+		configure: 'Configure'
+	};
+	const steps = $derived.by<Step[]>(() => {
+		const base: Step[] =
+			inputMode === 'csv' && step !== 'type'
+				? ['input', 'mapping', 'configure']
+				: ['input', 'configure'];
+		return initialKind ? base : ['type', ...base];
+	});
+
+	function backFromConfigure() {
+		step = inputMode === 'csv' ? 'mapping' : 'input';
+	}
+</script>
+
+<div class="flex w-full flex-col gap-6">
+	<!-- Step indicator -->
+	<ol class="flex items-center gap-2">
+		{#each steps as candidate, index (candidate)}
+			{@const reached = steps.indexOf(step) >= index}
+			<li class="flex items-center gap-2">
+				<span
+					class={cn(
+						'flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums',
+						reached ? 'bg-brand-600 text-white' : 'bg-grey-100 text-grey-600'
+					)}
+				>
+					{index + 1}
+				</span>
+				<span class={cn('text-sm', step === candidate ? 'text-grey-950' : 'text-grey-600')}>
+					{STEP_LABELS[candidate]}
+				</span>
+				{#if index < steps.length - 1}
+					<Icon name="chevron_right" class="text-[16px] text-grey-400" />
+				{/if}
+			</li>
+		{/each}
+	</ol>
+
+	{#if step === 'type'}
+		<div class="flex flex-col gap-3">
+			<h2 class="text-sm font-medium text-grey-900">What do you want to enrich?</h2>
+			{#each TYPE_CARDS as card (card.kind)}
+				{@const disabled = card.kind === 'crm'}
+				<button
+					type="button"
+					{disabled}
+					class={cn(
+						'flex items-center gap-3 rounded-lg border border-grey-200 p-4 text-left transition-colors',
+						disabled
+							? 'cursor-not-allowed opacity-60'
+							: 'cursor-pointer hover:border-grey-400 hover:bg-grey-50'
+					)}
+					onclick={() => {
+						if (!disabled) chooseKind(card.kind as WizardKind);
+					}}
+				>
+					<span
+						class={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', card.chip)}
+					>
+						<Icon name={card.icon} class="text-[18px]" />
+					</span>
+					<span class="flex min-w-0 flex-col">
+						<span class="flex items-center gap-2 text-sm font-medium text-grey-950">
+							{card.label}
+							{#if disabled}
+								<Badge size="sm" variant="muted">Coming soon</Badge>
+							{/if}
+						</span>
+						<span class="text-sm text-grey-600">{card.description}</span>
+					</span>
+					{#if !disabled}
+						<Icon name="chevron_right" class="ml-auto text-[18px] text-grey-400" />
+					{/if}
+				</button>
+			{/each}
+		</div>
+	{:else if step === 'input'}
+		<div class="flex flex-col gap-4">
+			<h2 class="text-sm font-medium text-grey-900">
+				{kind === 'reverse-lookup' ? 'Which emails should we look up?' : 'Who should we enrich?'}
+			</h2>
+
+			<!-- Manual / CSV toggle -->
+			<div class="flex w-fit items-center gap-1 rounded-lg bg-grey-100 p-1">
+				{#each [{ id: 'manual', label: 'Enter manually', icon: 'edit' }, { id: 'csv', label: 'Upload CSV', icon: 'upload_file' }] as mode (mode.id)}
+					<button
+						type="button"
+						class={cn(
+							'flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm transition-colors',
+							inputMode === mode.id
+								? 'bg-white font-medium text-grey-950 shadow-xs'
+								: 'text-grey-600 hover:text-grey-900'
+						)}
+						onclick={() => (inputMode = mode.id as 'manual' | 'csv')}
+					>
+						<Icon name={mode.icon} class="text-[14px]" />
+						{mode.label}
+					</button>
+				{/each}
+			</div>
+
+			{#if inputMode === 'manual'}
+				{#if kind === 'reverse-lookup'}
+					<div class="flex flex-col gap-2">
+						{#each emails as _, index (index)}
+							<div class="flex items-center gap-2">
+								<Input
+									type="email"
+									placeholder="jane.doe@acme.com"
+									bind:value={emails[index]}
+								/>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Remove email"
+									disabled={emails.length === 1}
+									onclick={() => emails.splice(index, 1)}
+								>
+									<Icon name="close" class="text-[16px] text-grey-600" />
+								</Button>
+							</div>
+						{/each}
+						<Button variant="ghost" size="sm" class="w-fit" onclick={() => emails.push('')}>
+							<Icon name="add" class="text-[16px]" />
+							Add email
+						</Button>
+					</div>
+				{:else}
+					<div class="flex flex-col gap-2">
+						<div class="grid grid-cols-[1fr_1fr_32px] gap-2 px-1 text-xs text-grey-600">
+							<span>Full name</span>
+							<span>Company</span>
+							<span></span>
+						</div>
+						{#each people as _, index (index)}
+							<div class="grid grid-cols-[1fr_1fr_32px] items-center gap-2">
+								<Input placeholder="Jane Doe" bind:value={people[index].name} />
+								<Input placeholder="Acme" bind:value={people[index].company} />
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Remove person"
+									disabled={people.length === 1}
+									onclick={() => people.splice(index, 1)}
+								>
+									<Icon name="close" class="text-[16px] text-grey-600" />
+								</Button>
+							</div>
+						{/each}
+						<Button
+							variant="ghost"
+							size="sm"
+							class="w-fit"
+							onclick={() => people.push({ name: '', company: '' })}
+						>
+							<Icon name="add" class="text-[16px]" />
+							Add person
+						</Button>
+					</div>
+				{/if}
+			{:else}
+				<label
+					class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-grey-300 px-4 py-10 text-center transition-colors hover:border-grey-400 hover:bg-grey-50"
+				>
+					<Icon name="upload_file" class="text-[24px] text-grey-500" />
+					<span class="text-sm font-medium text-grey-900">
+						{csv ? csv.fileName : 'Choose a CSV file'}
+					</span>
+					<span class="text-xs text-grey-600">
+						{#if csv}
+							{csv.rows.length} rows — pick another file to replace it
+						{:else}
+							First row must be a header, e.g.
+							{kind === 'reverse-lookup' ? '"Email"' : '"Full name, Company"'}
+						{/if}
+					</span>
+					<input
+						type="file"
+						accept=".csv,text/csv"
+						class="sr-only"
+						onchange={(event) => onFilePicked(event.currentTarget.files?.[0])}
+					/>
+				</label>
+				{#if csvError}
+					<p class="text-sm text-red-500">{csvError}</p>
+				{/if}
+			{/if}
+
+			<div class="flex items-center justify-between">
+				<Button variant="ghost" size="sm" onclick={backFromInput}>
+					<Icon name="arrow_back" class="text-[16px]" />
+					Back
+				</Button>
+				{#if inputMode === 'manual'}
+					<Button size="sm" disabled={inputCount === 0} onclick={() => (step = 'configure')}>
+						Continue
+						{#if inputCount > 0}
+							<span class="font-normal tabular-nums opacity-70">{inputCount}</span>
+						{/if}
+					</Button>
+				{:else}
+					<Button size="sm" disabled={csv === null} onclick={() => (step = 'mapping')}>
+						Continue
+					</Button>
+				{/if}
+			</div>
+		</div>
+	{:else if step === 'mapping' && csv}
+		<div class="flex flex-col gap-4">
+			<div>
+				<h2 class="text-sm font-medium text-grey-900">Map your columns</h2>
+				<p class="text-sm text-grey-600">
+					Tell us which column of “{csv.fileName}” holds what.
+				</p>
+			</div>
+
+			<div class="flex flex-col gap-2">
+				{#each MAP_FIELDS[kind] as field (field.id)}
+					<div class="grid grid-cols-[140px_1fr] items-center gap-3">
+						<span class="text-sm text-grey-900">{field.label}</span>
+						<select
+							bind:value={mapping[field.id]}
+							class="h-8 w-full cursor-pointer rounded-md border border-grey-200 bg-white px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/50"
+						>
+							<option value={null}>—</option>
+							{#each csv.headers as header, index (index)}
+								<option value={index}>{header}</option>
+							{/each}
+						</select>
+					</div>
+				{/each}
+			</div>
+
+			{#if !mappingValid}
+				<p class="text-sm text-grey-600">
+					{kind === 'reverse-lookup'
+						? 'Map the Email column to continue.'
+						: 'Map a Full name column — or both First name and Last name — to continue.'}
+				</p>
+			{/if}
+
+			<!-- Preview of what will actually be submitted -->
+			{#if mappingValid && inputCount > 0}
+				<div class="overflow-hidden rounded-lg border border-grey-200">
+					<div class="border-b border-grey-200 bg-grey-50 px-3 py-1.5 text-xs text-grey-600">
+						Preview — {inputCount}
+						{kind === 'reverse-lookup'
+							? inputCount === 1
+								? 'email'
+								: 'emails'
+							: inputCount === 1
+								? 'person'
+								: 'people'} detected
+					</div>
+					{#if kind === 'reverse-lookup'}
+						{#each csvEmails.slice(0, 3) as email, index (index)}
+							<div class="border-b border-grey-100 px-3 py-1.5 text-sm text-grey-900 last:border-b-0">
+								{email}
+							</div>
+						{/each}
+					{:else}
+						{#each csvPeople.slice(0, 3) as person, index (index)}
+							<div
+								class="flex items-center gap-2 border-b border-grey-100 px-3 py-1.5 text-sm last:border-b-0"
+							>
+								<span class="font-medium text-grey-900">{person.name}</span>
+								{#if person.company}
+									<span class="text-grey-600">· {person.company}</span>
+								{/if}
+								{#if person.jobTitle}
+									<span class="text-grey-600">· {person.jobTitle}</span>
+								{/if}
+							</div>
+						{/each}
+					{/if}
+				</div>
+			{/if}
+
+			<div class="flex items-center justify-between">
+				<Button variant="ghost" size="sm" onclick={() => (step = 'input')}>
+					<Icon name="arrow_back" class="text-[16px]" />
+					Back
+				</Button>
+				<Button
+					size="sm"
+					disabled={!mappingValid || inputCount === 0}
+					onclick={() => (step = 'configure')}
+				>
+					Continue
+				</Button>
+			</div>
+		</div>
+	{:else if step === 'configure'}
+		<div class="flex flex-col gap-5">
+			<div class="flex flex-col gap-2">
+				<h2 class="text-sm font-medium text-grey-900">Enrichment data</h2>
+				<div class="flex flex-col overflow-hidden rounded-lg border border-grey-200">
+					{#if kind === 'reverse-lookup'}
+						<!-- The input email itself, always part of the job -->
+						<div class="flex h-10 items-center gap-2.5 border-b border-grey-200 px-3">
+							<span class="flex size-5 items-center justify-center rounded-[4px] bg-pink-100">
+								<Icon name="custom-work_email" class="text-[14px]" />
+							</span>
+							<span class="text-sm text-grey-950">Work email &amp; identity</span>
+							<Badge size="sm" variant="muted" class="ml-auto">Input</Badge>
+							<span class="text-xs text-grey-600 tabular-nums">1 credit</span>
+						</div>
+					{/if}
+					{#each toggleableFields as field (field.key)}
+						{@const checked = checkedFields.has(field.key)}
+						<button
+							type="button"
+							class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-grey-200 px-3 transition-colors last:border-b-0 hover:bg-grey-50"
+							onclick={() => toggleField(field.key)}
+						>
+							<span
+								class={cn(
+									'flex size-5 shrink-0 items-center justify-center rounded-[4px] transition-all',
+									field.chip,
+									!checked && 'opacity-40 grayscale'
+								)}
+							>
+								<Icon name={field.icon} class="text-[14px]" />
+							</span>
+							<span class="text-sm text-grey-950">{field.label}</span>
+							<span class="ml-auto text-xs text-grey-600 tabular-nums">
+								{field.credits}
+								{field.credits === 1 ? 'credit' : 'credits'}
+							</span>
+							<Checkbox
+								{checked}
+								class="pointer-events-none size-3.5"
+								tabindex={-1}
+								aria-hidden="true"
+							/>
+						</button>
+					{/each}
+				</div>
+			</div>
+
+			<div class="flex flex-col gap-2">
+				<h2 class="text-sm font-medium text-grey-900">
+					Add to list <span class="font-normal text-grey-600">· optional</span>
+				</h2>
+				<ListSelect bind:selectedListId bind:draft />
+			</div>
+
+			<div
+				class="flex items-center justify-between rounded-lg border border-grey-200 bg-grey-50 px-3 py-2.5"
+			>
+				<span class="text-sm text-grey-900">
+					{inputCount}
+					{inputCount === 1 ? 'person' : 'people'}
+				</span>
+				<span class="flex items-center gap-1 text-sm text-grey-900">
+					<Icon name="custom-credits" class="text-[14px] text-warning-800" />
+					<span class="tabular-nums">up to {creditsPerPerson * inputCount}</span>
+					credits
+				</span>
+			</div>
+
+			<div class="flex items-center justify-between">
+				<Button variant="ghost" size="sm" onclick={backFromConfigure}>
+					<Icon name="arrow_back" class="text-[16px]" />
+					Back
+				</Button>
+				<Button disabled={!canStart} onclick={start}>
+					<Icon name="auto_awesome" class="opacity-75" />
+					Start enrichment
+				</Button>
+			</div>
+		</div>
+	{/if}
+</div>

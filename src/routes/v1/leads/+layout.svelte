@@ -9,8 +9,8 @@
 	let { children } = $props();
 
 	// Enrichment jobs are people-only for now, so the panel hides on companies.
-	// It also stays hidden until the workspace has run at least one enrichment —
-	// the first job makes it appear automatically (collapsed defaults to false).
+	// It also stays hidden until the workspace has run at least one enrichment,
+	// and starts collapsed by default — the header button expands it.
 	const isPeopleSection = $derived(!page.url.pathname.startsWith(basePath('company')));
 	const hasEnrichments = $derived(db.enrichments.length > 0);
 

@@ -1208,12 +1208,9 @@ export function saveCompanyLead(input: CompanyLeadInput): Company {
 	return company;
 }
 
-/**
- * Starts a contact-info enrichment on existing leads: one running job
- * covering the whole batch, whose results land a few seconds later. The
- * contacts also join the target list when one is given.
- */
-export function startContactsEnrichment(
+/** One running job covering a batch of contacts, results land in seconds. */
+function startJob(
+	type: EnrichmentType,
 	contacts: Contact[],
 	targets: EnrichmentTarget[],
 	source: string,
@@ -1222,7 +1219,7 @@ export function startContactsEnrichment(
 	const id = uniqueId('enr');
 	const job: EnrichmentJob = {
 		id,
-		type: 'contact-info',
+		type,
 		status: 'in-progress',
 		targets,
 		source,
@@ -1239,6 +1236,114 @@ export function startContactsEnrichment(
 
 	simulateJobRun(job);
 	return job;
+}
+
+/**
+ * Starts a contact-info enrichment on existing leads: one running job
+ * covering the whole batch, whose results land a few seconds later. The
+ * contacts also join the target list when one is given.
+ */
+export function startContactsEnrichment(
+	contacts: Contact[],
+	targets: EnrichmentTarget[],
+	source: string,
+	listId?: string
+): EnrichmentJob {
+	return startJob('contact-info', contacts, targets, source, listId);
+}
+
+/** Minimal person input from the manual/CSV enrichment flow. */
+export interface EnrichmentPersonInput {
+	name: string;
+	company?: string;
+	jobTitle?: string;
+	socialUrl?: string;
+}
+
+/** Saves a manually entered / CSV person as a lead (reusing name matches). */
+export function saveEnrichmentLead(input: EnrichmentPersonInput): Contact {
+	return saveLead({
+		name: input.name,
+		company: input.company ?? '',
+		jobTitle: input.jobTitle ?? '',
+		socialUrl: input.socialUrl ?? '',
+		location: '',
+		companyHeadcount: '',
+		companyLocation: '',
+		companyIndustry: '',
+		companyFunding: ''
+	});
+}
+
+const REVERSE_JOB_TITLES = [
+	'Head of Sales',
+	'Account Executive',
+	'Marketing Manager',
+	'Product Manager',
+	'Founder',
+	'VP of Engineering',
+	'Customer Success Manager',
+	'Business Development Rep'
+];
+
+/** Identity behind an email — "jane.doe@acme.com" → Jane Doe at Acme. */
+export function personFromEmail(email: string): Pick<Contact, 'name' | 'company' | 'jobTitle'> {
+	const [local = '', domain = ''] = email.trim().toLowerCase().split('@');
+	const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+	const parts = local.split(/[._-]+/).filter((part) => part !== '' && !/^\d+$/.test(part));
+	const name = (parts.length > 0 ? parts : [local]).map(capitalize).join(' ');
+	const company = capitalize(domain.split('.')[0] ?? '');
+	return {
+		name,
+		company,
+		jobTitle: REVERSE_JOB_TITLES[hashString(email.trim().toLowerCase()) % REVERSE_JOB_TITLES.length]
+	};
+}
+
+/**
+ * Starts a reverse email lookup: each input email becomes (or reuses) a lead
+ * whose identity is resolved from the address, with the email itself kept as
+ * a given. Extra targets (phone, personal email) ride the same job.
+ */
+export function startReverseLookup(
+	emails: string[],
+	extras: EnrichmentTarget[],
+	source: string,
+	listId?: string
+): EnrichmentJob {
+	const contacts = emails.map((email) => {
+		const trimmed = email.trim();
+		let contact = db.contacts.find(
+			(candidate) => candidate.workEmail.toLowerCase() === trimmed.toLowerCase()
+		);
+		if (!contact) {
+			contact = {
+				...personFromEmail(trimmed),
+				id: uniqueId('contact'),
+				socialUrl: '',
+				mobileNumber: '',
+				workEmail: trimmed,
+				personalEmail: '',
+				location: '',
+				companyHeadcount: '',
+				companyLocation: '',
+				companyIndustry: '',
+				companyFunding: '',
+				listIds: [],
+				enrichmentIds: []
+			};
+			db.contacts.push(contact);
+		}
+		return contact;
+	});
+	// The input email is always part of the targets: it is "found" by definition.
+	const targets: EnrichmentTarget[] = ['workEmail', ...extras.filter((f) => f !== 'workEmail')];
+	return startJob('reverse-lookup', contacts, targets, source, listId);
+}
+
+/** Re-runs a failed job as a fresh one on the same contacts. */
+export function retryEnrichment(job: EnrichmentJob): EnrichmentJob {
+	return startJob(job.type, contactsInEnrichment(job.id), job.targets, job.source);
 }
 
 /** Single-contact convenience over {@link startContactsEnrichment}. */
@@ -1297,7 +1402,9 @@ function applyJobOutcome(job: EnrichmentJob, contact: Contact) {
 		if (!jobFoundField(job, contact, field)) continue;
 		if (field === 'mobileNumber') {
 			if (!contact.mobileNumber) contact.mobileNumber = mobileNumberFor(contact);
-		} else {
+		} else if (!contact[field]) {
+			// Only fill blanks — a reverse lookup's input email is a given and
+			// must survive the job's own "found" write.
 			contact[field] = field === 'workEmail' ? workEmailFor(contact) : personalEmailFor(contact);
 		}
 	}
@@ -1321,4 +1428,16 @@ export function deleteList(listId: string) {
 export function formatCount(count: number): string {
 	if (count < 1000) return String(count);
 	return `${(count / 1000).toFixed(count < 10000 ? 1 : 0).replace(/\.0$/, '')}k`;
+}
+
+/** "3m ago", "5h ago", "12d ago"… for job timestamps. */
+export function relativeTime(iso: string): string {
+	const minutes = (Date.now() - new Date(iso).getTime()) / 60_000;
+	if (minutes < 60) return `${Math.max(1, Math.round(minutes))}m ago`;
+	const hours = minutes / 60;
+	if (hours < 24) return `${Math.round(hours)}h ago`;
+	const days = hours / 24;
+	if (days < 30) return `${Math.round(days)}d ago`;
+	const months = days / 30;
+	return `${Math.round(months)}mo ago`;
 }
