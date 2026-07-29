@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import creditsIcon from '$lib/assets/icons/credits.svg';
+	import hubspotIcon from '$lib/assets/icons/hubspot.svg';
 	import personalEmailIcon from '$lib/assets/icons/personal-email.svg';
 	import phoneIcon from '$lib/assets/icons/phone.svg';
 	import workEmailIcon from '$lib/assets/icons/work-email.svg';
@@ -8,13 +9,18 @@
 	   font. They render as <img> but keep the ligature sizing contract: a 1em box
 	   driven by font-size, with --icon-size as the parent-provided default. */
 	export const customIcons: Record<
-		'custom-credits' | 'custom-phone' | 'custom-work_email' | 'custom-personal_email',
+		| 'custom-credits'
+		| 'custom-hubspot'
+		| 'custom-phone'
+		| 'custom-work_email'
+		| 'custom-personal_email',
 		{ src: string; class?: string }
 	> = {
 		/* credits.svg has a 20x20 viewBox because the coin's stroke bleeds past
 		   its 18px design box; the scale compensates so the coin matches the
 		   optical size of the other icons. */
 		'custom-credits': { src: creditsIcon, class: 'scale-[1.111]' },
+		'custom-hubspot': { src: hubspotIcon },
 		'custom-phone': { src: phoneIcon },
 		'custom-work_email': { src: workEmailIcon },
 		'custom-personal_email': { src: personalEmailIcon }

@@ -71,9 +71,9 @@
 {#if noRecords}
 	<Empty.Root>
 		<Empty.Header>
-			<Empty.Media variant="icon">
+			<!-- <Empty.Media variant="icon">
 				<Icon name={type === 'company' ? 'domain' : 'person_search'} />
-			</Empty.Media>
+			</Empty.Media> -->
 			<Empty.Title>No {type === 'company' ? 'companies' : 'people'} yet</Empty.Title>
 			<Empty.Description>
 				Find prospects in the FullEnrich database, or import the leads you already have.

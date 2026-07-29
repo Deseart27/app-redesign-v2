@@ -3,10 +3,10 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as ButtonGroup from '$lib/components/ui/button-group/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import type { ListType } from '$lib/data/contacts.svelte';
 	import { enrichmentUi } from './enrichments-state.svelte';
-	import Separator from '$lib/components/ui/separator/separator.svelte';
 
 	let {
 		type = 'people',
@@ -32,15 +32,23 @@
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
-					<Button size="icon-sm" variant="ghost" {...props}>
-						<Icon name="more_vert" class="text-[16px] opacity-60" />
+					<Button size="sm" variant="ghost" {...props}>
+						Actions
+						<Icon name="expand_more" class="text-[16px] opacity-60" />
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end" class="w-48">
+				<DropdownMenu.Item disabled>
+					<Icon name="drive_file_move" class="text-grey-600" />
+					Move selection to ...
+				</DropdownMenu.Item>
+
+				<DropdownMenu.Separator />
+
 				<DropdownMenu.Item>
 					<Icon name="add" class="text-grey-600" />
-					Import people from...
+					Import leads
 				</DropdownMenu.Item>
 				<DropdownMenu.Item>
 					<Icon name={type === 'company' ? 'search' : 'search'} class="text-grey-600" />
@@ -49,15 +57,10 @@
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 
-		<Button size="sm" variant="outline">
-			<Icon name="drive_file_move" class="text-grey-600" />
-			Move to...
-		</Button>
-
 		<ButtonGroup.Root>
 			<Button size="sm" variant="outline">Export as...</Button>
 			<Button size="icon-sm" variant="outline">
-				<Icon name="cloud_sync" class="text-grey-600" />
+				<Icon name="custom-hubspot" />
 			</Button>
 		</ButtonGroup.Root>
 

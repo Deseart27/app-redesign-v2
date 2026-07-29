@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import * as Empty from '$lib/components/ui/empty';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
 		basePath,
@@ -271,7 +272,22 @@
 	<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
 		<nav class="flex flex-col gap-0.5">
 			{#if visibleLists.length === 0}
-				<p class="px-2.5 py-4 text-center text-sm text-grey-600">No lists.</p>
+				<Empty.Root>
+					<Empty.Header>
+						<Empty.Title class="text-base">No lists found</Empty.Title>
+						<Empty.Description class="text-sm">
+							Create lists to organize your leads.
+						</Empty.Description>
+					</Empty.Header>
+					<Empty.Content>
+						<div class="flex items-center gap-2">
+							<Button variant="outline" size="sm" onclick={onNewList}>
+								<Icon name="add" class="text-[16px] opacity-60" />
+								Create a list
+							</Button>
+						</div>
+					</Empty.Content>
+				</Empty.Root>
 			{/if}
 			{#each visibleLists as list (list.id)}
 				{@const active = page.params.listId === list.id}
@@ -311,16 +327,18 @@
 		</nav>
 	</section>
 
-	<!-- Outside the scroll container so it stays pinned while lists scroll. -->
-	<footer class="shrink-0 border-t border-grey-200 p-3">
-		<Button
-			variant="secondary"
-			size="sm"
-			class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
-			onclick={onNewList}
-		>
-			<Icon name="add" class="text-[18px] opacity-60" />
-			New list
-		</Button>
-	</footer>
+	{#if visibleLists.length > 0}
+		<!-- Outside the scroll container so it stays pinned while lists scroll. -->
+		<footer class="shrink-0 border-t border-grey-200 p-3">
+			<Button
+				variant="secondary"
+				size="sm"
+				class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
+				onclick={onNewList}
+			>
+				<Icon name="add" class="text-[18px] opacity-60" />
+				New list
+			</Button>
+		</footer>
+	{/if}
 </aside>

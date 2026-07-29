@@ -44,7 +44,7 @@
 		</div>
 		<div class="inline-flex items-center gap-2">
 			<Button variant="outline" size="sm">
-				<Icon name="add" />
+				<Icon name="add" class="text-[16px] opacity-60" />
 				New enrichment
 			</Button>
 			<div class="mx-1 h-6 w-px bg-grey-400"></div>
