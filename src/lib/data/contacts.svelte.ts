@@ -224,31 +224,38 @@ export interface EnrichmentJob {
 	progress: number;
 }
 
-const TARGET_LABELS: Record<EnrichmentTarget, string> = {
-	mobileNumber: 'Phone',
-	workEmail: 'Work email',
-	personalEmail: 'Personal email'
+/** Short source labels used to build job names. */
+const SOURCE_NAME_LABELS: Record<string, string> = {
+	'CSV upload': 'CSV'
 };
 
 /**
- * Jobs are named after what they do: "Phone enrichment", "Full enrichment",
- * "Phone + Work email enrichment", "Reverse email lookup", "CRM enrichment".
+ * Jobs are named after where their people came from, plus the job type:
+ * "CSV enrichment", "Leads enrichment", "Search enrichment", "HubSpot
+ * enrichment" — and reverse lookups keep their type in the name
+ * ("CSV reverse lookup"), since their input is emails, not leads.
  */
 export function enrichmentJobName(job: EnrichmentJob): string {
-	if (job.type === 'crm') return 'CRM enrichment';
-	if (job.type === 'reverse-lookup') return 'Reverse email lookup';
-	if (ENRICHMENT_TARGETS.every((target) => job.targets.includes(target))) {
-		return 'Full enrichment';
-	}
-	const labels = ENRICHMENT_TARGETS.filter((target) => job.targets.includes(target)).map(
-		(target) => TARGET_LABELS[target]
-	);
-	return `${labels.join(' + ')} enrichment`;
+	const source = SOURCE_NAME_LABELS[job.source] ?? job.source;
+	return `${source} ${job.type === 'reverse-lookup' ? 'reverse lookup' : 'enrichment'}`;
 }
 
 const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 	{
-		// "Phone enrichment" — failed before processing anyone.
+		// "Leads enrichment" — a single contact enriched from the Leads table.
+		id: 'enr-single-lead',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail', 'personalEmail'],
+		source: 'Leads',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(0.5),
+		completedAt: daysAgo(0.49),
+		providersChecked: 21,
+		progress: 1
+	},
+	{
+		// "CSV enrichment" — failed before processing anyone.
 		id: 'enr-conference-phones',
 		type: 'contact-info',
 		status: 'failed',
@@ -260,7 +267,7 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 0
 	},
 	{
-		// "Full enrichment" — ran on a selection of favorites.
+		// "Leads enrichment" — ran on a selection of favorites.
 		id: 'enr-favorites-full',
 		type: 'contact-info',
 		status: 'completed',
@@ -273,7 +280,7 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 1
 	},
 	{
-		// "Work email enrichment" — outbound campaign input.
+		// "CSV enrichment" — outbound campaign input.
 		id: 'enr-q3-outbound',
 		type: 'contact-info',
 		status: 'completed',
@@ -286,8 +293,8 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 1
 	},
 	{
-		// "Personal email enrichment" — recruiting reaches candidates on
-		// personal channels, not work email.
+		// "CSV enrichment" — recruiting reaches candidates on personal
+		// channels, not work email.
 		id: 'enr-candidates-personal',
 		type: 'contact-info',
 		status: 'completed',
@@ -300,9 +307,10 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 1
 	},
 	{
-		// "Work email + Personal email enrichment" — webinar attendees.
+		// "CSV reverse lookup" — webinar attendee emails, identities resolved
+		// from the addresses (work email is the input, personal is an extra).
 		id: 'enr-webinar-emails',
-		type: 'contact-info',
+		type: 'reverse-lookup',
 		status: 'completed',
 		targets: ['workEmail', 'personalEmail'],
 		source: 'CSV upload',
@@ -310,6 +318,19 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		createdAt: daysAgo(35),
 		completedAt: daysAgo(34.9),
 		providersChecked: 9,
+		progress: 1
+	},
+	{
+		// "HubSpot enrichment" — stale CRM records refreshed in place.
+		id: 'enr-hubspot-crm',
+		type: 'crm',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail'],
+		source: 'HubSpot',
+		createdBy: 'Benjamin Douablin',
+		createdAt: daysAgo(14),
+		completedAt: daysAgo(13.8),
+		providersChecked: 12,
 		progress: 1
 	}
 ];
@@ -727,10 +748,13 @@ function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
 		return index % 5 === 2 ? [] : ['enr-candidates-personal'];
 	}
 	const ids: string[] = [];
+	// Exactly one contact went through the single-lead run.
+	if (index === 2) ids.push('enr-single-lead');
 	if (listIds.includes('favorites') && index % 5 !== 4) ids.push('enr-favorites-full');
 	if (listIds.includes('enzos-list') && index % 3 !== 0) ids.push('enr-q3-outbound');
 	if (index % 7 === 3) ids.push('enr-webinar-emails');
 	if (index % 9 === 5) ids.push('enr-conference-phones');
+	if (index % 11 === 7) ids.push('enr-hubspot-crm');
 	return ids;
 }
 

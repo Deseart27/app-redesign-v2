@@ -2,9 +2,12 @@
 	import logo from '$lib/assets/logo.svg';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 
-	// UI only — the AI search and enrichment starters have no logic yet.
+	// The startable enrichment cards link to the new-enrichment wizard
+	// (whole card → manual input, "Upload file" badge → CSV input).
+	// The AI search is UI only — it has no logic yet.
 	const ENRICHMENT_CARDS = [
 		{
+			kind: 'contact-info',
 			icon: 'auto_awesome',
 			chip: 'bg-brand-100 text-brand-600',
 			title: 'Find mobile numbers & emails',
@@ -14,6 +17,7 @@
 			isNew: false
 		},
 		{
+			kind: 'reverse-lookup',
 			icon: 'person_search',
 			chip: 'bg-pink-100 text-pink-500',
 			title: 'Lookup people behind emails',
@@ -23,6 +27,8 @@
 			isNew: false
 		},
 		{
+			// CRM is a teaser everywhere — never clickable.
+			kind: null,
 			icon: 'folder_shared',
 			chip: 'bg-orange-100 text-orange-500',
 			title: 'Refresh CRM data',
@@ -32,6 +38,10 @@
 			isNew: true
 		}
 	];
+
+	function enrichmentHref(kind: string, input: 'manual' | 'csv'): string {
+		return `/v1/enrichments/new?kind=${kind}${input === 'csv' ? '&input=csv' : ''}`;
+	}
 </script>
 
 <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 px-12 py-6">
@@ -97,12 +107,21 @@
 				<span class="h-px min-w-0 flex-1 bg-grey-200"></span>
 			</div>
 
-			<!-- Enrichment starters (UI only, nothing happens on click) -->
+			<!-- Enrichment starters, linking into the new-enrichment wizard -->
 			<div class="grid w-full grid-cols-3 gap-3">
 				{#each ENRICHMENT_CARDS as card (card.title)}
 					<article
 						class="relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-grey-200 bg-white p-4 shadow-xs hover:bg-muted"
 					>
+						{#if card.kind}
+							<!-- Stretched link: the whole card starts the manual flow. -->
+							<a
+								href={enrichmentHref(card.kind, 'manual')}
+								class="absolute inset-0 rounded-xl"
+							>
+								<span class="sr-only">{card.title}</span>
+							</a>
+						{/if}
 						<span class={`flex size-6 items-center justify-center rounded-sm ${card.chip}`}>
 							<Icon name={card.icon} class="text-[18px]" />
 						</span>
@@ -118,15 +137,27 @@
 							<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
 							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
 						</div>
-						<button
-							type="button"
-							class="flex h-6 items-center gap-1 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
-						>
-							<span class="flex size-5 items-center justify-center">
-								<Icon name={card.action.icon} class="text-[14px] text-grey-600 opacity-50" />
-							</span>
-							<span class="text-xs font-medium text-grey-950">{card.action.label}</span>
-						</button>
+						{#if card.kind}
+							<a
+								href={enrichmentHref(card.kind, 'csv')}
+								class="relative z-10 flex h-6 items-center gap-1 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+							>
+								<span class="flex size-5 items-center justify-center">
+									<Icon name={card.action.icon} class="text-[14px] text-grey-600 opacity-50" />
+								</span>
+								<span class="text-xs font-medium text-grey-950">{card.action.label}</span>
+							</a>
+						{:else}
+							<button
+								type="button"
+								class="flex h-6 items-center gap-1 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+							>
+								<span class="flex size-5 items-center justify-center">
+									<Icon name={card.action.icon} class="text-[14px] text-grey-600 opacity-50" />
+								</span>
+								<span class="text-xs font-medium text-grey-950">{card.action.label}</span>
+							</button>
+						{/if}
 					</article>
 				{/each}
 			</div>

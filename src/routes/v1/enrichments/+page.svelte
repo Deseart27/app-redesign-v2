@@ -18,10 +18,12 @@
 		type EnrichmentJob
 	} from '$lib/data/contacts.svelte';
 	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
-	import EnrichmentsSidebar from '../leads/(components)/enrichments-sidebar.svelte';
 	import ListMembershipMenu from '../leads/(components)/list-membership-menu.svelte';
 	import PeopleTable from '../leads/(components)/people-table.svelte';
-	import NewEnrichmentCard from './(components)/new-enrichment-card.svelte';
+	import SearchHomeCard from '../search/(components)/search-home-card.svelte';
+	import SearchSkeleton from '../search/(components)/search-skeleton.svelte';
+	import EnrichmentDetailsSidebar from './(components)/enrichment-details-sidebar.svelte';
+	import EnrichmentHistorySidebar from './(components)/enrichment-history-sidebar.svelte';
 
 	const selectedJob = $derived(
 		db.enrichments.find((job) => job.id === enrichmentUi.selectedJobId) ?? null
@@ -93,12 +95,7 @@
 				maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
 				class="flex"
 			>
-				<EnrichmentsSidebar
-					title="Enrichments"
-					collapsible={false}
-					showFilters
-					showAnalytics={false}
-				/>
+				<EnrichmentHistorySidebar />
 			</Resizable.Pane>
 			<Resizable.Handle />
 		{/if}
@@ -143,6 +140,11 @@
 							</Button>
 						{/if}
 
+						<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
+							<Icon name="table_view" class="text-[16px] opacity-75" />
+							View in leads
+						</Button>
+
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
@@ -171,34 +173,31 @@
 								<Icon name="custom-hubspot" />
 							</Button>
 						</ButtonGroup.Root>
-
-						<Button size="sm" onclick={() => goto(basePath('people'))}>
-							<Icon name="table_view" class="text-[16px] opacity-75" />
-							View in leads
-						</Button>
 					</div>
 				</header>
 
 				<PeopleTable people={members} />
 			{:else}
-				<div
-					class="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto bg-grey-50/50 px-8 py-6"
-				>
-					<NewEnrichmentCard onStarted={(job) => (enrichmentUi.selectedJobId = job.id)} />
+				<!-- Home: same skeleton backdrop + floating card as the Search page,
+				     with the starter cards linking into the new-enrichment wizard. -->
+				<div class="relative flex min-h-0 flex-1 flex-col">
+					<SearchSkeleton />
+					<SearchHomeCard />
 				</div>
 			{/if}
 		</Resizable.Pane>
 
 		{#if selectedJob}
 			<Resizable.Handle />
+			<!-- The details sidebar opens at its narrowest allowed width. -->
 			<Resizable.Pane
 				order={3}
-				defaultSize={toPercent(SIDEBAR.default, FALLBACK.default)}
+				defaultSize={toPercent(SIDEBAR.min, FALLBACK.min)}
 				minSize={toPercent(SIDEBAR.min, FALLBACK.min)}
 				maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
 				class="flex"
 			>
-				<EnrichmentsSidebar title="Details" collapsible={false} showJobs={false} />
+				<EnrichmentDetailsSidebar />
 			</Resizable.Pane>
 		{/if}
 	</Resizable.PaneGroup>

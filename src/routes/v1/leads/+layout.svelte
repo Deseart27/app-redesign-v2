@@ -48,9 +48,10 @@
 		</Resizable.Pane>
 		{#if isPeopleSection && hasEnrichments && !enrichmentUi.collapsed}
 			<Resizable.Handle />
+			<!-- The details sidebar opens at its narrowest allowed width. -->
 			<Resizable.Pane
 				order={3}
-				defaultSize={toPercent(SIDEBAR.default, FALLBACK.default)}
+				defaultSize={toPercent(SIDEBAR.min, FALLBACK.min)}
 				minSize={toPercent(SIDEBAR.min, FALLBACK.min)}
 				maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
 				class="flex"

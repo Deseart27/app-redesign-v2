@@ -1,9 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
-	import EnrichmentWizard from '../(components)/enrichment-wizard.svelte';
+	import EnrichmentWizard, { type WizardKind } from '../(components)/enrichment-wizard.svelte';
+
+	// Starter cards deep-link here with the type (and input tab) preselected,
+	// e.g. /v1/enrichments/new?kind=reverse-lookup&input=csv.
+	const kindParam = page.url.searchParams.get('kind');
+	const initialKind: WizardKind | null =
+		kindParam === 'contact-info' || kindParam === 'reverse-lookup' ? kindParam : null;
+	const initialInputMode = page.url.searchParams.get('input') === 'csv' ? 'csv' : 'manual';
 </script>
 
 <svelte:head>
@@ -24,6 +32,8 @@
 	<div class="min-h-0 flex-1 overflow-y-auto">
 		<div class="mx-auto w-full max-w-xl px-4 py-8">
 			<EnrichmentWizard
+				{initialKind}
+				{initialInputMode}
 				onStarted={(job) => {
 					enrichmentUi.selectedJobId = job.id;
 					goto('/v1/enrichments');

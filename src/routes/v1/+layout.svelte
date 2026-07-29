@@ -5,15 +5,32 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import Badge from '$lib/components/ui/badge/badge.svelte';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { cn } from '$lib/utils';
 
 	let BASE_PATH = '/v1';
 
 	const NAV_ITEMS = [
-		{ label: 'Search', href: `${BASE_PATH}/search` },
-		{ label: 'Leads', href: `${BASE_PATH}/leads` },
-		{ label: 'Enrichments', href: `${BASE_PATH}/enrichments` },
-		{ label: 'API & Integrations', href: `${BASE_PATH}/integrations` }
+		{
+			label: 'Search',
+			href: `${BASE_PATH}/search`,
+			description: 'Find your ideal customers across a 500M+ people and companies database.'
+		},
+		{
+			label: 'Leads',
+			href: `${BASE_PATH}/leads`,
+			description: "All the people and companies you've saved or enriched."
+		},
+		{
+			label: 'Enrichments',
+			href: `${BASE_PATH}/enrichments`,
+			description: 'Enrich people with verified mobile numbers, emails and complete B2B profile.'
+		},
+		{
+			label: 'API & Integrations',
+			href: `${BASE_PATH}/integrations`,
+			description: 'Connect FullEnrich to your workflow and tools.'
+		}
 	];
 
 	let { children } = $props();
@@ -30,20 +47,32 @@
 				<img src={logo} alt="FullEnrich" class="size-7" />
 			</a>
 
-			{#each NAV_ITEMS as item (item.href)}
-				{@const active = page.url.pathname.startsWith(item.href)}
-				<Button
-					variant="ghost"
-					class={cn('rounded-full', active && ' ', !active && 'text-muted-foreground/80')}
-					href={item.href}
-					aria-current={active ? 'page' : undefined}
-				>
-					{item.label}
-				</Button>
-			{/each}
+			<Tooltip.Provider delayDuration={300}>
+				{#each NAV_ITEMS as item (item.href)}
+					{@const active = page.url.pathname.startsWith(item.href)}
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="ghost"
+									class={cn('rounded-full', active && ' ', !active && 'text-muted-foreground/80')}
+									href={item.href}
+									aria-current={active ? 'page' : undefined}
+								>
+									{item.label}
+								</Button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content side="bottom" class="max-w-48 p-2.5 text-xs">
+							<p>{item.description}</p>
+						</Tooltip.Content>
+					</Tooltip.Root>
+				{/each}
+			</Tooltip.Provider>
 		</div>
 		<div class="inline-flex items-center gap-2">
-			<Button variant="outline" size="sm" href="{BASE_PATH}/enrichments/new">
+			<Button variant="outline" size="sm" href="{BASE_PATH}/enrichments">
 				<Icon name="add" class="text-[16px] opacity-60" />
 				New enrichment
 			</Button>
