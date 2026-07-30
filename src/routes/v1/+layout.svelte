@@ -17,7 +17,7 @@
 			description: 'Find your ideal customers across a 500M+ people and companies database.'
 		},
 		{
-			label: 'Lists',
+			label: 'Leads',
 			href: `${BASE_PATH}/leads`,
 			description: "All the people and companies you've saved or enriched."
 		},
