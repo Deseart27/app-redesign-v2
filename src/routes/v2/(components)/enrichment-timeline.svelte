@@ -264,7 +264,7 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 
-			<DropdownMenu.Root>
+			<!-- <DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
 						<Button
@@ -303,7 +303,7 @@
 						</DropdownMenu.CheckboxItem>
 					{/each}
 				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+			</DropdownMenu.Root> -->
 
 			<!-- {#if activeFilterCount > 0}
 				<Button
