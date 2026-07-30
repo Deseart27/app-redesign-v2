@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { db } from '$lib/data/contacts.svelte';
 	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
 	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
@@ -38,16 +39,50 @@
      When collapsed, the leads header's sparkle button brings it back. -->
 <aside class="flex w-full min-w-0 flex-col">
 	<!-- Fixed h-14 keeps the bottom border flush with the leads header's. -->
-	<div class="flex h-14 shrink-0 items-center justify-between border-b border-grey-200 px-3">
-		<h2 class="text-sm font-medium text-grey-900">Enrichments</h2>
-		<Button
-			variant="ghost"
-			size="icon-sm"
-			aria-label="Hide enrichments"
-			onclick={() => (enrichmentUi.collapsed = true)}
-		>
-			<Icon name="menu_open" class="rotate-180 text-[18px] text-grey-600" />
-		</Button>
+	<div class="flex h-14 shrink-0 items-center gap-1 border-b border-grey-200 px-3">
+		<h2 class="min-w-0 flex-1 text-sm font-medium text-grey-900">Enrichments</h2>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="icon-sm"
+						aria-label={enrichmentUi.metricsView === 'donut'
+							? 'Show metrics as bar charts'
+							: 'Show metrics as donut charts'}
+						onclick={() =>
+							(enrichmentUi.metricsView = enrichmentUi.metricsView === 'donut' ? 'bars' : 'donut')}
+					>
+						<Icon
+							name={enrichmentUi.metricsView === 'donut' ? 'bar_chart' : 'pie_chart'}
+							class="text-base text-grey-600"
+						/>
+					</Button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="bottom">
+				{enrichmentUi.metricsView === 'donut'
+					? 'Show metrics as bar charts'
+					: 'Show metrics as donut charts'}
+			</Tooltip.Content>
+		</Tooltip.Root>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Hide enrichments"
+						onclick={() => (enrichmentUi.collapsed = true)}
+					>
+						<Icon name="menu_open" class="rotate-180 text-[18px] text-grey-600" />
+					</Button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="bottom">Hide the enrichments panel</Tooltip.Content>
+		</Tooltip.Root>
 	</div>
 
 	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
