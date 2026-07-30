@@ -103,9 +103,7 @@
 				<Icon name={type === 'company' ? 'domain' : 'person_search'} />
 			</Empty.Media> -->
 			<Empty.Title>No {type === 'company' ? 'companies' : 'people'} yet</Empty.Title>
-			<Empty.Description>
-				Find prospects in the FullEnrich database, or import the leads you already have.
-			</Empty.Description>
+			<Empty.Description>Prospects you saved or enriched will appear here.</Empty.Description>
 		</Empty.Header>
 		<Empty.Content>
 			<div class="flex items-center gap-2">
