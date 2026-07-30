@@ -779,10 +779,26 @@ function personalEmailFor(contact: Pick<Contact, 'name'>): string {
 	return `${slugify(contact.name).replaceAll('-', '.')}${(hash % 90) + 10}@${domain}`;
 }
 
+/**
+ * Runtime state of a live simulated run: when each contact will finish, and
+ * which ones already had their outcome applied. Kept outside the reactive db
+ * — the ticker's write to `job.progress` is what drives UI updates.
+ */
+interface LiveRun {
+	finishAt: Map<string, number>;
+	processed: Set<string>;
+}
+
+const liveRuns = new Map<string, LiveRun>();
+
 /** Whether a job has reached this contact yet (partial for running jobs). */
 export function jobProcessed(job: EnrichmentJob, contactId: string): boolean {
 	if (job.status === 'failed') return false;
 	if (job.status === 'completed') return true;
+	// Live runs track per-contact completion; jobs left 'in-progress' without
+	// a run (e.g. after a reload) fall back to a progress-based spread.
+	const run = liveRuns.get(job.id);
+	if (run) return run.processed.has(contactId);
 	return hashString(`${job.id}|${contactId}`) % 100 < job.progress * 100;
 }
 
@@ -987,7 +1003,8 @@ export function fieldPending(contact: Contact, field: EnrichmentTarget): boolean
 		(job) =>
 			job.status === 'in-progress' &&
 			job.targets.includes(field) &&
-			contact.enrichmentIds.includes(job.id)
+			contact.enrichmentIds.includes(job.id) &&
+			!jobProcessed(job, contact.id)
 	);
 }
 
@@ -1240,7 +1257,7 @@ export function saveCompanyLead(input: CompanyLeadInput): Company {
 	return company;
 }
 
-/** One running job covering a batch of contacts, results land in seconds. */
+/** One running job covering a batch of contacts, enriched in parallel. */
 function startJob(
 	type: EnrichmentType,
 	contacts: Contact[],
@@ -1249,7 +1266,10 @@ function startJob(
 	listId?: string
 ): EnrichmentJob {
 	const id = uniqueId('enr');
-	const job: EnrichmentJob = {
+	// $state so the ticker's writes (progress, status) are reactive. Pushing
+	// a plain object would store a proxy in the db while the simulation kept
+	// mutating the raw object — invisibly to the UI.
+	const job: EnrichmentJob = $state({
 		id,
 		type,
 		status: 'in-progress',
@@ -1259,7 +1279,7 @@ function startJob(
 		createdAt: new Date().toISOString(),
 		providersChecked: 15 + (hashString(id) % 10),
 		progress: 0
-	};
+	});
 	db.enrichments.push(job);
 	for (const contact of contacts) {
 		contact.enrichmentIds.push(job.id);
@@ -1272,8 +1292,8 @@ function startJob(
 
 /**
  * Starts a contact-info enrichment on existing leads: one running job
- * covering the whole batch, whose results land a few seconds later. The
- * contacts also join the target list when one is given.
+ * covering the whole batch, with each contact's results landing on its own
+ * 10–30s clock. The contacts also join the target list when one is given.
  */
 export function startContactsEnrichment(
 	contacts: Contact[],
@@ -1409,19 +1429,44 @@ export function startSearchEnrichment(
 	return startSearchBulkEnrichment([lead], targets, listId);
 }
 
-const SIMULATION_TICK_MS = 1200;
+const SIMULATION_TICK_MS = 300;
+const ENRICH_MIN_MS = 10_000;
+const ENRICH_MAX_MS = 30_000;
 
-/** Fakes the provider waterfall: progress ticks up, then results land. */
+/**
+ * Fakes the provider waterfall: every contact runs in parallel on its own
+ * 10–30s clock, and its results land the moment it finishes. The job's
+ * progress is the fraction of contacts done; it completes with the last one.
+ */
 function simulateJobRun(job: EnrichmentJob) {
+	const contacts = contactsInEnrichment(job.id);
+	const run: LiveRun = {
+		finishAt: new Map(
+			contacts.map((contact) => [
+				contact.id,
+				Date.now() + ENRICH_MIN_MS + Math.random() * (ENRICH_MAX_MS - ENRICH_MIN_MS)
+			])
+		),
+		processed: new Set()
+	};
+	liveRuns.set(job.id, run);
+
 	const interval = setInterval(() => {
-		job.progress = Math.min(1, job.progress + 0.34);
-		if (job.progress < 1) return;
+		const now = Date.now();
+		for (const contact of contacts) {
+			if (run.processed.has(contact.id)) continue;
+			if ((run.finishAt.get(contact.id) ?? 0) > now) continue;
+			// Apply before the progress write so derived views never see a
+			// contact marked processed without its data in place.
+			applyJobOutcome(job, contact);
+			run.processed.add(contact.id);
+		}
+		job.progress = contacts.length === 0 ? 1 : run.processed.size / contacts.length;
+		if (run.processed.size < contacts.length) return;
 		clearInterval(interval);
+		liveRuns.delete(job.id);
 		job.status = 'completed';
 		job.completedAt = new Date().toISOString();
-		for (const contact of contactsInEnrichment(job.id)) {
-			applyJobOutcome(job, contact);
-		}
 	}, SIMULATION_TICK_MS);
 }
 

@@ -115,10 +115,7 @@
 					>
 						{#if card.kind}
 							<!-- Stretched link: the whole card starts the manual flow. -->
-							<a
-								href={enrichmentHref(card.kind, 'manual')}
-								class="absolute inset-0 rounded-xl"
-							>
+							<a href={enrichmentHref(card.kind, 'manual')} class="absolute inset-0 rounded-xl">
 								<span class="sr-only">{card.title}</span>
 							</a>
 						{/if}
@@ -140,20 +137,20 @@
 						{#if card.kind}
 							<a
 								href={enrichmentHref(card.kind, 'csv')}
-								class="relative z-10 flex h-6 items-center gap-1 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="relative z-10 flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
-									<Icon name={card.action.icon} class="text-[14px] text-grey-600 opacity-50" />
+									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
 								</span>
 								<span class="text-xs font-medium text-grey-950">{card.action.label}</span>
 							</a>
 						{:else}
 							<button
 								type="button"
-								class="flex h-6 items-center gap-1 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
-									<Icon name={card.action.icon} class="text-[14px] text-grey-600 opacity-50" />
+									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
 								</span>
 								<span class="text-xs font-medium text-grey-950">{card.action.label}</span>
 							</button>
