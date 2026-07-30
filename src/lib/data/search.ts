@@ -621,6 +621,33 @@ export const SEARCH_FILTERS: SearchFilter[] = [
 	}
 ];
 
+/**
+ * Turns a free-text AI search prompt into filter ids. Keyword matches first;
+ * if nothing lands, fall back to the demo set behind the placeholder
+ * ("Head of Sales in San Francisco…") so Enter always starts a search.
+ */
+export function filtersForAiQuery(query: string): string[] {
+	const q = query.toLowerCase();
+	const ids: string[] = [];
+
+	if (/sales|account executive|\bae\b|revenue|\bsdr\b|\bbdr\b/.test(q)) ids.push('job-title');
+	if (/director|\bvp\b|head of|c-level|\bceo\b|\bcto\b|\bcfo\b|chief/.test(q)) {
+		ids.push('seniority');
+	}
+	if (/san francisco|\bsf\b|bay area/.test(q)) ids.push('location');
+	if (/stanford/.test(q)) ids.push('university');
+	if (/french/.test(q)) ids.push('languages');
+	if (/negotiat/.test(q)) ids.push('skills');
+	if (/saas/.test(q)) ids.push('industry');
+	if (/ai\b|artificial intelligence/.test(q)) ids.push('specialties');
+	if (/private/.test(q)) ids.push('type');
+	if (/united states|\busa\b|\bu\.s\./.test(q)) ids.push('headquarters');
+	if (/changed jobs|job change|new role/.test(q)) ids.push('changed-jobs');
+
+	if (ids.length === 0) return ['job-title', 'seniority', 'location'];
+	return [...new Set(ids)];
+}
+
 export function filterPeople(activeIds: ReadonlySet<string>): SearchPerson[] {
 	const active = SEARCH_FILTERS.filter((filter) => activeIds.has(filter.id));
 	return searchPeople.filter((person) =>

@@ -18,6 +18,7 @@
 		companyLeadInputFor,
 		filterCompanies,
 		filterPeople,
+		filtersForAiQuery,
 		leadInputFor,
 		searchCompanies,
 		searchPeople,
@@ -42,6 +43,15 @@
 		activeFilters.clear();
 		selected.clear();
 		pageIndex = 0;
+	}
+
+	/** Fake AI search: map the prompt to filters and leave the idle home card. */
+	function onAiSearch(query: string) {
+		tab = 'people';
+		selected.clear();
+		pageIndex = 0;
+		activeFilters.clear();
+		for (const id of filtersForAiQuery(query)) activeFilters.add(id);
 	}
 
 	const people = $derived(filterPeople(activeFilters));
@@ -166,7 +176,7 @@
 	<section class="relative flex min-w-0 flex-1 flex-col">
 		{#if idle}
 			<SearchSkeleton />
-			<SearchHomeCard />
+			<SearchHomeCard onSearch={onAiSearch} />
 		{:else}
 			<header class="flex h-14 shrink-0 items-center justify-between border-b border-grey-200 px-3">
 				<h1 class="px-2 text-lg font-medium text-grey-900">

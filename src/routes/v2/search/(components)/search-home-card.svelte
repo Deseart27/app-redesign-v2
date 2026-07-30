@@ -2,9 +2,12 @@
 	import logo from '$lib/assets/logo.svg';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 
+	let { onSearch }: { onSearch?: (query: string) => void } = $props();
+
+	let query = $state('');
+
 	// The startable enrichment cards link to the new-enrichment wizard
 	// (whole card → manual input, "Upload file" badge → CSV input).
-	// The AI search is UI only — it has no logic yet.
 	const ENRICHMENT_CARDS = [
 		{
 			kind: 'contact-info',
@@ -42,6 +45,19 @@
 	function enrichmentHref(kind: string, input: 'manual' | 'csv'): string {
 		return `/v2/enrichments/new?kind=${kind}${input === 'csv' ? '&input=csv' : ''}`;
 	}
+
+	function submit() {
+		const trimmed = query.trim();
+		if (!trimmed || !onSearch) return;
+		onSearch(trimmed);
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		// Enter starts the search; Shift+Enter keeps a newline.
+		if (event.key !== 'Enter' || event.shiftKey) return;
+		event.preventDefault();
+		submit();
+	}
 </script>
 
 <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 px-12 py-6">
@@ -66,7 +82,7 @@
 		</header>
 
 		<div class="flex w-full flex-col items-center gap-8">
-			<!-- AI search input (UI only) -->
+			<!-- AI search — Enter starts a fake filter search; Shift+Enter adds a newline. -->
 			<div
 				class="flex w-full max-w-[560px] flex-col gap-2 rounded-xl border border-brand-500 bg-white px-3 pt-3 pb-2 shadow-[0px_0px_0px_2px_var(--color-brand-200)]"
 			>
@@ -74,6 +90,8 @@
 					rows="2"
 					placeholder="Head of Sales in San Francisco..."
 					autofocus={true}
+					bind:value={query}
+					onkeydown={onKeydown}
 					class="min-h-12 w-full resize-none text-sm text-grey-900 outline-none placeholder:font-light placeholder:text-grey-500"
 				></textarea>
 				<footer class="flex items-center justify-between">
