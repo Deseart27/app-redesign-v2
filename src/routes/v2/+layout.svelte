@@ -25,6 +25,11 @@
 			label: 'Companies',
 			href: `${BASE_PATH}/leads/companies`,
 			description: "All the companies you've saved or enriched."
+		},
+		{
+			label: 'Integrations & API',
+			href: `${BASE_PATH}/integrations`,
+			description: 'Manage your integrations and settings.'
 		}
 	];
 
@@ -65,13 +70,12 @@
 					</Tooltip.Root>
 				{/each}
 			</Tooltip.Provider>
-
+		</div>
+		<div class="inline-flex items-center gap-2">
 			<Button variant="outline" size="sm" href="{BASE_PATH}/enrichments" class="ml-1">
 				<Icon name="add" class="text-[16px] opacity-60" />
 				New enrichment
 			</Button>
-		</div>
-		<div class="inline-flex items-center gap-2">
 			<Badge
 				variant="yellow"
 				size="lg"

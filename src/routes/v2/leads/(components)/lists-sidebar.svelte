@@ -27,6 +27,9 @@
 		page.url.pathname.startsWith(basePath('company')) ? 'company' : 'people'
 	);
 
+	// No list in the URL means the section root ("All") view is active.
+	const allActive = $derived(!page.params.listId);
+
 	// Filters
 	const DATE_OPTIONS = [
 		{ value: 'today', label: 'Today', maxDays: 0 },
@@ -262,6 +265,43 @@
 
 	<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
 		<nav class="flex flex-col gap-0.5">
+			<!-- "All" is the section root (no list selected) — the default view. -->
+			<a
+				href={basePath(listType)}
+				aria-current={allActive ? 'page' : undefined}
+				class={cn(
+					'flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
+					allActive ? 'bg-grey-100 hover:bg-grey-50' : 'border-transparent hover:bg-accent',
+					!allActive && 'opacity-50 hover:opacity-50'
+				)}
+			>
+				<span class="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-grey-100">
+					<Icon
+						name={listType === 'company' ? 'domain' : 'group'}
+						class="text-[14px] text-grey-600"
+					/>
+				</span>
+				<span class="flex min-w-0 flex-1 flex-col">
+					<span class="truncate text-sm font-medium text-grey-950">
+						{listType === 'company' ? 'All companies' : 'All people'}
+					</span>
+					<span class="truncate text-xs text-grey-600">
+						{listType === 'company' ? 'Every company' : 'Everyone'} in your workspace
+					</span>
+				</span>
+				<span
+					class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"
+				>
+					<Icon
+						name={listType === 'company' ? 'domain' : 'group'}
+						class="text-[14px] text-grey-600 opacity-60"
+					/>
+					<span class="text-xs font-medium text-grey-700 tabular-nums">
+						{formatCount(listType === 'company' ? db.companies.length : db.contacts.length)}
+					</span>
+				</span>
+			</a>
+
 			{#if visibleLists.length === 0}
 				{#if hasLists && narrowing}
 					<Empty.Root>

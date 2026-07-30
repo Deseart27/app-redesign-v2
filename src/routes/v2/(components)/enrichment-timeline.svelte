@@ -25,14 +25,19 @@
 	];
 
 	const ownerFilter = new SvelteSet<string>();
+	const sourceFilter = new SvelteSet<string>();
 	const typeFilter = new SvelteSet<EnrichmentType>();
 	const statusFilter = new SvelteSet<EnrichmentStatus>();
 
 	const owners = $derived([...new Set(jobs.map((job) => job.createdBy))]);
-	const activeFilterCount = $derived(ownerFilter.size + typeFilter.size + statusFilter.size);
+	const sources = $derived([...new Set(jobs.map((job) => job.source))]);
+	const activeFilterCount = $derived(
+		ownerFilter.size + sourceFilter.size + typeFilter.size + statusFilter.size
+	);
 
 	function clearFilters() {
 		ownerFilter.clear();
+		sourceFilter.clear();
 		typeFilter.clear();
 		statusFilter.clear();
 	}
@@ -49,6 +54,7 @@
 			.filter(
 				(job) =>
 					(ownerFilter.size === 0 || ownerFilter.has(job.createdBy)) &&
+					(sourceFilter.size === 0 || sourceFilter.has(job.source)) &&
 					(typeFilter.size === 0 || typeFilter.has(job.type)) &&
 					(statusFilter.size === 0 || statusFilter.has(job.status))
 			)
@@ -169,6 +175,40 @@
 							}}
 						>
 							{owner}
+						</DropdownMenu.CheckboxItem>
+					{/each}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="outline"
+							size="xs"
+							class={cn(
+								'max-w-36 rounded-full',
+								sourceFilter.size > 0 &&
+									'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+							)}
+						>
+							<span class="truncate">{pillLabel('Source', [...sourceFilter])}</span>
+							<Icon name="expand_more" class="text-[14px] opacity-60" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="start" class="w-48">
+					{#each sources as source (source)}
+						<DropdownMenu.CheckboxItem
+							checked={sourceFilter.has(source)}
+							closeOnSelect={false}
+							onCheckedChange={(checked) => {
+								if (checked) sourceFilter.add(source);
+								else sourceFilter.delete(source);
+							}}
+						>
+							{source}
 						</DropdownMenu.CheckboxItem>
 					{/each}
 				</DropdownMenu.Content>

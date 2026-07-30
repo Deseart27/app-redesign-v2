@@ -73,8 +73,8 @@
 	function toPercent(px: number, fallback: number): number {
 		return containerWidth > 0 ? (px / containerWidth) * 100 : fallback;
 	}
-	const SIDEBAR = { default: 300, min: 220, max: 400 };
-	const FALLBACK = { default: 21, min: 15, max: 28 };
+	const SIDEBAR = { default: 340, min: 220, max: 400 };
+	const FALLBACK = { default: 24, min: 15, max: 28 };
 </script>
 
 <svelte:head>
