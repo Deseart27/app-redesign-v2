@@ -9,8 +9,8 @@
 	let { children } = $props();
 
 	// Enrichment jobs are people-only for now, so the panel hides on companies.
-	// It also stays hidden until the workspace has run at least one enrichment,
-	// and starts collapsed by default — the header button expands it.
+	// It also stays hidden until the workspace has run at least one enrichment;
+	// it is expanded by default and the header button collapses it.
 	const isPeopleSection = $derived(!page.url.pathname.startsWith(basePath('company')));
 	const hasEnrichments = $derived(db.enrichments.length > 0);
 
@@ -21,7 +21,7 @@
 		return containerWidth > 0 ? (px / containerWidth) * 100 : fallback;
 	}
 
-	const SIDEBAR = { default: 300, min: 220, max: 400 };
+	const SIDEBAR = { default: 260, min: 220, max: 400 };
 	// Fallbacks (used before the first measure, e.g. during SSR) assume a
 	// ~1440px-wide container.
 	const FALLBACK = { default: 21, min: 15, max: 28 };
@@ -48,10 +48,9 @@
 		</Resizable.Pane>
 		{#if isPeopleSection && hasEnrichments && !enrichmentUi.collapsed}
 			<Resizable.Handle />
-			<!-- The details sidebar opens at its narrowest allowed width. -->
 			<Resizable.Pane
 				order={3}
-				defaultSize={toPercent(SIDEBAR.min, FALLBACK.min)}
+				defaultSize={toPercent(SIDEBAR.default, FALLBACK.default)}
 				minSize={toPercent(SIDEBAR.min, FALLBACK.min)}
 				maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
 				class="flex"

@@ -63,8 +63,7 @@
 
 	// Something is narrowing the table beyond the list scope itself.
 	const filtering = $derived(
-		activeFilters(filters).length > 0 ||
-			(type === 'people' && enrichmentUi.selectedJobId !== null)
+		activeFilters(filters).length > 0 || (type === 'people' && enrichmentUi.selectedJobId !== null)
 	);
 
 	function clearAllFilters() {
@@ -141,15 +140,24 @@
 						{/snippet}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="start" class="w-40">
-						<DropdownMenu.Item onclick={() => (renaming = true)}>
-							<Icon name="edit" class="text-grey-600" />
-							Rename
+						<DropdownMenu.Item>
+							<Icon name="add" class="text-grey-600" />
+							Import leads
 						</DropdownMenu.Item>
+						<DropdownMenu.Item>
+							<Icon name="search" class="text-grey-600" />
+							Find similar {type === 'company' ? 'companies' : 'people'}
+						</DropdownMenu.Item>
+						<DropdownMenu.Separator />
 						<DropdownMenu.Item>
 							<Icon name="download" class="text-grey-600" />
 							Export
 						</DropdownMenu.Item>
 						<DropdownMenu.Separator />
+						<DropdownMenu.Item onclick={() => (renaming = true)}>
+							<Icon name="edit" class="text-grey-600" />
+							Rename
+						</DropdownMenu.Item>
 						<DropdownMenu.Item variant="destructive" onclick={onDelete}>
 							<Icon name="delete" />
 							Delete

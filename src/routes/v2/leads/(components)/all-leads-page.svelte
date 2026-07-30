@@ -74,7 +74,16 @@
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-40">
+			<DropdownMenu.Content align="start" class="w-48">
+				<DropdownMenu.Item>
+					<Icon name="add" class="text-grey-600" />
+					Import leads
+				</DropdownMenu.Item>
+				<DropdownMenu.Item>
+					<Icon name="search" class="text-grey-600" />
+					Find similar {type === 'company' ? 'companies' : 'people'}
+				</DropdownMenu.Item>
+				<DropdownMenu.Separator />
 				<DropdownMenu.Item>
 					<Icon name="download" class="text-grey-600" />
 					Export

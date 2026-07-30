@@ -4,7 +4,7 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import { db } from '$lib/data/contacts.svelte';
 	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
-	import EnrichmentJobList from '../../(components)/enrichment-job-list.svelte';
+	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 
 	// Newest first. Jobs and lists are only related through their people:
@@ -39,7 +39,7 @@
 <aside class="flex w-full min-w-0 flex-col">
 	<!-- Fixed h-14 keeps the bottom border flush with the leads header's. -->
 	<div class="flex h-14 shrink-0 items-center justify-between border-b border-grey-200 px-3">
-		<h2 class="text-sm font-medium text-grey-900">Details</h2>
+		<h2 class="text-sm font-medium text-grey-900">Enrichments</h2>
 		<Button
 			variant="ghost"
 			size="icon-sm"
@@ -53,19 +53,6 @@
 	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
 		<EnrichmentAnalytics />
 
-		<section class="flex flex-col px-2 py-4">
-			<h3
-				class="px-2.5 pb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
-			>
-				Enrichment Jobs
-			</h3>
-
-			{#if jobs.length === 0}
-				<p class="px-2.5 py-4 text-center text-sm text-grey-600">
-					No one in this list has been enriched yet.
-				</p>
-			{/if}
-			<EnrichmentJobList {jobs} />
-		</section>
+		<EnrichmentTimeline {jobs} />
 	</div>
 </aside>

@@ -87,55 +87,59 @@
 	</div>
 
 	<div class="flex shrink-0 items-center gap-2">
-		<DropdownMenu.Root
-			bind:open={actionsOpen}
-			onOpenChange={(next) => {
-				if (next) listScope = null;
-			}}
-		>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button size="sm" variant="ghost" {...props}>
-						Actions
-						<Icon name="expand_more" class="text-[16px] opacity-60" />
-					</Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="w-48">
-				<DropdownMenu.Sub>
-					<DropdownMenu.SubTrigger disabled={bulkDisabled}>
-						<Icon name="drive_file_move" class="text-grey-600" />
-						Move to ...
-					</DropdownMenu.SubTrigger>
-					<DropdownMenu.SubContent class="w-64">
-						{#if selected.size === 0 && listScope === null}
-							<ScopeStep
-								pageCount={pageIds.length}
-								viewCount={allIds.length}
-								onChoose={(scope) => (listScope = scope)}
-							/>
-						{:else}
-							<ListMembershipMenu
-								{type}
-								members={membersFor(idsFor(listScope))}
-								onCreated={() => (actionsOpen = false)}
-							/>
-						{/if}
-					</DropdownMenu.SubContent>
-				</DropdownMenu.Sub>
+		<!-- Bulk actions only make sense with checked rows, so the button
+		     appears alongside the selection. -->
+		{#if selected.size > 0}
+			<DropdownMenu.Root
+				bind:open={actionsOpen}
+				onOpenChange={(next) => {
+					if (next) listScope = null;
+				}}
+			>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button size="sm" variant="ghost" {...props}>
+							Bulk actions
+							<Icon name="expand_more" class="text-[16px] opacity-60" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-48">
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger disabled={bulkDisabled}>
+							<Icon name="drive_file_move" class="text-grey-600" />
+							Move to ...
+						</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent class="w-64">
+							{#if selected.size === 0 && listScope === null}
+								<ScopeStep
+									pageCount={pageIds.length}
+									viewCount={allIds.length}
+									onChoose={(scope) => (listScope = scope)}
+								/>
+							{:else}
+								<ListMembershipMenu
+									{type}
+									members={membersFor(idsFor(listScope))}
+									onCreated={() => (actionsOpen = false)}
+								/>
+							{/if}
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
 
-				<DropdownMenu.Separator />
+					<DropdownMenu.Separator />
 
-				<DropdownMenu.Item>
-					<Icon name="add" class="text-grey-600" />
-					Import leads
-				</DropdownMenu.Item>
-				<DropdownMenu.Item>
-					<Icon name="search" class="text-grey-600" />
-					Find similar {entityPlural}
-				</DropdownMenu.Item>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
+					<DropdownMenu.Item>
+						<Icon name="add" class="text-grey-600" />
+						Import leads
+					</DropdownMenu.Item>
+					<DropdownMenu.Item>
+						<Icon name="search" class="text-grey-600" />
+						Find similar {entityPlural}
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		{/if}
 
 		<ButtonGroup.Root>
 			<Button size="sm" variant="outline">Export as...</Button>
