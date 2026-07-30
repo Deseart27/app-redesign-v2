@@ -256,7 +256,7 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 
-			{#if activeFilterCount > 0}
+			<!-- {#if activeFilterCount > 0}
 				<Button
 					variant="ghost"
 					size="icon-sm"
@@ -266,7 +266,7 @@
 				>
 					<Icon name="filter_list_off" class="text-[14px] text-grey-600" />
 				</Button>
-			{/if}
+			{/if} -->
 		</div>
 
 		{#if filteredJobs.length === 0}
