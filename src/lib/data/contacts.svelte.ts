@@ -214,7 +214,7 @@ export interface EnrichmentJob {
 	status: EnrichmentStatus;
 	/** Fields the job tried to find. */
 	targets: EnrichmentTarget[];
-	/** Where the input came from: 'CSV upload', 'Leads', 'Search', 'HubSpot'... */
+	/** Where the input came from: 'Manual', 'CSV upload', 'Search', 'API', 'HubSpot'... */
 	source: string;
 	createdBy: string;
 	/** ISO timestamp. */
@@ -234,7 +234,7 @@ const SOURCE_NAME_LABELS: Record<string, string> = {
 
 /**
  * Jobs are named after where their people came from, plus the job type:
- * "CSV enrichment", "Leads enrichment", "Search enrichment", "HubSpot
+ * "CSV enrichment", "Manual enrichment", "Search enrichment", "HubSpot
  * enrichment" — and reverse lookups keep their type in the name
  * ("CSV reverse lookup"), since their input is emails, not leads.
  */
@@ -245,12 +245,12 @@ export function enrichmentJobName(job: EnrichmentJob): string {
 
 const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 	{
-		// "Leads enrichment" — a single contact enriched from the Leads table.
+		// "Manual enrichment" — a single contact enriched from the Leads table.
 		id: 'enr-single-lead',
 		type: 'contact-info',
 		status: 'completed',
 		targets: ['mobileNumber', 'workEmail', 'personalEmail'],
-		source: 'Leads',
+		source: 'Manual',
 		createdBy: CURRENT_USER,
 		createdAt: daysAgo(0.5),
 		completedAt: daysAgo(0.49),
@@ -270,12 +270,12 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 0
 	},
 	{
-		// "Leads enrichment" — ran on a selection of favorites.
+		// "Manual enrichment" — ran on a selection of favorites.
 		id: 'enr-favorites-full',
 		type: 'contact-info',
 		status: 'completed',
 		targets: ['mobileNumber', 'workEmail', 'personalEmail'],
-		source: 'Leads',
+		source: 'Manual',
 		createdBy: CURRENT_USER,
 		createdAt: daysAgo(1.2),
 		completedAt: daysAgo(1.15),
@@ -334,6 +334,71 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		createdAt: daysAgo(14),
 		completedAt: daysAgo(13.8),
 		providersChecked: 12,
+		progress: 1
+	},
+	{
+		// "API enrichment" — programmatic run from the customer's backend.
+		id: 'enr-api-signups',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['workEmail', 'mobileNumber'],
+		source: 'API',
+		createdBy: 'Sarah Chen',
+		createdAt: daysAgo(2.3),
+		completedAt: daysAgo(2.25),
+		providersChecked: 19,
+		progress: 1
+	},
+	{
+		// "Zapier enrichment" — triggered by a form-submission zap.
+		id: 'enr-zapier-inbound',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['workEmail'],
+		source: 'Zapier',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(6),
+		completedAt: daysAgo(5.9),
+		providersChecked: 14,
+		progress: 1
+	},
+	{
+		// "Make reverse lookup" — scenario resolving support emails.
+		id: 'enr-make-support',
+		type: 'reverse-lookup',
+		status: 'completed',
+		targets: ['workEmail', 'mobileNumber'],
+		source: 'Make',
+		createdBy: 'Camille Fontaine',
+		createdAt: daysAgo(9),
+		completedAt: daysAgo(8.9),
+		providersChecked: 11,
+		progress: 1
+	},
+	{
+		// "n8n enrichment" — self-hosted workflow enriching trial users.
+		id: 'enr-n8n-trials',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['workEmail', 'personalEmail'],
+		source: 'n8n',
+		createdBy: 'Benjamin Douablin',
+		createdAt: daysAgo(27),
+		completedAt: daysAgo(26.8),
+		providersChecked: 16,
+		progress: 1
+	},
+	{
+		// "MCP enrichment" — an AI agent enriching leads over MCP.
+		id: 'enr-mcp-agent',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail', 'personalEmail'],
+		source: 'MCP',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(1.6),
+		completedAt: daysAgo(1.55),
+		providersChecked: 22,
 		progress: 1
 	}
 ];
@@ -758,6 +823,11 @@ function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
 	if (index % 7 === 3) ids.push('enr-webinar-emails');
 	if (index % 9 === 5) ids.push('enr-conference-phones');
 	if (index % 11 === 7) ids.push('enr-hubspot-crm');
+	if (index % 8 === 1) ids.push('enr-api-signups');
+	if (index % 10 === 6) ids.push('enr-zapier-inbound');
+	if (index % 13 === 4) ids.push('enr-make-support');
+	if (index % 12 === 9) ids.push('enr-n8n-trials');
+	if (index % 15 === 11) ids.push('enr-mcp-agent');
 	return ids;
 }
 

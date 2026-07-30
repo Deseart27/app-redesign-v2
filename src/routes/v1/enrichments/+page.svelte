@@ -24,6 +24,7 @@
 	import SearchSkeleton from '../search/(components)/search-skeleton.svelte';
 	import EnrichmentDetailsSidebar from './(components)/enrichment-details-sidebar.svelte';
 	import EnrichmentHistorySidebar from './(components)/enrichment-history-sidebar.svelte';
+	import Badge from '$lib/components/ui/badge/badge.svelte';
 
 	const selectedJob = $derived(
 		db.enrichments.find((job) => job.id === enrichmentUi.selectedJobId) ?? null
@@ -106,21 +107,12 @@
 				<header
 					class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-grey-200 px-3"
 				>
-					<div class="flex min-w-0 items-center gap-2 px-2">
-						<span class="flex size-6 shrink-0 items-center justify-center">
-							{#if selectedJob.status === 'in-progress'}
-								<Spinner class="size-4 text-primary" />
-							{:else if selectedJob.status === 'failed'}
-								<Icon name="error" class="text-base text-red-400" />
-							{:else}
-								<Icon name="check_circle" class="text-base text-green-500" />
-							{/if}
-						</span>
+					<div class="flex min-w-0 items-center gap-3 px-2">
 						<span class="flex min-w-0 flex-col">
-							<span class="truncate text-sm font-medium text-grey-950">
+							<span class="truncate text-base font-medium text-grey-950">
 								{enrichmentJobName(selectedJob)}
 							</span>
-							<span class="truncate text-xs text-grey-600">
+							<!-- <span class="truncate text-xs text-grey-600">
 								{#if selectedJob.status === 'in-progress'}
 									Enriching… {stats.processed}/{stats.total} people
 								{:else if selectedJob.status === 'failed'}
@@ -128,18 +120,40 @@
 								{:else}
 									{formatCount(stats.total)} people · {Math.round(stats.successRate * 100)}% found
 								{/if}
-							</span>
+							</span> -->
+						</span>
+						<span class="flex shrink-0 items-center justify-center">
+							{#if selectedJob.status === 'in-progress'}
+								<Badge variant="purple" class="pl-1.5">
+									<Spinner class="size-4 text-primary" />
+									{stats.processed}/{stats.total} people
+								</Badge>
+							{:else if selectedJob.status === 'failed'}
+								<Badge variant="red" class="pr-0.5 pl-1.5">
+									<Icon name="error" class="text-sm text-red-400" />
+									Failed
+									{#if selectedJob.status === 'failed'}
+										<Button
+											size="xs"
+											variant="destructive"
+											class="h-full gap-px pr-1 pl-px"
+											onclick={() => retry(selectedJob)}
+										>
+											<Icon name="play_arrow" class="text-sm" />
+											Retry
+										</Button>
+									{/if}
+								</Badge>
+							{:else}
+								<Badge variant="green" class="pl-1.5">
+									<Icon name="check_circle" class="text-sm text-green-500" />
+									Finished
+								</Badge>
+							{/if}
 						</span>
 					</div>
 
 					<div class="flex shrink-0 items-center gap-2">
-						{#if selectedJob.status === 'failed'}
-							<Button size="sm" variant="outline" onclick={() => retry(selectedJob)}>
-								<Icon name="refresh" class="text-[16px] opacity-60" />
-								Retry
-							</Button>
-						{/if}
-
 						<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
 							<Icon name="table_view" class="text-[16px] opacity-75" />
 							View in leads

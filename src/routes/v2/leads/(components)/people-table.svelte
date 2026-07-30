@@ -94,7 +94,7 @@
 		field={key as EnrichField}
 		personName={row.name}
 		preselectedListId={page.params.listId ?? null}
-		onEnrich={(fields, listId) => startContactEnrichment(row as Contact, fields, 'Leads', listId)}
+		onEnrich={(fields, listId) => startContactEnrichment(row as Contact, fields, 'Manual', listId)}
 	/>
 {/snippet}
 

@@ -12,8 +12,7 @@
 		formatCount,
 		relativeTime,
 		type EnrichmentJob,
-		type EnrichmentTarget,
-		type EnrichmentType
+		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
 	import { enrichmentUi, toggleJobFilter } from './enrichments-state.svelte';
@@ -27,12 +26,22 @@
 		personalEmail: { icon: 'custom-personal_email', label: 'Personal emails', chip: 'bg-blue-100' }
 	};
 
-	/** Leading icon chip per job type — same iconography as the starter cards. */
-	const TYPE_META: Record<EnrichmentType, { icon: string; chip: string }> = {
-		'contact-info': { icon: 'auto_awesome', chip: 'bg-brand-100 text-brand-600' },
-		'reverse-lookup': { icon: 'person_search', chip: 'bg-pink-100 text-pink-500' },
-		crm: { icon: 'folder_shared', chip: 'bg-orange-100 text-orange-500' }
+	/** Leading icon chip per job source — where the enriched people came from. */
+	const SOURCE_META: Record<string, { icon: string; chip: string }> = {
+		Manual: { icon: 'edit', chip: 'bg-pink-100 text-pink-500' },
+		'CSV upload': { icon: 'upload_file', chip: 'bg-green-100 text-green-600' },
+		Search: { icon: 'search', chip: 'bg-blue-100 text-blue-500' },
+		API: { icon: 'code', chip: 'bg-grey-900 text-white' },
+		Zapier: { icon: 'custom-zapier', chip: 'bg-orange-100' },
+		Make: { icon: 'custom-make', chip: 'bg-purple-100' },
+		n8n: { icon: 'custom-n8n', chip: 'bg-pink-100' },
+		MCP: { icon: 'custom-mcp', chip: 'bg-grey-100' },
+		HubSpot: { icon: 'custom-hubspot', chip: 'bg-orange-100' }
 	};
+
+	function sourceMeta(source: string): { icon: string; chip: string } {
+		return SOURCE_META[source] ?? SOURCE_META.Manual;
+	}
 
 	// On a list page, a job's numbers describe its members in that list —
 	// not the whole run — so they match what the table can show.
@@ -70,10 +79,10 @@
 						<span
 							class={cn(
 								'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
-								TYPE_META[job.type].chip
+								sourceMeta(job.source).chip
 							)}
 						>
-							<Icon name={TYPE_META[job.type].icon} class="text-[16px]" />
+							<Icon name={sourceMeta(job.source).icon} class="text-[13px]" />
 						</span>
 
 						<span class="flex min-w-0 flex-1 flex-col">
@@ -114,7 +123,6 @@
 							{/each}
 						</span>
 						-->
-
 
 						<span
 							class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"
@@ -203,7 +211,7 @@
 				{/if}
 
 				<div class="flex items-center gap-2 border-t border-grey-200 pt-3 text-xs text-grey-600">
-					<Icon name="upload_file" class="text-[14px] opacity-70" />
+					<Icon name={sourceMeta(job.source).icon} class="text-[14px] opacity-70" />
 					<span class="min-w-0 flex-1 truncate">From {job.source}</span>
 					<span class="shrink-0">by {job.createdBy.split(' ')[0]}</span>
 				</div>

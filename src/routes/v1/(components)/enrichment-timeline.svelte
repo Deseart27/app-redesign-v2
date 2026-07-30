@@ -14,9 +14,9 @@
 	// --- Filters ------------------------------------------------------------
 
 	const TYPE_OPTIONS: Array<{ value: EnrichmentType; label: string }> = [
-		{ value: 'contact-info', label: 'Contact info' },
-		{ value: 'reverse-lookup', label: 'Reverse lookup' },
-		{ value: 'crm', label: 'CRM sync' }
+		{ value: 'contact-info', label: 'Contact data enrichment' },
+		{ value: 'reverse-lookup', label: 'Reverse email lookup' },
+		{ value: 'crm', label: 'CRM enrichment' }
 	];
 	const STATUS_OPTIONS: Array<{ value: EnrichmentStatus; label: string }> = [
 		{ value: 'completed', label: 'Completed' },
@@ -164,7 +164,7 @@
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-48">
+				<DropdownMenu.Content align="start" class="w-54">
 					{#each owners as owner (owner)}
 						<DropdownMenu.CheckboxItem
 							checked={ownerFilter.has(owner)}
@@ -175,40 +175,6 @@
 							}}
 						>
 							{owner}
-						</DropdownMenu.CheckboxItem>
-					{/each}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							variant="outline"
-							size="xs"
-							class={cn(
-								'max-w-36 rounded-full',
-								sourceFilter.size > 0 &&
-									'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
-							)}
-						>
-							<span class="truncate">{pillLabel('Source', [...sourceFilter])}</span>
-							<Icon name="expand_more" class="text-[14px] opacity-60" />
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-48">
-					{#each sources as source (source)}
-						<DropdownMenu.CheckboxItem
-							checked={sourceFilter.has(source)}
-							closeOnSelect={false}
-							onCheckedChange={(checked) => {
-								if (checked) sourceFilter.add(source);
-								else sourceFilter.delete(source);
-							}}
-						>
-							{source}
 						</DropdownMenu.CheckboxItem>
 					{/each}
 				</DropdownMenu.Content>
@@ -239,7 +205,7 @@
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-44">
+				<DropdownMenu.Content align="start" class="w-54">
 					{#each TYPE_OPTIONS as option (option.value)}
 						<DropdownMenu.CheckboxItem
 							checked={typeFilter.has(option.value)}
@@ -250,6 +216,40 @@
 							}}
 						>
 							{option.label}
+						</DropdownMenu.CheckboxItem>
+					{/each}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="outline"
+							size="xs"
+							class={cn(
+								'max-w-36 rounded-full',
+								sourceFilter.size > 0 &&
+									'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+							)}
+						>
+							<span class="truncate">{pillLabel('Source', [...sourceFilter])}</span>
+							<Icon name="expand_more" class="text-[14px] opacity-60" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="start" class="w-54">
+					{#each sources as source (source)}
+						<DropdownMenu.CheckboxItem
+							checked={sourceFilter.has(source)}
+							closeOnSelect={false}
+							onCheckedChange={(checked) => {
+								if (checked) sourceFilter.add(source);
+								else sourceFilter.delete(source);
+							}}
+						>
+							{source}
 						</DropdownMenu.CheckboxItem>
 					{/each}
 				</DropdownMenu.Content>

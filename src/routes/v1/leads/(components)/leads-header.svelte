@@ -71,7 +71,7 @@
 
 	function bulkEnrich(fields: EnrichField[], listId?: string) {
 		const contacts = membersFor(idsFor(enrichScope)) as Contact[];
-		const job = startContactsEnrichment(contacts, fields, 'Leads', listId);
+		const job = startContactsEnrichment(contacts, fields, 'Manual', listId);
 		enrichOpen = false;
 		selected.clear();
 		toast.success(`Enrichment started on ${contacts.length} ${entityLabel(contacts.length)}`, {
