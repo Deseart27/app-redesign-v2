@@ -137,6 +137,15 @@
 	function isOpen(key: string): boolean {
 		return openOverrides.get(key) ?? OPEN_BY_DEFAULT.has(key);
 	}
+
+	// The selected job should never hide behind a collapsed group — expand
+	// its group whenever the selection changes (the user can re-collapse).
+	$effect(() => {
+		const jobId = enrichmentUi.selectedJobId;
+		if (!jobId) return;
+		const group = groups.find(({ jobs }) => jobs.some((job) => job.id === jobId));
+		if (group && !isOpen(group.key)) openOverrides.set(group.key, true);
+	});
 </script>
 
 <section class="flex flex-col px-2 py-4">

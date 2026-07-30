@@ -27,6 +27,23 @@
 	const job = $derived(db.enrichments.find(({ id }) => id === page.params.jobId) ?? null);
 	const members = $derived(job ? contactsInEnrichment(job.id) : []);
 
+	/** Leading icon chip per job source — same iconography as the timeline. */
+	const SOURCE_META: Record<string, { icon: string; chip: string }> = {
+		Manual: { icon: 'edit', chip: 'bg-pink-100 text-pink-500' },
+		'CSV upload': { icon: 'upload_file', chip: 'bg-green-100 text-green-600' },
+		Search: { icon: 'search', chip: 'bg-blue-100 text-blue-500' },
+		API: { icon: 'code', chip: 'bg-grey-800 text-white' },
+		Zapier: { icon: 'custom-zapier', chip: 'bg-orange-100' },
+		Make: { icon: 'custom-make', chip: 'bg-purple-100' },
+		n8n: { icon: 'custom-n8n', chip: 'bg-pink-100' },
+		MCP: { icon: 'custom-mcp', chip: 'bg-yellow-100' },
+		HubSpot: { icon: 'custom-hubspot', chip: 'bg-orange-100' }
+	};
+
+	function sourceMeta(source: string): { icon: string; chip: string } {
+		return SOURCE_META[source] ?? SOURCE_META.Manual;
+	}
+
 	// The URL owns the selection here, but the timeline and details sidebar
 	// read the shared state — adopt the param (before effects, so the
 	// state→URL effect below sees them equal on mount) and on navigation.
@@ -125,6 +142,14 @@
 					class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-grey-200 px-3"
 				>
 					<div class="flex min-w-0 items-center gap-3 px-2">
+						<!-- Source chip, like list icons in the Leads header. -->
+						<span
+							class="flex size-6 shrink-0 items-center justify-center rounded-sm {sourceMeta(
+								job.source
+							).chip}"
+						>
+							<Icon name={sourceMeta(job.source).icon} class="text-[15px]" />
+						</span>
 						<span class="flex min-w-0 flex-col">
 							<span class="truncate text-base font-medium text-grey-950">
 								{enrichmentJobName(job)}
@@ -160,10 +185,19 @@
 					</div>
 
 					<div class="flex shrink-0 items-center gap-2">
-						<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
-							<Icon name="table_view" class="text-[16px] opacity-75" />
-							View in leads
-						</Button>
+						{#if job.type === 'crm'}
+							<!-- CRM jobs live in the CRM — no CSV export, and the
+							     records are viewed there rather than in Leads. -->
+							<Button size="sm" variant="ghost">
+								View in HubSpot
+								<Icon name="north_east" class="text-[16px] opacity-75" />
+							</Button>
+						{:else}
+							<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
+								<Icon name="table_view" class="text-[16px] opacity-75" />
+								View in leads
+							</Button>
+						{/if}
 
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
@@ -179,20 +213,22 @@
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
 
-						<ButtonGroup.Root>
-							<Button
-								size="sm"
-								variant="outline"
-								disabled={job.status !== 'completed'}
-								onclick={() => downloadCsv(job)}
-							>
-								<Icon name="download" class="text-[16px] opacity-60" />
-								Download CSV
-							</Button>
-							<Button size="icon-sm" variant="outline" aria-label="Export to HubSpot">
-								<Icon name="custom-hubspot" />
-							</Button>
-						</ButtonGroup.Root>
+						{#if job.type !== 'crm'}
+							<ButtonGroup.Root>
+								<Button
+									size="sm"
+									variant="outline"
+									disabled={job.status !== 'completed'}
+									onclick={() => downloadCsv(job)}
+								>
+									<Icon name="download" class="text-[16px] opacity-60" />
+									Download CSV
+								</Button>
+								<Button size="icon-sm" variant="outline" aria-label="Export to HubSpot">
+									<Icon name="custom-hubspot" />
+								</Button>
+							</ButtonGroup.Root>
+						{/if}
 					</div>
 				</header>
 
