@@ -3,7 +3,6 @@
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import EnrichmentWizard, { type WizardKind } from '../(components)/enrichment-wizard.svelte';
 
 	// Starter cards deep-link here with the type (and input tab) preselected,
@@ -35,8 +34,8 @@
 				{initialKind}
 				{initialInputMode}
 				onStarted={(job) => {
-					enrichmentUi.selectedJobId = job.id;
-					goto('/v1/enrichments');
+					// The job now lives at its own URL.
+					goto(`/v1/enrichments/${job.id}`);
 				}}
 			/>
 		</div>

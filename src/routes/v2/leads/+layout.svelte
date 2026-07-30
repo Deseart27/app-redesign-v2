@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import * as Resizable from '$lib/components/ui/resizable';
 	import { basePath, db } from '$lib/data/contacts.svelte';
@@ -7,6 +8,28 @@
 	import ListsSidebar from './(components)/lists-sidebar.svelte';
 
 	let { children } = $props();
+
+	// The job filter is mirrored in the URL as ?job= so filtered views are
+	// shareable and survive a refresh. Adopt a deep link before effects run…
+	const initialJob = page.url.searchParams.get('job');
+	if (initialJob) enrichmentUi.selectedJobId = initialJob;
+
+	// …restore whichever filter a history entry had on back/forward…
+	afterNavigate((navigation) => {
+		if (navigation.type === 'popstate') {
+			enrichmentUi.selectedJobId = page.url.searchParams.get('job');
+		}
+	});
+
+	// …and mirror filter changes (timeline clicks, "Clear") back into the URL.
+	$effect(() => {
+		const jobId = enrichmentUi.selectedJobId;
+		if (jobId === page.url.searchParams.get('job')) return;
+		const url = new URL(page.url.href);
+		if (jobId) url.searchParams.set('job', jobId);
+		else url.searchParams.delete('job');
+		goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+	});
 
 	// Enrichment jobs are people-only for now, so the panel hides on companies.
 	// It also stays hidden until the workspace has run at least one enrichment;

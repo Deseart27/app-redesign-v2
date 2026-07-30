@@ -129,7 +129,7 @@
 			<div class="grid w-full grid-cols-3 gap-3">
 				{#each ENRICHMENT_CARDS as card (card.title)}
 					<article
-						class="relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-grey-200 bg-white p-4 shadow-xs hover:bg-muted"
+						class="group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-grey-200 bg-white p-4 shadow-xs hover:bg-muted"
 					>
 						{#if card.kind}
 							<!-- Stretched link: the whole card starts the manual flow. -->
@@ -138,7 +138,13 @@
 							</a>
 						{/if}
 						<span class={`flex size-6 items-center justify-center rounded-sm ${card.chip}`}>
-							<Icon name={card.icon} class="text-[18px]" />
+							{#if card.kind}
+								<!-- Hovering a startable card hints at the action. -->
+								<Icon name={card.icon} class="text-[18px] group-hover:hidden" />
+								<Icon name="add" class="hidden text-[18px] group-hover:block" />
+							{:else}
+								<Icon name={card.icon} class="text-[18px]" />
+							{/if}
 						</span>
 						{#if card.isNew}
 							<span
@@ -155,7 +161,7 @@
 						{#if card.kind}
 							<a
 								href={enrichmentHref(card.kind, 'csv')}
-								class="relative z-10 flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
 									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
@@ -165,7 +171,7 @@
 						{:else}
 							<button
 								type="button"
-								class="flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="mt-auto flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
 									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />

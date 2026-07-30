@@ -400,6 +400,19 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		completedAt: daysAgo(1.55),
 		providersChecked: 22,
 		progress: 1
+	},
+	{
+		// "Search enrichment" — prospects picked in Search and enriched there.
+		id: 'enr-search-prospects',
+		type: 'contact-info',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail'],
+		source: 'Search',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(3.1),
+		completedAt: daysAgo(3.05),
+		providersChecked: 20,
+		progress: 1
 	}
 ];
 
@@ -828,6 +841,7 @@ function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
 	if (index % 13 === 4) ids.push('enr-make-support');
 	if (index % 12 === 9) ids.push('enr-n8n-trials');
 	if (index % 15 === 11) ids.push('enr-mcp-agent');
+	if (index % 14 === 8) ids.push('enr-search-prospects');
 	return ids;
 }
 

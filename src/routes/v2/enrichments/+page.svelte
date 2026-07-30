@@ -1,6 +1,6 @@
 <script lang="ts">
-	import SearchHomeCard from '../search/(components)/search-home-card.svelte';
 	import SearchSkeleton from '../search/(components)/search-skeleton.svelte';
+	import EnrichmentHomeCard from './(components)/enrichment-home-card.svelte';
 </script>
 
 <svelte:head>
@@ -16,6 +16,6 @@
 >
 	<div class="relative flex min-h-0 flex-1 flex-col">
 		<SearchSkeleton />
-		<SearchHomeCard />
+		<EnrichmentHomeCard />
 	</div>
 </div>
