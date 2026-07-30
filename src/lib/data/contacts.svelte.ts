@@ -4,6 +4,7 @@
  * persist for the duration of the session only.
  */
 
+import { SvelteSet } from 'svelte/reactivity';
 import { page } from '$app/state';
 
 export type ListColor = keyof typeof LIST_COLORS;
@@ -781,12 +782,12 @@ function personalEmailFor(contact: Pick<Contact, 'name'>): string {
 
 /**
  * Runtime state of a live simulated run: when each contact will finish, and
- * which ones already had their outcome applied. Kept outside the reactive db
- * — the ticker's write to `job.progress` is what drives UI updates.
+ * which ones already had their outcome applied. `processed` is reactive so
+ * views tracking a contact's completion update the moment it lands.
  */
 interface LiveRun {
 	finishAt: Map<string, number>;
-	processed: Set<string>;
+	processed: SvelteSet<string>;
 }
 
 const liveRuns = new Map<string, LiveRun>();
@@ -1447,7 +1448,7 @@ function simulateJobRun(job: EnrichmentJob) {
 				Date.now() + ENRICH_MIN_MS + Math.random() * (ENRICH_MAX_MS - ENRICH_MIN_MS)
 			])
 		),
-		processed: new Set()
+		processed: new SvelteSet()
 	};
 	liveRuns.set(job.id, run);
 
@@ -1456,10 +1457,10 @@ function simulateJobRun(job: EnrichmentJob) {
 		for (const contact of contacts) {
 			if (run.processed.has(contact.id)) continue;
 			if ((run.finishAt.get(contact.id) ?? 0) > now) continue;
-			// Apply before the progress write so derived views never see a
-			// contact marked processed without its data in place.
-			applyJobOutcome(job, contact);
+			// Mark processed first — the outcome rolls (jobFoundField) treat
+			// unprocessed contacts as "no result yet".
 			run.processed.add(contact.id);
+			applyJobOutcome(job, contact);
 		}
 		job.progress = contacts.length === 0 ? 1 : run.processed.size / contacts.length;
 		if (run.processed.size < contacts.length) return;
@@ -1475,6 +1476,7 @@ function simulateJobRun(job: EnrichmentJob) {
  * deterministic rolls the stats are computed from.
  */
 function applyJobOutcome(job: EnrichmentJob, contact: Contact) {
+	fillProfileBlanks(contact);
 	for (const field of job.targets) {
 		if (!jobFoundField(job, contact, field)) continue;
 		if (field === 'mobileNumber') {
@@ -1484,6 +1486,21 @@ function applyJobOutcome(job: EnrichmentJob, contact: Contact) {
 			// must survive the job's own "found" write.
 			contact[field] = field === 'workEmail' ? workEmailFor(contact) : personalEmailFor(contact);
 		}
+	}
+}
+
+/**
+ * Providers return the full B2B profile alongside the requested fields, so a
+ * processed contact gets its blank profile columns filled — deterministic
+ * per contact, and never overwriting anything the user already has.
+ */
+function fillProfileBlanks(contact: Contact) {
+	const hash = hashString(contact.id);
+	if (!contact.jobTitle) contact.jobTitle = JOB_TITLES[hash % JOB_TITLES.length];
+	if (!contact.location) contact.location = CITIES[(hash >> 2) % CITIES.length];
+	if (!contact.socialUrl) contact.socialUrl = `linkedin.com/in/${slugify(contact.name)}/`;
+	if (contact.company && !contact.companyIndustry) {
+		Object.assign(contact, companyAttributes(contact.company));
 	}
 }
 
