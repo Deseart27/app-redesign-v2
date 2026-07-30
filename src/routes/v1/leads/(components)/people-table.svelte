@@ -36,6 +36,7 @@
 	import type { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import {
+		contactPending,
 		fieldAttempted,
 		fieldPending,
 		fieldValues,
@@ -64,18 +65,25 @@
 	const ENRICHABLE = new Set<string>(['mobileNumber', 'workEmail', 'personalEmail']);
 
 	function cellState(row: TableRow, key: string): CellState {
-		if (!ENRICHABLE.has(key)) return { kind: 'default' };
 		const contact = row as Contact;
+		if (!ENRICHABLE.has(key)) {
+			// Blank profile columns fill when a running job reaches the contact
+			// (a reverse lookup even resolves the identity), so they read as
+			// enriching until then. Existing values always win.
+			const blank = !contact[key as keyof Contact];
+			return blank && contactPending(contact) ? { kind: 'pending' } : { kind: 'default' };
+		}
 		const field = key as EnrichmentTarget;
-		if (fieldPending(contact, field)) return { kind: 'pending' };
-		const attempted = fieldAttempted(contact, field);
+		// A value that's already there (given or previously enriched) is never
+		// masked by a running job — jobs only fill blanks.
 		if (!contact[field]) {
-			if (attempted) return { kind: 'not-found' };
+			if (fieldPending(contact, field)) return { kind: 'pending' };
+			if (fieldAttempted(contact, field)) return { kind: 'not-found' };
 			// Blank fill-in rows keep plain editable cells, no Find button.
 			return contact.name ? { kind: 'find' } : { kind: 'default' };
 		}
 		// Statuses only exist for enriched values — manual entries stay plain.
-		if (!attempted) return { kind: 'default' };
+		if (!fieldAttempted(contact, field)) return { kind: 'default' };
 		return { kind: 'values', values: fieldValues(contact, field) };
 	}
 

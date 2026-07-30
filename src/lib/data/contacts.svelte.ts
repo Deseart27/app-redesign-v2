@@ -998,6 +998,16 @@ export function leadForSearchPerson(searchPersonId: string): Contact | undefined
 	return db.contacts.find((contact) => contact.searchPersonId === searchPersonId);
 }
 
+/** Whether any running job is still working on this contact. */
+export function contactPending(contact: Contact): boolean {
+	return db.enrichments.some(
+		(job) =>
+			job.status === 'in-progress' &&
+			contact.enrichmentIds.includes(job.id) &&
+			!jobProcessed(job, contact.id)
+	);
+}
+
 /** Whether a running job is still trying to find this field for this contact. */
 export function fieldPending(contact: Contact, field: EnrichmentTarget): boolean {
 	return db.enrichments.some(
@@ -1370,8 +1380,12 @@ export function startReverseLookup(
 			(candidate) => candidate.workEmail.toLowerCase() === trimmed.toLowerCase()
 		);
 		if (!contact) {
+			// The email is the only given — the identity behind it stays blank
+			// (showing as enriching) until the lookup reaches this contact.
 			contact = {
-				...personFromEmail(trimmed),
+				name: '',
+				company: '',
+				jobTitle: '',
 				id: uniqueId('contact'),
 				socialUrl: '',
 				mobileNumber: '',
@@ -1476,6 +1490,10 @@ function simulateJobRun(job: EnrichmentJob) {
  * deterministic rolls the stats are computed from.
  */
 function applyJobOutcome(job: EnrichmentJob, contact: Contact) {
+	// A reverse lookup resolves the identity behind the input email first.
+	if (job.type === 'reverse-lookup' && !contact.name && contact.workEmail) {
+		Object.assign(contact, personFromEmail(contact.workEmail));
+	}
 	fillProfileBlanks(contact);
 	for (const field of job.targets) {
 		if (!jobFoundField(job, contact, field)) continue;
@@ -1498,7 +1516,9 @@ function fillProfileBlanks(contact: Contact) {
 	const hash = hashString(contact.id);
 	if (!contact.jobTitle) contact.jobTitle = JOB_TITLES[hash % JOB_TITLES.length];
 	if (!contact.location) contact.location = CITIES[(hash >> 2) % CITIES.length];
-	if (!contact.socialUrl) contact.socialUrl = `linkedin.com/in/${slugify(contact.name)}/`;
+	if (contact.name && !contact.socialUrl) {
+		contact.socialUrl = `linkedin.com/in/${slugify(contact.name)}/`;
+	}
 	if (contact.company && !contact.companyIndustry) {
 		Object.assign(contact, companyAttributes(contact.company));
 	}
