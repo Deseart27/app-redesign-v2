@@ -10,6 +10,8 @@
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import { activeFilters, matchesFilters } from './filters';
 	import { filtersUi } from './filters-state.svelte';
+	import JobBreadcrumb from './job-breadcrumb.svelte';
+	import JobStatusBanner from './job-status-banner.svelte';
 	import LeadsHeader from './leads-header.svelte';
 	import PeopleTable, { PEOPLE_COLUMNS } from './people-table.svelte';
 
@@ -59,37 +61,42 @@
 
 <LeadsHeader {type} {selected} {pageIds} {allIds}>
 	{#snippet left()}
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button
-						variant="ghost"
-						size="sm"
-						class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
-						{...props}
-					>
-						{type === 'company' ? 'Companies' : 'People'}
-						<span class="font-normal text-grey-600 tabular-nums">{count}</span>
-						<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
-					</Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-48">
-				<DropdownMenu.Item>
-					<Icon name="add" class="text-grey-600" />
-					Import leads
-				</DropdownMenu.Item>
-				<DropdownMenu.Item>
-					<Icon name="search" class="text-grey-600" />
-					Find similar {type === 'company' ? 'companies' : 'people'}
-				</DropdownMenu.Item>
-				<DropdownMenu.Separator />
-				<DropdownMenu.Item>
-					<Icon name="download" class="text-grey-600" />
-					Export
-				</DropdownMenu.Item>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
+		{#if type === 'people' && jobId}
+			<!-- Job-filtered view: a breadcrumb back to the unfiltered table. -->
+			<JobBreadcrumb {count} />
+		{:else}
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							variant="ghost"
+							size="sm"
+							class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
+							{...props}
+						>
+							{type === 'company' ? 'Companies' : 'People'}
+							<span class="font-normal text-grey-600 tabular-nums">{count}</span>
+							<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="start" class="w-48">
+					<DropdownMenu.Item>
+						<Icon name="add" class="text-grey-600" />
+						Import leads
+					</DropdownMenu.Item>
+					<DropdownMenu.Item>
+						<Icon name="search" class="text-grey-600" />
+						Find similar {type === 'company' ? 'companies' : 'people'}
+					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item>
+						<Icon name="download" class="text-grey-600" />
+						Export
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		{/if}
 	{/snippet}
 	{#snippet filter()}
 		<ColumnFilters columns={type === 'company' ? COMPANY_COLUMNS : PEOPLE_COLUMNS} {filters} />
@@ -123,6 +130,7 @@
 		bind:pageIds
 	/>
 {:else}
+	<JobStatusBanner />
 	<PeopleTable
 		people={visiblePeople}
 		filtered={filtering}

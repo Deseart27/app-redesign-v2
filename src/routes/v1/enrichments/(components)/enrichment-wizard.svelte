@@ -13,7 +13,7 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import {
-		basePath,
+		jobLeadsPath,
 		createList,
 		saveEnrichmentLead,
 		startContactsEnrichment,
@@ -70,7 +70,7 @@
 	}> = [
 		{
 			kind: 'contact-info',
-			label: 'Contact info enrichment',
+			label: 'Contact enrichment',
 			description: 'Find mobile numbers and emails for a list of people.',
 			icon: 'auto_awesome',
 			chip: 'bg-brand-100'
@@ -248,10 +248,10 @@
 		toast.success(`Enrichment started on ${inputCount} ${inputCount === 1 ? 'person' : 'people'}`, {
 			description: 'Results land in your leads as they are found.',
 			action: {
-				label: 'View in leads',
+				label: 'View in lists',
 				onClick: () => {
 					enrichmentUi.selectedJobId = job.id;
-					goto(basePath('people'));
+					goto(jobLeadsPath(job));
 				}
 			}
 		});

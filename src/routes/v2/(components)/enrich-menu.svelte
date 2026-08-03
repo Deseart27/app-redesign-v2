@@ -73,7 +73,9 @@
 {#each ENRICH_FIELDS as item (item.key)}
 	{@const checked = checkedFields.has(item.key)}
 	<DropdownMenu.Item closeOnSelect={false} onclick={() => toggleField(item.key)}>
+		<!-- data-color-lock keeps the item's focus style from recoloring the chip. -->
 		<span
+			data-color-lock
 			class={cn(
 				'flex size-5 shrink-0 items-center justify-center rounded-[4px] transition-all',
 				item.chip,

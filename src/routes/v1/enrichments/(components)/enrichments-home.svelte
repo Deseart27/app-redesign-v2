@@ -15,6 +15,7 @@
 		enrichmentJobName,
 		enrichmentStats,
 		formatCount,
+		jobLeadsPath,
 		relativeTime,
 		retryEnrichment,
 		type EnrichmentJob,
@@ -23,11 +24,9 @@
 		type EnrichmentType
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-
-	/** Jobs live at their own URL — opening one is a navigation. */
-	function openJob(jobId: string) {
-		goto(`/v1/enrichments/${jobId}`);
-	}
+	import { sourceGroupsFor, sourceLabel } from '../../(components)/enrichment-sources';
+	import { TYPE_OPTIONS } from '../../(components)/enrichment-types';
+	import ListIcon from '../../(components)/list-icon.svelte';
 
 	// --- New enrichment CTAs -------------------------------------------------
 	// Same starter cards as the Search home (whole card → manual input,
@@ -37,6 +36,8 @@
 			kind: 'contact-info',
 			icon: 'auto_awesome',
 			chip: 'bg-brand-100 text-brand-600',
+			// Eyebrow: the same type vocabulary as the Type filter and wizard.
+			type: 'Contact enrichment',
 			title: 'Find mobile numbers & emails',
 			description:
 				'Enter names, companies or social URLs, get verified phone numbers, emails and complete B2B profile.',
@@ -47,6 +48,7 @@
 			kind: 'reverse-lookup',
 			icon: 'person_search',
 			chip: 'bg-pink-100 text-pink-500',
+			type: 'Reverse email lookup',
 			title: 'Lookup people behind emails',
 			description:
 				'Get the full B2B contact and company profile behind any email — work or personal.',
@@ -58,6 +60,7 @@
 			kind: null,
 			icon: 'folder_shared',
 			chip: 'bg-orange-100 text-orange-500',
+			type: 'CRM enrichment',
 			title: 'Refresh CRM data',
 			description:
 				'Enrich stale records in your CRM with the latest contact information and B2B profile data.',
@@ -71,23 +74,6 @@
 	}
 
 	// --- Job rows --------------------------------------------------------------
-
-	/** Leading icon chip per job source — same iconography as the timeline. */
-	const SOURCE_META: Record<string, { icon: string; chip: string }> = {
-		Manual: { icon: 'edit', chip: 'bg-pink-100 text-pink-500' },
-		'CSV upload': { icon: 'upload_file', chip: 'bg-green-100 text-green-600' },
-		Search: { icon: 'search', chip: 'bg-blue-100 text-blue-500' },
-		API: { icon: 'code', chip: 'bg-grey-800 text-white' },
-		Zapier: { icon: 'custom-zapier', chip: 'bg-orange-100' },
-		Make: { icon: 'custom-make', chip: 'bg-purple-100' },
-		n8n: { icon: 'custom-n8n', chip: 'bg-pink-100' },
-		MCP: { icon: 'custom-mcp', chip: 'bg-yellow-100' },
-		HubSpot: { icon: 'custom-hubspot', chip: 'bg-orange-100' }
-	};
-
-	function sourceMeta(source: string): { icon: string; chip: string } {
-		return SOURCE_META[source] ?? SOURCE_META.Manual;
-	}
 
 	/** Found-count chips per target, matching the tables' field colors. */
 	const FIELD_META: Record<EnrichmentTarget, { icon: string; label: string }> = {
@@ -104,11 +90,6 @@
 
 	// --- Filters — same pills as the history timeline. -------------------------
 
-	const TYPE_OPTIONS: Array<{ value: EnrichmentType; label: string }> = [
-		{ value: 'contact-info', label: 'Contact info' },
-		{ value: 'reverse-lookup', label: 'Reverse lookup' },
-		{ value: 'crm', label: 'CRM sync' }
-	];
 	const STATUS_OPTIONS: Array<{ value: EnrichmentStatus; label: string }> = [
 		{ value: 'completed', label: 'Completed' },
 		{ value: 'in-progress', label: 'In progress' },
@@ -121,15 +102,29 @@
 	const sourceFilter = new SvelteSet<string>(['Manual', 'CSV upload', 'Search', 'HubSpot']);
 	const typeFilter = new SvelteSet<EnrichmentType>();
 	const statusFilter = new SvelteSet<EnrichmentStatus>();
+	/** Selected list ids — {@link NO_LIST} stands for jobs without a list. */
+	const listFilter = new SvelteSet<string>();
+
+	/** Sentinel for filtering to jobs that weren't started in any list. */
+	const NO_LIST = 'no-list';
+	const NO_LIST_LABEL = 'No list';
 
 	const owners = $derived([...new Set(db.enrichments.map((job) => job.createdBy))]);
-	const sources = $derived([...new Set(db.enrichments.map((job) => job.source))]);
+	// As before, only sources that actually appear on jobs are offered.
+	const sourceGroups = $derived(sourceGroupsFor(db.enrichments.map((job) => job.source)));
+	// Only lists some job was actually started in — others can't match.
+	const jobLists = $derived.by(() => {
+		const ids = new Set(db.enrichments.map((job) => job.listId));
+		return db.lists.filter((list) => ids.has(list.id));
+	});
+	const hasUnlistedJobs = $derived(db.enrichments.some((job) => !job.listId));
 	const activeFilterCount = $derived(
-		ownerFilter.size + sourceFilter.size + typeFilter.size + statusFilter.size
+		ownerFilter.size + listFilter.size + sourceFilter.size + typeFilter.size + statusFilter.size
 	);
 
 	function clearFilters() {
 		ownerFilter.clear();
+		listFilter.clear();
 		sourceFilter.clear();
 		typeFilter.clear();
 		statusFilter.clear();
@@ -147,6 +142,7 @@
 			.filter(
 				(job) =>
 					(ownerFilter.size === 0 || ownerFilter.has(job.createdBy)) &&
+					(listFilter.size === 0 || listFilter.has(job.listId ?? NO_LIST)) &&
 					(sourceFilter.size === 0 || sourceFilter.has(job.source)) &&
 					(typeFilter.size === 0 || typeFilter.has(job.type)) &&
 					(statusFilter.size === 0 || statusFilter.has(job.status))
@@ -165,7 +161,14 @@
 			contact.workEmail,
 			contact.personalEmail
 		]);
-		const headers = ['Name', 'Company', 'Job title', 'Mobile number', 'Work email', 'Personal email'];
+		const headers = [
+			'Name',
+			'Company',
+			'Job title',
+			'Mobile number',
+			'Work email',
+			'Personal email'
+		];
 		const escape = (value: string) =>
 			/[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 		const text = [headers, ...rows].map((row) => row.map(escape).join(',')).join('\n');
@@ -179,7 +182,7 @@
 
 	function retry(job: EnrichmentJob) {
 		const next = retryEnrichment(job);
-		openJob(next.id);
+		goto(jobLeadsPath(next));
 		toast.success('Enrichment restarted', {
 			description: 'The job is running again on the same people.'
 		});
@@ -194,7 +197,7 @@
 				<h1 class="text-xl font-medium text-grey-950">New Enrichment</h1>
 				<span class="flex items-center gap-1 text-xs text-grey-600">
 					<Icon name="schedule" class="text-[14px] opacity-70" />
-					Contacts are stored 3 months
+					Enrichments are stored 3 months
 				</span>
 			</header>
 
@@ -227,6 +230,9 @@
 							</span>
 						{/if}
 						<div class="flex flex-col gap-1">
+							<span class="text-[11px] font-medium tracking-wide text-grey-500 uppercase">
+								{card.type}
+							</span>
 							<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
 							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
 						</div>
@@ -259,9 +265,10 @@
 		<!-- Job history -->
 		<section class="flex flex-col gap-4">
 			<header class="flex items-center justify-between gap-2">
-				<h2 class="text-base font-medium text-grey-950">Your enrichments</h2>
+				<h2 class="text-base font-medium text-grey-950">Enrichment history</h2>
 
 				<div class="flex flex-wrap items-center gap-1.5">
+					<span class="mr-1 text-sm text-muted-foreground">Filter by</span>
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
@@ -305,28 +312,55 @@
 									size="xs"
 									class={cn(
 										'max-w-36 rounded-full',
-										sourceFilter.size > 0 &&
+										listFilter.size > 0 &&
 											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
 									)}
 								>
-									<span class="truncate">{pillLabel('Source', [...sourceFilter])}</span>
+									<span class="truncate">
+										{pillLabel('List', [
+											...jobLists
+												.filter((list) => listFilter.has(list.id))
+												.map((list) => list.name),
+											...(listFilter.has(NO_LIST) ? [NO_LIST_LABEL] : [])
+										])}
+									</span>
 									<Icon name="expand_more" class="text-[14px] opacity-60" />
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="w-48">
-							{#each sources as source (source)}
+						<DropdownMenu.Content align="end" class="w-56">
+							{#each jobLists as list (list.id)}
 								<DropdownMenu.CheckboxItem
-									checked={sourceFilter.has(source)}
+									checked={listFilter.has(list.id)}
 									closeOnSelect={false}
 									onCheckedChange={(checked) => {
-										if (checked) sourceFilter.add(source);
-										else sourceFilter.delete(source);
+										if (checked) listFilter.add(list.id);
+										else listFilter.delete(list.id);
 									}}
 								>
-									{source}
+									<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
+									<span class="truncate">{list.name}</span>
 								</DropdownMenu.CheckboxItem>
 							{/each}
+							{#if hasUnlistedJobs}
+								{#if jobLists.length > 0}
+									<DropdownMenu.Separator />
+								{/if}
+								<DropdownMenu.CheckboxItem
+									checked={listFilter.has(NO_LIST)}
+									closeOnSelect={false}
+									onCheckedChange={(checked) => {
+										if (checked) listFilter.add(NO_LIST);
+										else listFilter.delete(NO_LIST);
+									}}
+								>
+									<ListIcon
+										icon="folder"
+										class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+									/>
+									{NO_LIST_LABEL}
+								</DropdownMenu.CheckboxItem>
+							{/if}
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 
@@ -339,6 +373,50 @@
 									size="xs"
 									class={cn(
 										'max-w-36 rounded-full',
+										sourceFilter.size > 0 &&
+											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									)}
+								>
+									<span class="truncate">
+										{pillLabel('Source', [...sourceFilter].map(sourceLabel))}
+									</span>
+									<Icon name="expand_more" class="text-[14px] opacity-60" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-48">
+							{#each sourceGroups as group, index (group.label ?? index)}
+								{#if index > 0}
+									<DropdownMenu.Separator />
+								{/if}
+								{#if group.label}
+									<DropdownMenu.Label>{group.label}</DropdownMenu.Label>
+								{/if}
+								{#each group.options as option (option.value)}
+									<DropdownMenu.CheckboxItem
+										checked={sourceFilter.has(option.value)}
+										closeOnSelect={false}
+										onCheckedChange={(checked) => {
+											if (checked) sourceFilter.add(option.value);
+											else sourceFilter.delete(option.value);
+										}}
+									>
+										{option.label}
+									</DropdownMenu.CheckboxItem>
+								{/each}
+							{/each}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="outline"
+									size="xs"
+									class={cn(
+										'max-w-40 rounded-full',
 										typeFilter.size > 0 &&
 											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
 									)}
@@ -355,7 +433,7 @@
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="w-44">
+						<DropdownMenu.Content align="end" class="w-54">
 							{#each TYPE_OPTIONS as option (option.value)}
 								<DropdownMenu.CheckboxItem
 									checked={typeFilter.has(option.value)}
@@ -365,6 +443,16 @@
 										else typeFilter.delete(option.value);
 									}}
 								>
+									<!-- data-color-lock keeps the item's focus style from recoloring the chip. -->
+									<span
+										data-color-lock
+										class={cn(
+											'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
+											option.chip
+										)}
+									>
+										<Icon name={option.icon} class="text-[14px]" />
+									</span>
 									{option.label}
 								</DropdownMenu.CheckboxItem>
 							{/each}
@@ -441,26 +529,38 @@
 				>
 					{#each filteredJobs as job (job.id)}
 						{@const stats = enrichmentStats(job)}
+						{@const jobList = db.lists.find((list) => list.id === job.listId)}
 						<article class="relative flex h-14 items-center gap-3 px-4 hover:bg-muted/50">
-							<!-- Stretched button: the whole row opens the job's table. -->
-							<a href={`/v1/enrichments/${job.id}`} class="absolute inset-0">
-								<span class="sr-only">Open {enrichmentJobName(job)}</span>
+							<!-- Stretched link: the whole row opens the job's people in Leads. -->
+							<a href={jobLeadsPath(job)} class="absolute inset-0">
+								<span class="sr-only">Open {enrichmentJobName(job)} in Leads</span>
 							</a>
 
-							<span
-								class={cn(
-									'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
-									sourceMeta(job.source).chip
-								)}
-							>
-								<Icon name={sourceMeta(job.source).icon} class="text-[13px]" />
-							</span>
+							{#if jobList}
+								<ListIcon icon={jobList.icon} color={jobList.color} class="size-5 rounded-[4px]" />
+							{:else}
+								<!-- Same "no list" placeholder as the Add to list dropdown. -->
+								<ListIcon
+									icon="folder"
+									class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+								/>
+							{/if}
 
-							<span class="flex min-w-0 flex-1 items-baseline gap-2">
+							<span class="flex min-w-0 flex-1 items-center gap-1.5">
+								<!-- Breadcrumb title: the list the job was started in, then the job. -->
+								{#if jobList}
+									<span
+										class="max-w-36 shrink-0 truncate text-sm font-medium text-grey-600"
+										title="Started in {jobList.name}"
+									>
+										{jobList.name}
+									</span>
+									<Icon name="chevron_right" class="shrink-0 text-[14px] text-grey-500" />
+								{/if}
 								<span class="truncate text-sm font-medium text-grey-950">
 									{enrichmentJobName(job)}
 								</span>
-								<span class="shrink-0 text-xs text-grey-500">
+								<span class="ml-0.5 shrink-0 text-xs text-grey-500">
 									{relativeTime(job.createdAt)} · {job.createdBy.split(' ')[0]}
 								</span>
 							</span>
@@ -502,7 +602,7 @@
 								{:else}
 									<Badge variant="green" class="pl-1.5">
 										<Icon name="check_circle" class="text-sm text-green-500" />
-										Done
+										Finished
 									</Badge>
 								{/if}
 							</span>
@@ -522,9 +622,9 @@
 									{/snippet}
 								</DropdownMenu.Trigger>
 								<DropdownMenu.Content align="end" class="w-44">
-									<DropdownMenu.Item onclick={() => openJob(job.id)}>
+									<DropdownMenu.Item onclick={() => goto(jobLeadsPath(job))}>
 										<Icon name="table_view" class="text-grey-600" />
-										Open
+										Open in Leads
 									</DropdownMenu.Item>
 									<DropdownMenu.Item
 										disabled={job.status !== 'completed'}

@@ -13,6 +13,8 @@
 			kind: 'contact-info',
 			icon: 'auto_awesome',
 			chip: 'bg-brand-100 text-brand-600',
+			// Eyebrow: the same type vocabulary as the Type filter and wizard.
+			type: 'Contact enrichment',
 			title: 'Find mobile numbers & emails',
 			description:
 				'Enter names, companies or social URLs, get verified phone numbers, emails and complete B2B profile.',
@@ -23,6 +25,7 @@
 			kind: 'reverse-lookup',
 			icon: 'person_search',
 			chip: 'bg-pink-100 text-pink-500',
+			type: 'Reverse email lookup',
 			title: 'Lookup people behind emails',
 			description:
 				'Get the full B2B contact and company profile behind any email — work or personal.',
@@ -34,6 +37,7 @@
 			kind: null,
 			icon: 'folder_shared',
 			chip: 'bg-orange-100 text-orange-500',
+			type: 'CRM enrichment',
 			title: 'Refresh CRM data',
 			description:
 				'Enrich stale records in your CRM with the latest contact information and B2B profile data.',
@@ -155,6 +159,9 @@
 							</span>
 						{/if}
 						<div class="flex flex-col gap-1">
+							<span class="text-[11px] font-medium tracking-wide text-grey-500 uppercase">
+								{card.type}
+							</span>
 							<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
 							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
 						</div>

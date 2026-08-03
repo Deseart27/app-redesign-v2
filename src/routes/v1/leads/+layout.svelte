@@ -44,7 +44,8 @@
 		return containerWidth > 0 ? (px / containerWidth) * 100 : fallback;
 	}
 
-	const SIDEBAR = { default: 260, min: 220, max: 400 };
+	const LIST_SIDEBAR = { default: 280, min: 220, max: 400 };
+	const ENRICHMENT_SIDEBAR = { default: 280, min: 220, max: 400 };
 	// Fallbacks (used before the first measure, e.g. during SSR) assume a
 	// ~1440px-wide container.
 	const FALLBACK = { default: 21, min: 15, max: 28 };
@@ -58,9 +59,9 @@
 	<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
 		<Resizable.Pane
 			order={1}
-			defaultSize={toPercent(SIDEBAR.default, FALLBACK.default)}
-			minSize={toPercent(SIDEBAR.min, FALLBACK.min)}
-			maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
+			defaultSize={toPercent(LIST_SIDEBAR.default, FALLBACK.default)}
+			minSize={toPercent(LIST_SIDEBAR.min, FALLBACK.min)}
+			maxSize={toPercent(LIST_SIDEBAR.max, FALLBACK.max)}
 			class="flex"
 		>
 			<ListsSidebar />
@@ -73,9 +74,9 @@
 			<Resizable.Handle />
 			<Resizable.Pane
 				order={3}
-				defaultSize={toPercent(SIDEBAR.default, FALLBACK.default)}
-				minSize={toPercent(SIDEBAR.min, FALLBACK.min)}
-				maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
+				defaultSize={toPercent(ENRICHMENT_SIDEBAR.default, FALLBACK.default)}
+				minSize={toPercent(ENRICHMENT_SIDEBAR.min, FALLBACK.min)}
+				maxSize={toPercent(ENRICHMENT_SIDEBAR.max, FALLBACK.max)}
 				class="flex"
 			>
 				<EnrichmentsSidebar />

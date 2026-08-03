@@ -11,6 +11,7 @@
 		basePath,
 		db,
 		fieldAttempted,
+		jobLeadsPath,
 		fieldPending,
 		fieldValues,
 		leadForSearchPerson,
@@ -132,11 +133,11 @@
 		const job = startSearchEnrichment(leadInputFor(person), fields, listId);
 		toast.success(`Enrichment started on ${person.name}`, {
 			action: {
-				label: 'View in leads',
+				label: 'View in lists',
 				onClick: () => {
 					// Land on the people view already filtered by this job.
 					enrichmentUi.selectedJobId = job.id;
-					goto(basePath('people'));
+					goto(jobLeadsPath(job));
 				}
 			}
 		});

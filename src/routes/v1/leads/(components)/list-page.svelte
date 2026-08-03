@@ -19,6 +19,8 @@
 	import { activeFilters, matchesFilters } from './filters';
 	import { filtersUi } from './filters-state.svelte';
 	import IconPicker from './icon-picker.svelte';
+	import JobBreadcrumb from './job-breadcrumb.svelte';
+	import JobStatusBanner from './job-status-banner.svelte';
 	import LeadsHeader from './leads-header.svelte';
 	import PeopleTable, { PEOPLE_COLUMNS } from './people-table.svelte';
 
@@ -103,67 +105,72 @@
 {#if list}
 	<LeadsHeader {type} {selected} {pageIds} {allIds}>
 		{#snippet left()}
-			<!-- List icon & color picker -->
-			<IconPicker {list} />
-
-			<!-- List name with Rename / Export / Delete -->
-			{#if renaming}
-				<input
-					value={list.name}
-					type="text"
-					aria-label="List name"
-					class="ml-0.5 h-8 w-48 rounded-md border border-grey-200 bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
-					{@attach (node) => {
-						node.focus();
-						node.select();
-					}}
-					onblur={(event) => commitRename(event.currentTarget.value)}
-					onkeydown={(event) => {
-						if (event.key === 'Enter') event.currentTarget.blur();
-						if (event.key === 'Escape') renaming = false;
-					}}
-				/>
+			{#if list.type === 'people' && enrichmentUi.selectedJobId}
+				<!-- Job-filtered view: a breadcrumb back to the unfiltered list. -->
+				<JobBreadcrumb {list} {count} />
 			{:else}
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger>
-						{#snippet child({ props })}
-							<Button
-								variant="ghost"
-								size="sm"
-								class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
-								{...props}
-							>
-								{list.name}
-								<span class="font-normal text-grey-600 tabular-nums">{count}</span>
-								<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
-							</Button>
-						{/snippet}
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Content align="start" class="w-40">
-						<DropdownMenu.Item>
-							<Icon name="add" class="text-grey-600" />
-							Import leads
-						</DropdownMenu.Item>
-						<DropdownMenu.Item>
-							<Icon name="search" class="text-grey-600" />
-							Find similar {type === 'company' ? 'companies' : 'people'}
-						</DropdownMenu.Item>
-						<DropdownMenu.Separator />
-						<DropdownMenu.Item>
-							<Icon name="download" class="text-grey-600" />
-							Export
-						</DropdownMenu.Item>
-						<DropdownMenu.Separator />
-						<DropdownMenu.Item onclick={() => (renaming = true)}>
-							<Icon name="edit" class="text-grey-600" />
-							Rename
-						</DropdownMenu.Item>
-						<DropdownMenu.Item variant="destructive" onclick={onDelete}>
-							<Icon name="delete" />
-							Delete
-						</DropdownMenu.Item>
-					</DropdownMenu.Content>
-				</DropdownMenu.Root>
+				<!-- List icon & color picker -->
+				<IconPicker {list} />
+
+				<!-- List name with Rename / Export / Delete -->
+				{#if renaming}
+					<input
+						value={list.name}
+						type="text"
+						aria-label="List name"
+						class="ml-0.5 h-8 w-48 rounded-md border border-grey-200 bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+						{@attach (node) => {
+							node.focus();
+							node.select();
+						}}
+						onblur={(event) => commitRename(event.currentTarget.value)}
+						onkeydown={(event) => {
+							if (event.key === 'Enter') event.currentTarget.blur();
+							if (event.key === 'Escape') renaming = false;
+						}}
+					/>
+				{:else}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									variant="ghost"
+									size="sm"
+									class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
+									{...props}
+								>
+									{list.name}
+									<span class="font-normal text-grey-600 tabular-nums">{count}</span>
+									<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="start" class="w-40">
+							<DropdownMenu.Item>
+								<Icon name="add" class="text-grey-600" />
+								Import leads
+							</DropdownMenu.Item>
+							<DropdownMenu.Item>
+								<Icon name="search" class="text-grey-600" />
+								Find similar {type === 'company' ? 'companies' : 'people'}
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item>
+								<Icon name="download" class="text-grey-600" />
+								Export
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item onclick={() => (renaming = true)}>
+								<Icon name="edit" class="text-grey-600" />
+								Rename
+							</DropdownMenu.Item>
+							<DropdownMenu.Item variant="destructive" onclick={onDelete}>
+								<Icon name="delete" />
+								Delete
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{/if}
 			{/if}
 		{/snippet}
 		{#snippet filter()}
@@ -183,6 +190,7 @@
 			bind:pageIds
 		/>
 	{:else}
+		<JobStatusBanner />
 		<PeopleTable
 			people={visiblePeople}
 			filtered={filtering}

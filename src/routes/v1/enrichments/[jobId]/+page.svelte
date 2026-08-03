@@ -195,7 +195,7 @@
 						{:else}
 							<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
 								<Icon name="table_view" class="text-[16px] opacity-75" />
-								View in leads
+								View in lists
 							</Button>
 						{/if}
 
