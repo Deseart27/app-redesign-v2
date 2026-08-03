@@ -624,7 +624,7 @@
 								<DropdownMenu.Content align="end" class="w-44">
 									<DropdownMenu.Item onclick={() => goto(jobLeadsPath(job))}>
 										<Icon name="table_view" class="text-grey-600" />
-										Open in Leads
+										View enrichment
 									</DropdownMenu.Item>
 									<DropdownMenu.Item
 										disabled={job.status !== 'completed'}
