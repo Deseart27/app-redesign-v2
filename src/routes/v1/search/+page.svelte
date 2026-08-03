@@ -7,11 +7,15 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
 		addToList,
+		db,
 		jobLeadsPath,
+		leadForSearchPerson,
 		listPath,
 		saveCompanyLead,
 		saveLead,
 		startSearchBulkEnrichment,
+		type Company,
+		type Contact,
 		type ContactList
 	} from '$lib/data/contacts.svelte';
 	import {
@@ -22,10 +26,13 @@
 		leadInputFor,
 		searchCompanies,
 		searchPeople,
+		type SearchCompany,
+		type SearchPerson,
 		type SearchTab
 	} from '$lib/data/search';
 	import type { EnrichField } from '../(components)/enrich-fields';
 	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
+	import CrmPushDialog from '../leads/(components)/crm-push-dialog.svelte';
 	import BulkActions from './(components)/bulk-actions.svelte';
 	import SearchFiltersSidebar from './(components)/search-filters-sidebar.svelte';
 	import SearchHomeCard from './(components)/search-home-card.svelte';
@@ -109,7 +116,9 @@
 	const personById = new Map(searchPeople.map((person) => [person.id, person]));
 	const companyById = new Map(searchCompanies.map((company) => [company.id, company]));
 
-	function bulkAddToList(ids: string[], list: ContactList) {
+	/** Saves each row as a lead and adds it to the list — used by the bulk
+	 * action and the per-row hover action alike. */
+	function addRowsToList(ids: string[], list: ContactList) {
 		let added = 0;
 		for (const id of ids) {
 			if (tab === 'people') {
@@ -126,7 +135,6 @@
 				}
 			}
 		}
-		selected.clear();
 		const entity =
 			tab === 'people'
 				? added === 1
@@ -138,6 +146,55 @@
 		toast.success(`Added ${added} ${entity} to “${list.name}”`, {
 			action: { label: 'View list', onClick: () => goto(listPath(list)) }
 		});
+	}
+
+	function bulkAddToList(ids: string[], list: ContactList) {
+		addRowsToList(ids, list);
+		selected.clear();
+	}
+
+	// --- Push to HubSpot ----------------------------------------------------
+	let crmRecords = $state<Array<Contact | Company>>([]);
+
+	/**
+	 * The CRM dialog works on lead records. Prefer the saved lead when one
+	 * exists (it may already carry enriched emails); otherwise build an
+	 * ephemeral contact so previewing a push never saves anything.
+	 */
+	function crmContactFor(person: SearchPerson): Contact {
+		const lead = leadForSearchPerson(person.id);
+		if (lead) return lead;
+		return {
+			id: `search-${person.id}`,
+			...leadInputFor(person),
+			mobileNumber: '',
+			workEmail: '',
+			personalEmail: '',
+			listIds: [],
+			enrichmentIds: []
+		};
+	}
+
+	function crmCompanyFor(company: SearchCompany): Company {
+		const saved = db.companies.find(
+			(candidate) => candidate.searchCompanyId === company.id || candidate.name === company.name
+		);
+		if (saved) return saved;
+		return { id: `search-${company.id}`, ...companyLeadInputFor(company), listIds: [] };
+	}
+
+	function openCrmPush(ids: string[]) {
+		if (tab === 'people') {
+			crmRecords = ids
+				.map((id) => personById.get(id))
+				.filter((person) => person !== undefined)
+				.map(crmContactFor);
+		} else {
+			crmRecords = ids
+				.map((id) => companyById.get(id))
+				.filter((company) => company !== undefined)
+				.map(crmCompanyFor);
+		}
 	}
 
 	function bulkEnrich(ids: string[], fields: EnrichField[], listId?: string) {
@@ -196,11 +253,19 @@
 						{allIds}
 						onAddToList={bulkAddToList}
 						onEnrich={bulkEnrich}
+						onPushToCrm={openCrmPush}
 					/>
 				</div>
 			</header>
 			{#key tab}
-				<SearchResults {tab} people={pagePeople} companies={pageCompanies} {selected} />
+				<SearchResults
+					{tab}
+					people={pagePeople}
+					companies={pageCompanies}
+					{selected}
+					onPushToCrm={openCrmPush}
+					onAddToList={addRowsToList}
+				/>
 			{/key}
 
 			<!-- Paginator — same controls as the leads table -->
@@ -261,3 +326,9 @@
 		{/if}
 	</section>
 </div>
+
+<CrmPushDialog
+	records={crmRecords}
+	type={tab === 'people' ? 'people' : 'company'}
+	onClose={() => (crmRecords = [])}
+/>

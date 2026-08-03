@@ -7,7 +7,8 @@
 		label,
 		class: className,
 		oncommit,
-		display
+		display,
+		logo
 	}: {
 		value: string;
 		label: string;
@@ -16,6 +17,8 @@
 		oncommit: (newValue: string) => void;
 		/** Custom view-mode content (e.g. a status badge) — editing stays on the raw value. */
 		display?: Snippet;
+		/** Company logo shown before the value in view mode. */
+		logo?: string;
 	} = $props();
 
 	let editing = $state(false);
@@ -63,6 +66,9 @@
 			{#if display}
 				{@render display()}
 			{:else}
+				{#if logo && value}
+					<img src={logo} alt="" class="size-4 shrink-0 rounded-sm" />
+				{/if}
 				<span class="truncate text-sm font-medium text-grey-900">{value}</span>
 			{/if}
 		</div>

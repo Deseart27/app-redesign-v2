@@ -5,6 +5,7 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import Skeleton from '$lib/components/ui/skeleton/skeleton.svelte';
 	import * as Tabs from '$lib/components/ui/tabs';
@@ -57,10 +58,13 @@
 		{ key: 'workEmail', property: 'Email' },
 		{ key: 'personalEmail', property: 'Additional email' },
 		{ key: 'mobileNumber', property: 'Phone number' },
-		{ key: 'jobTitle', property: 'Job title' }
+		{ key: 'jobTitle', property: 'Job title' },
+		{ key: 'location', property: 'City' },
+		{ key: 'socialUrl', property: 'LinkedIn URL' }
 	];
 	const COMPANY_FIELDS = [
 		{ key: 'website', property: 'Website URL' },
+		{ key: 'socialUrl', property: 'LinkedIn company page' },
 		{ key: 'headcount', property: 'Number of employees' },
 		{ key: 'industry', property: 'Industry' },
 		{ key: 'location', property: 'City' },
@@ -144,9 +148,9 @@
 	// extra column referencing the attached Account.
 	const showAssociation = $derived(hasCompanies && activeTab === 'contacts');
 	const GRID_TEMPLATE = $derived(
-		`40px 200px${showAssociation ? ' 200px' : ''} repeat(${activeFields.length}, 190px)`
+		`40px 200px${showAssociation ? ' 200px' : ''} repeat(${activeFields.length}, 190px) 170px`
 	);
-	const MIN_WIDTH = $derived(240 + (showAssociation ? 200 : 0) + activeFields.length * 190);
+	const MIN_WIDTH = $derived(240 + (showAssociation ? 200 : 0) + activeFields.length * 190 + 170);
 
 	/** Deterministic per seed, so the same row always resolves the same way. */
 	function hash(seed: string): number {
@@ -195,6 +199,8 @@
 		}
 		if (key === 'mobileNumber') return value.slice(0, -2) + String((seed % 90) + 10);
 		if (key === 'website') return `www.${value.replace(/^www\./, '')}`;
+		// An outdated profile URL: same slug with a numeric suffix.
+		if (key === 'socialUrl') return `${value.replace(/\/$/, '')}-${(seed % 90) + 10}`;
 		const pool = CRM_POOLS[key];
 		return pool ? pool[seed % pool.length] : value;
 	}
@@ -214,6 +220,80 @@
 		else skippedColumns.add(key);
 	}
 
+	// --- HubSpot owner & list assignment ------------------------------------
+	// Prototype stand-ins for the workspace's HubSpot users and static lists.
+	const HUBSPOT_OWNERS = ['Sarah Kim', 'Marc Dubois', 'Emma Laurent', 'Tom Becker', 'Julia Moreau'];
+
+	/** The owner already set in HubSpot for an existing record — shown on
+	 * "Update" rows but never overwritten. */
+	function crmOwner(record: Contact | Company): string {
+		return HUBSPOT_OWNERS[hash(`${record.id}|owner`) % HUBSPOT_OWNERS.length];
+	}
+	// Mutable so "create a new list" can add to the workspace's lists.
+	const hubspotLists = $state({
+		contact: [
+			'Q3 Outbound',
+			'Enriched leads',
+			'Warm prospects',
+			'Newsletter subscribers',
+			'Event follow-ups'
+		],
+		company: ['Target accounts', 'Mid-market', 'Enterprise pipeline', 'Partners', 'EMEA accounts']
+	});
+
+	// Owners only apply to newly created records — updates keep the owner
+	// already set in HubSpot, so "Update" rows are untouched.
+	let contactOwner = $state<string | null>(null);
+	let companyOwner = $state<string | null>(null);
+	/** Per-row overrides of the default owner — an explicit null is "no owner". */
+	const rowOwners = new SvelteMap<string, string | null>();
+	const contactListsSelected = new SvelteSet<string>();
+	const companyListsSelected = new SvelteSet<string>();
+
+	const activeOwner = $derived(activeIsCompany ? companyOwner : contactOwner);
+	const activeListPool = $derived(activeIsCompany ? hubspotLists.company : hubspotLists.contact);
+	const activeListsSelected = $derived(
+		activeIsCompany ? companyListsSelected : contactListsSelected
+	);
+
+	function setActiveOwner(owner: string | null) {
+		if (activeIsCompany) companyOwner = owner;
+		else contactOwner = owner;
+	}
+
+	function toggleList(list: string, selected: boolean) {
+		if (selected) activeListsSelected.add(list);
+		else activeListsSelected.delete(list);
+	}
+
+	// Search inside the owner / list dropdowns — only one menu is open at a
+	// time, so a single query per kind is enough; cleared on open.
+	let ownerSearch = $state('');
+	let listSearch = $state('');
+
+	const filteredOwners = $derived(
+		HUBSPOT_OWNERS.filter((owner) => owner.toLowerCase().includes(ownerSearch.trim().toLowerCase()))
+	);
+	const filteredLists = $derived(
+		activeListPool.filter((list) => list.toLowerCase().includes(listSearch.trim().toLowerCase()))
+	);
+
+	const newListName = $derived(listSearch.trim());
+	const canCreateList = $derived(
+		newListName !== '' &&
+			!activeListPool.some((list) => list.toLowerCase() === newListName.toLowerCase())
+	);
+
+	/** Adds the typed name to the workspace's lists and selects it. */
+	function createHubspotList() {
+		if (!canCreateList) return;
+		const name = newListName;
+		activeListPool.push(name);
+		activeListsSelected.add(name);
+		listSearch = '';
+		toast.success(`Created HubSpot list “${name}”`);
+	}
+
 	/** The value that will actually be pushed — edits win over the record. */
 	function pushValue(record: Contact | Company, key: string): string {
 		return edits.get(cellKey(record, key)) ?? fieldValue(record, key);
@@ -231,17 +311,11 @@
 
 	const includedMatches = $derived(matches.filter(({ record }) => !excludedRows.has(record.id)));
 	const pushCount = $derived(includedMatches.length);
-	const updateCount = $derived(includedMatches.filter((match) => match.exists).length);
-	const createCount = $derived(pushCount - updateCount);
 
 	const includedCompanyMatches = $derived(
 		companyMatches.filter(({ record }) => !excludedRows.has(record.id))
 	);
 	const companyPushCount = $derived(includedCompanyMatches.length);
-	const companyUpdateCount = $derived(
-		includedCompanyMatches.filter((match) => match.exists).length
-	);
-	const companyCreateCount = $derived(companyPushCount - companyUpdateCount);
 
 	const activeRecords = $derived(onCompaniesTab ? companies : records);
 	const allIncluded = $derived(
@@ -282,6 +356,11 @@
 		skippedColumns.clear();
 		skippedCells.clear();
 		edits.clear();
+		contactOwner = null;
+		companyOwner = null;
+		rowOwners.clear();
+		contactListsSelected.clear();
+		companyListsSelected.clear();
 		const timer = setTimeout(() => (searching = false), 1400);
 		return () => clearTimeout(timer);
 	});
@@ -291,14 +370,43 @@
 			hasCompanies && companyPushCount > 0
 				? `${pushCount} ${entityLabel(pushCount)} and ${companyPushCount} ${companyWord(companyPushCount)}`
 				: `${pushCount} ${entityLabel(pushCount)}`;
-		toast.success(`Pushed ${pushed} to HubSpot`, {
-			description: hasCompanies
-				? `Contacts: ${updateCount} updated · ${createCount} created — Companies: ${companyUpdateCount} updated · ${companyCreateCount} created`
-				: `${updateCount} updated · ${createCount} created`
-		});
+		toast.success(`Pushed ${pushed} to HubSpot`);
 		onClose();
 	}
 </script>
+
+{#snippet ownerMenuItems(current: string | null, onSelect: (owner: string | null) => void)}
+	<div class="relative p-1 pt-0.5">
+		<Icon
+			name="search"
+			class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-grey-600 opacity-70"
+		/>
+		<input
+			bind:value={ownerSearch}
+			type="text"
+			placeholder="Owner name..."
+			aria-label="Search owners"
+			class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+			onkeydown={(event) => event.stopPropagation()}
+		/>
+	</div>
+	<div class="max-h-60 overflow-y-auto">
+		{#if filteredOwners.length === 0}
+			<p class="px-2 py-3 text-center text-sm text-grey-600">No owners found.</p>
+		{/if}
+		<DropdownMenu.RadioGroup
+			value={current ?? ''}
+			onValueChange={(next) => onSelect(next === '' ? null : next)}
+		>
+			{#if ownerSearch.trim() === ''}
+				<DropdownMenu.RadioItem value="">No owner</DropdownMenu.RadioItem>
+			{/if}
+			{#each filteredOwners as candidate (candidate)}
+				<DropdownMenu.RadioItem value={candidate}>{candidate}</DropdownMenu.RadioItem>
+			{/each}
+		</DropdownMenu.RadioGroup>
+	</div>
+{/snippet}
 
 <Dialog.Root
 	open={count > 0}
@@ -326,25 +434,121 @@
 			</Dialog.Description>
 		</Dialog.Header>
 
-		{#if hasCompanies}
+		{#if hasCompanies || activeFields.length > 0}
 			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-				<Tabs.Root
-					value={activeTab}
-					onValueChange={(value) => (activeTab = value as 'contacts' | 'companies')}
-				>
-					<Tabs.List>
-						<Tabs.Trigger value="contacts">
-							<Icon name="person" class="text-base" />
-							{records.length > 1 ? 'Contacts' : 'Contact'}
-							<span class="text-sm text-grey-600">{records.length}</span>
-						</Tabs.Trigger>
-						<Tabs.Trigger value="companies">
-							<Icon name="domain" class="text-base" />
-							{companies.length > 1 ? 'Company' : 'Companies'}
-							<span class="text-sm text-grey-600">{companies.length}</span>
-						</Tabs.Trigger>
-					</Tabs.List>
-				</Tabs.Root>
+				{#if hasCompanies}
+					<Tabs.Root
+						value={activeTab}
+						onValueChange={(value) => (activeTab = value as 'contacts' | 'companies')}
+					>
+						<Tabs.List>
+							<Tabs.Trigger value="contacts">
+								<Icon name="person" class="text-base" />
+								{records.length > 1 ? 'Contacts' : 'Contact'}
+								<span class="text-sm text-grey-600">{records.length}</span>
+							</Tabs.Trigger>
+							<Tabs.Trigger value="companies">
+								<Icon name="domain" class="text-base" />
+								{companies.length > 1 ? 'Companies' : 'Company'}
+								<span class="text-sm text-grey-600">{companies.length}</span>
+							</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
+				{:else}
+					<div></div>
+				{/if}
+				<div class="flex flex-wrap items-center gap-2">
+					<DropdownMenu.Root
+						onOpenChange={(open) => {
+							if (open) ownerSearch = '';
+						}}
+					>
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props: tooltipProps })}
+									<DropdownMenu.Trigger {...tooltipProps}>
+										{#snippet child({ props })}
+											<Button {...props} variant="outline" size="sm">
+												<Icon name="person" class="text-base text-grey-600" />
+												{activeOwner ?? 'Assign owner'}
+												<Icon name="expand_more" class="text-base opacity-60" />
+											</Button>
+										{/snippet}
+									</DropdownMenu.Trigger>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content side="top">
+								Owner for newly created {activeLabel(2)} — existing owners are kept
+							</Tooltip.Content>
+						</Tooltip.Root>
+						<DropdownMenu.Content align="end" class="w-56">
+							{@render ownerMenuItems(activeOwner, setActiveOwner)}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+					<DropdownMenu.Root
+						onOpenChange={(open) => {
+							if (open) listSearch = '';
+						}}
+					>
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props: tooltipProps })}
+									<DropdownMenu.Trigger {...tooltipProps}>
+										{#snippet child({ props })}
+											<Button {...props} variant="outline" size="sm">
+												<Icon name="playlist_add" class="text-base text-grey-600" />
+												{activeListsSelected.size > 0
+													? `${activeListsSelected.size} ${activeListsSelected.size === 1 ? 'list' : 'lists'}`
+													: 'Add to lists'}
+												<Icon name="expand_more" class="text-base opacity-60" />
+											</Button>
+										{/snippet}
+									</DropdownMenu.Trigger>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content side="top">
+								Add all pushed {activeLabel(2)} to HubSpot lists
+							</Tooltip.Content>
+						</Tooltip.Root>
+						<DropdownMenu.Content align="end" class="w-64">
+							<div class="relative p-1 pt-0.5">
+								<Icon
+									name="search"
+									class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-grey-600 opacity-70"
+								/>
+								<input
+									bind:value={listSearch}
+									type="text"
+									placeholder="Search or create..."
+									aria-label="Search HubSpot lists"
+									class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+									onkeydown={(event) => event.stopPropagation()}
+								/>
+							</div>
+							<div class="max-h-60 overflow-y-auto">
+								{#if filteredLists.length === 0 && !canCreateList}
+									<p class="px-2 py-3 text-center text-sm text-grey-600">No lists found.</p>
+								{/if}
+								{#each filteredLists as list (list)}
+									<DropdownMenu.CheckboxItem
+										checked={activeListsSelected.has(list)}
+										closeOnSelect={false}
+										onCheckedChange={(checked) => toggleList(list, checked === true)}
+									>
+										{list}
+									</DropdownMenu.CheckboxItem>
+								{/each}
+							</div>
+							{#if canCreateList}
+								<DropdownMenu.Separator />
+								<DropdownMenu.Item closeOnSelect={false} onclick={createHubspotList}>
+									<Icon name="add" class="text-base text-grey-600" />
+									Create list “{newListName}”
+								</DropdownMenu.Item>
+							{/if}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				</div>
 			</div>
 		{/if}
 
@@ -422,6 +626,16 @@
 							</span>
 						</div>
 					{/each}
+					<div
+						class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-grey-50 px-3"
+					>
+						<span
+							class="truncate text-sm text-grey-700"
+							title="Assigned to newly created records only — existing owners are kept"
+						>
+							Owner
+						</span>
+					</div>
 
 					<!-- Data rows -->
 					{#each activeMatches as { record, exists } (record.id)}
@@ -664,6 +878,64 @@
 									/>
 								{/if}
 							{/each}
+							<div
+								class={cn(
+									'flex h-10 min-w-0 items-center border-r border-b border-border px-2 transition-colors',
+									rowBg
+								)}
+							>
+								{#if searching}
+									<Skeleton class="ml-1 h-3.5 w-20" />
+								{:else if excluded}
+									<span class="px-1 text-sm text-grey-400">—</span>
+								{:else if exists}
+									<span
+										class="truncate px-1.5 text-sm text-grey-400"
+										title={`Owned by ${crmOwner(record)} in HubSpot — owners are only assigned to newly created records`}
+									>
+										{crmOwner(record)}
+									</span>
+								{:else}
+									{@const owner = rowOwners.has(record.id)
+										? (rowOwners.get(record.id) ?? null)
+										: activeOwner}
+									<DropdownMenu.Root
+										onOpenChange={(open) => {
+											if (open) ownerSearch = '';
+										}}
+									>
+										<DropdownMenu.Trigger>
+											{#snippet child({ props })}
+												<button
+													{...props}
+													type="button"
+													class="flex min-w-0 items-center gap-1 rounded-sm px-1.5 py-1 hover:bg-grey-100"
+													aria-label={`Owner for ${record.name}`}
+												>
+													<span
+														class={cn(
+															'truncate text-sm',
+															owner ? 'text-grey-900' : 'text-grey-500 italic'
+														)}
+													>
+														{owner ?? 'No owner'}
+													</span>
+													<Icon name="expand_more" class="shrink-0 text-[14px] text-grey-400" />
+												</button>
+											{/snippet}
+										</DropdownMenu.Trigger>
+										<DropdownMenu.Content align="start" class="w-56">
+											{@render ownerMenuItems(owner, (next) => rowOwners.set(record.id, next))}
+											{#if rowOwners.has(record.id)}
+												<DropdownMenu.Separator />
+												<DropdownMenu.Item onclick={() => rowOwners.delete(record.id)}>
+													Use default owner
+												</DropdownMenu.Item>
+											{/if}
+										</DropdownMenu.Content>
+									</DropdownMenu.Root>
+								{/if}
+							</div>
 						</div>
 					{/each}
 				</div>

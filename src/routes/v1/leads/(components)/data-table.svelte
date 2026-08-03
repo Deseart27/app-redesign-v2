@@ -54,6 +54,7 @@
 		selected = new SvelteSet<string>(),
 		pageIds = $bindable([]),
 		cellState,
+		cellLogo,
 		findCell
 	}: {
 		rows: TableRow[];
@@ -74,6 +75,8 @@
 		pageIds?: string[];
 		/** Per-cell enrichment state — omit for tables without enrichable columns. */
 		cellState?: (row: TableRow, key: string) => CellState;
+		/** Logo URL shown before a cell's value (e.g. company logos). */
+		cellLogo?: (row: TableRow, key: string) => string | undefined;
 		/** Rendered in 'find' cells (the enrich button + dropdown). */
 		findCell?: Snippet<[TableRow, string]>;
 	} = $props();
@@ -381,6 +384,7 @@
 							<EditableCell
 								value={cellValue(row, column.key)}
 								label={column.label}
+								logo={cellLogo?.(row, column.key)}
 								oncommit={(newValue) => requestEdit(row, column, newValue)}
 								display={state.kind === 'values' || state.kind === 'not-found'
 									? cellDisplay

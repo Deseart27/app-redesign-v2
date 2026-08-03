@@ -792,6 +792,16 @@ function slugify(name: string): string {
 		.replace(/^-|-$/g, '');
 }
 
+/**
+ * Favicon-service logo for a company, matching the Search page rendering.
+ * Accepts a domain directly, or derives one from a company name using the
+ * same slug convention as the seeded company websites.
+ */
+export function companyLogoUrl(nameOrDomain: string): string {
+	const domain = nameOrDomain.includes('.') ? nameOrDomain : `${slugify(nameOrDomain)}.com`;
+	return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+}
+
 /** Overlapping memberships, sized to feel realistic (~500 contacts total). */
 function membershipsFor(index: number): string[] {
 	// Candidates are recruiting prospects, not sales leads: they belong to

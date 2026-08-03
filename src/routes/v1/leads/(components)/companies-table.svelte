@@ -14,8 +14,8 @@
 
 <script lang="ts">
 	import type { SvelteSet } from 'svelte/reactivity';
-	import type { Company } from '$lib/data/contacts.svelte';
-	import DataTable from './data-table.svelte';
+	import { companyLogoUrl, type Company } from '$lib/data/contacts.svelte';
+	import DataTable, { type TableRow } from './data-table.svelte';
 
 	let {
 		companies,
@@ -30,6 +30,12 @@
 		selected?: SvelteSet<string>;
 		pageIds?: string[];
 	} = $props();
+
+	function cellLogo(row: TableRow, key: string): string | undefined {
+		if (key !== 'name') return undefined;
+		const company = row as Company;
+		return companyLogoUrl(company.website || company.name);
+	}
 </script>
 
 <DataTable
@@ -43,4 +49,5 @@
 	{onClearFilters}
 	{selected}
 	bind:pageIds
+	{cellLogo}
 />

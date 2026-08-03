@@ -36,6 +36,7 @@
 	import type { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import {
+		companyLogoUrl,
 		contactPending,
 		fieldAttempted,
 		fieldPending,
@@ -87,6 +88,11 @@
 		return { kind: 'values', values: fieldValues(contact, field) };
 	}
 
+	function cellLogo(row: TableRow, key: string): string | undefined {
+		if (key !== 'company') return undefined;
+		const company = (row as Contact).company;
+		return company ? companyLogoUrl(company) : undefined;
+	}
 </script>
 
 {#snippet findCell(row: TableRow, key: string)}
@@ -106,5 +112,6 @@
 	{selected}
 	bind:pageIds
 	{cellState}
+	{cellLogo}
 	{findCell}
 />

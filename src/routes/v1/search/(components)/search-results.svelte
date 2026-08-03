@@ -4,11 +4,14 @@
 	import { goto } from '$app/navigation';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import * as Sheet from '$lib/components/ui/sheet';
 	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
 		basePath,
+		createList,
 		db,
 		fieldAttempted,
 		jobLeadsPath,
@@ -18,6 +21,7 @@
 		listPath,
 		startSearchEnrichment,
 		type Contact,
+		type ContactList,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import {
@@ -32,12 +36,17 @@
 	import type { EnrichField } from '../../(components)/enrich-fields';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import FieldValues from '../../(components)/field-values.svelte';
+	import ListIcon from '../../(components)/list-icon.svelte';
+	import ListPicker from '../../(components)/list-picker.svelte';
+	import { newListDraft } from '../../(components)/new-list-form.svelte';
 
 	let {
 		tab,
 		people,
 		companies,
-		selected
+		selected,
+		onPushToCrm,
+		onAddToList
 	}: {
 		tab: SearchTab;
 		/** Rows of the current page only — pagination lives in the parent. */
@@ -45,6 +54,9 @@
 		companies: SearchCompany[];
 		/** Checked row ids, owned by the parent so bulk actions can see them. */
 		selected: SvelteSet<string>;
+		onPushToCrm: (ids: string[]) => void;
+		/** Saves the row as a lead and adds it to the list. */
+		onAddToList: (ids: string[], list: ContactList) => void;
 	} = $props();
 
 	// Same columns as the leads people/companies tables so both sections read
@@ -97,9 +109,10 @@
 		tab === 'people' ? people.map((person) => person.id) : companies.map((company) => company.id)
 	);
 
-	// Same sizing as the leads data table: 40px checkbox + 220px data columns.
-	const GRID_TEMPLATE = $derived(`40px repeat(${columns.length}, 220px)`);
-	const MIN_WIDTH = $derived(40 + columns.length * 220);
+	// Same sizing as the leads data table: 112px checkbox + row actions
+	// column, 220px data columns.
+	const GRID_TEMPLATE = $derived(`112px repeat(${columns.length}, 220px)`);
+	const MIN_WIDTH = $derived(112 + columns.length * 220);
 
 	const allSelected = $derived(rowIds.length > 0 && rowIds.every((id) => selected.has(id)));
 	const someSelected = $derived(rowIds.some((id) => selected.has(id)));
@@ -173,7 +186,117 @@
 				return company.funding;
 		}
 	}
+
+	// --- Row actions (revealed on row hover, in the checkbox cell) ---------
+	// Keeps the action strip visible while its list dropdown is open, even
+	// once the pointer leaves the row.
+	let listMenuRowId = $state<string | null>(null);
+	// "New list" shows a draft form; the list is only created on confirm.
+	let creatingList = $state(false);
+	let draft = $state(newListDraft());
+	let detailsRow = $state<{ name: string } | null>(null);
+
+	const listType = $derived(tab === 'people' ? ('people' as const) : ('company' as const));
+	const lists = $derived(db.lists.filter((list) => list.type === listType));
+
+	function addRowToList(id: string, list: ContactList) {
+		onAddToList([id], list);
+		listMenuRowId = null;
+	}
 </script>
+
+{#snippet rowActions(id: string, name: string)}
+	<div
+		class={cn(
+			'ml-auto flex items-center gap-0.5 opacity-0 transition-opacity',
+			'pointer-events-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
+			listMenuRowId === id && 'pointer-events-auto opacity-100'
+		)}
+	>
+		<DropdownMenu.Root
+			open={listMenuRowId === id}
+			onOpenChange={(open) => {
+				listMenuRowId = open ? id : null;
+				if (open) {
+					creatingList = false;
+					draft = newListDraft();
+				}
+			}}
+		>
+			<Tooltip.Root>
+				<Tooltip.Trigger>
+					{#snippet child({ props: tooltipProps })}
+						<DropdownMenu.Trigger {...tooltipProps}>
+							{#snippet child({ props })}
+								<Button
+									variant="ghost"
+									size="icon-xs"
+									class="size-6"
+									aria-label={`Add ${name} to a list`}
+									{...props}
+								>
+									<Icon name="playlist_add" class="text-base text-grey-600" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content side="top">Add to a list</Tooltip.Content>
+			</Tooltip.Root>
+			<DropdownMenu.Content align="start" class="w-64">
+				<ListPicker {lists} bind:draft bind:creating={creatingList}>
+					{#snippet item(list)}
+						<DropdownMenu.Item onclick={() => addRowToList(id, list)}>
+							<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
+							<span class="truncate">{list.name}</span>
+						</DropdownMenu.Item>
+					{/snippet}
+					{#snippet formFooter()}
+						<div class="flex justify-end p-1">
+							<Button size="sm" onclick={() => addRowToList(id, createList(listType, draft))}>
+								Add to list
+							</Button>
+						</div>
+					{/snippet}
+				</ListPicker>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="icon-xs"
+						class="size-6"
+						aria-label={`Push ${name} to HubSpot`}
+						onclick={() => onPushToCrm([id])}
+					>
+						<Icon name="custom-hubspot" class="text-sm" />
+					</Button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="top">Push to HubSpot</Tooltip.Content>
+		</Tooltip.Root>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="icon-xs"
+						class="size-6"
+						aria-label={`Open ${name} details`}
+						onclick={() => (detailsRow = { name })}
+					>
+						<Icon name="open_in_full" class="text-sm text-grey-600" />
+					</Button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="top">Open details</Tooltip.Content>
+		</Tooltip.Root>
+	</div>
+{/snippet}
 
 <div class="min-h-0 flex-1 overflow-auto">
 	<div
@@ -183,7 +306,7 @@
 	>
 		<!-- Header row -->
 		<div
-			class="sticky top-0 z-20 flex h-10 items-center justify-center border-r border-b border-border bg-grey-50"
+			class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-grey-50 pl-3"
 		>
 			<Checkbox
 				class="size-3.5 bg-white"
@@ -226,7 +349,7 @@
 				{@const lead = leadForSearchPerson(person.id)}
 				<div class="group/row contents">
 					<div
-						class="flex h-10 items-center justify-center border-r border-b border-border bg-white group-hover/row:bg-grey-50"
+						class="flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -235,6 +358,7 @@
 								checked === true ? selected.add(person.id) : selected.delete(person.id)}
 							aria-label={`Select ${person.name}`}
 						/>
+						{@render rowActions(person.id, person.name)}
 					</div>
 					{#each columns as column (column.key)}
 						<div
@@ -299,7 +423,7 @@
 			{#each companies as company (company.id)}
 				<div class="group/row contents">
 					<div
-						class="flex h-10 items-center justify-center border-r border-b border-border bg-white group-hover/row:bg-grey-50"
+						class="flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -308,6 +432,7 @@
 								checked === true ? selected.add(company.id) : selected.delete(company.id)}
 							aria-label={`Select ${company.name}`}
 						/>
+						{@render rowActions(company.id, company.name)}
 					</div>
 					{#each columns as column (column.key)}
 						<div
@@ -336,3 +461,20 @@
 		</div>
 	{/if}
 </div>
+
+<!-- Details panel — empty shell for now, same as the leads table. -->
+<Sheet.Root
+	open={detailsRow !== null}
+	onOpenChange={(open) => {
+		if (!open) detailsRow = null;
+	}}
+>
+	<Sheet.Content class="sm:max-w-md">
+		<Sheet.Header>
+			<Sheet.Title>{detailsRow?.name}</Sheet.Title>
+			<Sheet.Description>
+				{tab === 'people' ? 'Person' : 'Company'} details coming soon.
+			</Sheet.Description>
+		</Sheet.Header>
+	</Sheet.Content>
+</Sheet.Root>
