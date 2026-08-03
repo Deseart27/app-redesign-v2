@@ -246,7 +246,7 @@
 			job = startContactsEnrichment(batch, [...checkedFields], source, listId);
 		}
 		toast.success(`Enrichment started on ${inputCount} ${inputCount === 1 ? 'person' : 'people'}`, {
-			description: 'Results land in your leads as they are found.',
+			description: 'It can take a few minutes to complete.',
 			action: {
 				label: 'View in lists',
 				onClick: () => {
