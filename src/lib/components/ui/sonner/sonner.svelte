@@ -15,7 +15,7 @@
 		classes: {
 			description: '!text-muted-foreground',
 			actionButton:
-				'!bg-secondary !text-secondary-foreground !rounded-md !h-7 !px-2.5 !text-xs !font-medium hover:!bg-secondary/90'
+				'!bg-secondary !text-secondary-foreground !rounded-md !h-8 !px-2.5 !text-xs !font-medium hover:!bg-secondary/90'
 		}
 	}}
 	{...restProps}
