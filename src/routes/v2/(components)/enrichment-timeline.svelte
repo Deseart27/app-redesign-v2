@@ -248,7 +248,7 @@
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-44">
+				<DropdownMenu.Content align="start" class="w-54">
 					{#each TYPE_OPTIONS as option (option.value)}
 						<DropdownMenu.CheckboxItem
 							checked={typeFilter.has(option.value)}

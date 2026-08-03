@@ -228,7 +228,9 @@
 
 	function start() {
 		const listId =
-			selectedListId === NEW_LIST_ID ? createList('people', draft).id : (selectedListId ?? undefined);
+			selectedListId === NEW_LIST_ID
+				? createList('people', draft).id
+				: (selectedListId ?? undefined);
 		const source = inputMode === 'csv' ? 'CSV upload' : 'Manual';
 		let job: EnrichmentJob;
 		if (kind === 'reverse-lookup') {
@@ -246,7 +248,7 @@
 		toast.success(`Enrichment started on ${inputCount} ${inputCount === 1 ? 'person' : 'people'}`, {
 			description: 'Results land in your leads as they are found.',
 			action: {
-				label: 'View in leads',
+				label: 'View in lists',
 				onClick: () => {
 					enrichmentUi.selectedJobId = job.id;
 					goto(basePath('people'));
@@ -369,11 +371,7 @@
 					<div class="flex flex-col gap-2">
 						{#each emails as _, index (index)}
 							<div class="flex items-center gap-2">
-								<Input
-									type="email"
-									placeholder="jane.doe@acme.com"
-									bind:value={emails[index]}
-								/>
+								<Input type="email" placeholder="jane.doe@acme.com" bind:value={emails[index]} />
 								<Button
 									variant="ghost"
 									size="icon-sm"
@@ -519,7 +517,9 @@
 					</div>
 					{#if kind === 'reverse-lookup'}
 						{#each csvEmails.slice(0, 3) as email, index (index)}
-							<div class="border-b border-grey-100 px-3 py-1.5 text-sm text-grey-900 last:border-b-0">
+							<div
+								class="border-b border-grey-100 px-3 py-1.5 text-sm text-grey-900 last:border-b-0"
+							>
 								{email}
 							</div>
 						{/each}

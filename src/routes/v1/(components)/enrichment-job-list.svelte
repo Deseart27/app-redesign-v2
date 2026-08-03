@@ -15,6 +15,7 @@
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
+	import { sourceLabel } from './enrichment-sources';
 	import { enrichmentUi, toggleJobFilter } from './enrichments-state.svelte';
 
 	let { jobs }: { jobs: EnrichmentJob[] } = $props();
@@ -212,7 +213,7 @@
 
 				<div class="flex items-center gap-2 border-t border-grey-200 pt-3 text-xs text-grey-600">
 					<Icon name={sourceMeta(job.source).icon} class="text-[14px] opacity-70" />
-					<span class="min-w-0 flex-1 truncate">From {job.source}</span>
+					<span class="min-w-0 flex-1 truncate">From {sourceLabel(job.source)}</span>
 					<span class="shrink-0">by {job.createdBy.split(' ')[0]}</span>
 				</div>
 			</Tooltip.Content>

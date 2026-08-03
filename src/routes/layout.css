@@ -8,7 +8,7 @@
 
 :root {
 	--grey-50: #fafafb;
-	--grey-100: #f6f5f9; /* old value: #f4f3f7;*/
+	--grey-100: #f6f5f9; /* We're increasing contrast on this one. The old value was #f4f3f7;*/
 	--grey-200: #eeedf1;
 	--grey-300: #e6e5ea;
 	--grey-400: #dedde4;
@@ -56,7 +56,7 @@
 	--accent: var(--grey-50);
 	--accent-foreground: var(--grey-900);
 
-	--destructive: #e54b4f;
+	--destructive: var(--color-red-500); /* #e54b4f; */
 	--destructive-foreground: #ffffff;
 
 	--border: var(--grey-300);

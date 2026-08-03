@@ -7,17 +7,14 @@
 	import type { EnrichmentJob, EnrichmentStatus, EnrichmentType } from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
 	import EnrichmentJobList from './enrichment-job-list.svelte';
+	import { sourceGroupsFor, sourceLabel } from './enrichment-sources';
+	import { TYPE_OPTIONS } from './enrichment-types';
 	import { enrichmentUi } from './enrichments-state.svelte';
 
 	let { jobs }: { jobs: EnrichmentJob[] } = $props();
 
 	// --- Filters ------------------------------------------------------------
 
-	const TYPE_OPTIONS: Array<{ value: EnrichmentType; label: string }> = [
-		{ value: 'contact-info', label: 'Contact data enrichment' },
-		{ value: 'reverse-lookup', label: 'Reverse email lookup' },
-		{ value: 'crm', label: 'CRM enrichment' }
-	];
 	const STATUS_OPTIONS: Array<{ value: EnrichmentStatus; label: string }> = [
 		{ value: 'completed', label: 'Completed' },
 		{ value: 'in-progress', label: 'In progress' },
@@ -30,7 +27,7 @@
 	const statusFilter = new SvelteSet<EnrichmentStatus>();
 
 	const owners = $derived([...new Set(jobs.map((job) => job.createdBy))]);
-	const sources = $derived([...new Set(jobs.map((job) => job.source))]);
+	const sourceGroups = $derived(sourceGroupsFor(jobs.map((job) => job.source)));
 	const activeFilterCount = $derived(
 		ownerFilter.size + sourceFilter.size + typeFilter.size + statusFilter.size
 	);
@@ -155,6 +152,7 @@
 		</p>
 	{:else}
 		<div class="flex flex-wrap items-center gap-1.5 px-0.5 pb-3">
+			<span class="mr-1 text-sm text-muted-foreground">Filter by</span>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -189,7 +187,7 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 
-			<DropdownMenu.Root>
+			<!-- <DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
 						<Button
@@ -197,7 +195,7 @@
 							variant="outline"
 							size="xs"
 							class={cn(
-								'max-w-36 rounded-full',
+								'max-w-40 rounded-full',
 								typeFilter.size > 0 &&
 									'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
 							)}
@@ -224,6 +222,15 @@
 								else typeFilter.delete(option.value);
 							}}
 						>
+							<span
+								data-color-lock
+								class={cn(
+									'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
+									option.chip
+								)}
+							>
+								<Icon name={option.icon} class="text-[14px]" />
+							</span>
 							{option.label}
 						</DropdownMenu.CheckboxItem>
 					{/each}
@@ -243,26 +250,36 @@
 									'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
 							)}
 						>
-							<span class="truncate">{pillLabel('Source', [...sourceFilter])}</span>
+							<span class="truncate">
+								{pillLabel('Source', [...sourceFilter].map(sourceLabel))}
+							</span>
 							<Icon name="expand_more" class="text-[14px] opacity-60" />
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="start" class="w-54">
-					{#each sources as source (source)}
-						<DropdownMenu.CheckboxItem
-							checked={sourceFilter.has(source)}
-							closeOnSelect={false}
-							onCheckedChange={(checked) => {
-								if (checked) sourceFilter.add(source);
-								else sourceFilter.delete(source);
-							}}
-						>
-							{source}
-						</DropdownMenu.CheckboxItem>
+					{#each sourceGroups as group, index (group.label ?? index)}
+						{#if index > 0}
+							<DropdownMenu.Separator />
+						{/if}
+						{#if group.label}
+							<DropdownMenu.Label>{group.label}</DropdownMenu.Label>
+						{/if}
+						{#each group.options as option (option.value)}
+							<DropdownMenu.CheckboxItem
+								checked={sourceFilter.has(option.value)}
+								closeOnSelect={false}
+								onCheckedChange={(checked) => {
+									if (checked) sourceFilter.add(option.value);
+									else sourceFilter.delete(option.value);
+								}}
+							>
+								{option.label}
+							</DropdownMenu.CheckboxItem>
+						{/each}
 					{/each}
 				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+			</DropdownMenu.Root> -->
 
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>

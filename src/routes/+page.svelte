@@ -10,8 +10,8 @@
 
 	const STATUS_BADGES: Record<VersionStatus, { label: string; variant: BadgeVariant }> = {
 		'in-progress': { label: 'In progress', variant: 'yellow' },
-		ready: { label: 'Ready', variant: 'green' },
-		archived: { label: 'Archived', variant: 'muted' }
+		ready: { label: 'Validated', variant: 'green' },
+		archived: { label: 'Archived', variant: 'red' }
 	};
 
 	const MODES: Array<{ value: DataMode; icon: string; title: string; description: string }> = [

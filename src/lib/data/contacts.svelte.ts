@@ -225,6 +225,8 @@ export interface EnrichmentJob {
 	providersChecked: number;
 	/** Fraction of contacts processed so far, 0–1. Always 1 once completed. */
 	progress: number;
+	/** List the job was started in (or its people were added to), if any. */
+	listId?: string;
 }
 
 /** Short source labels used to build job names. */
@@ -280,7 +282,8 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		createdAt: daysAgo(1.2),
 		completedAt: daysAgo(1.15),
 		providersChecked: 24,
-		progress: 1
+		progress: 1,
+		listId: 'favorites'
 	},
 	{
 		// "CSV enrichment" — outbound campaign input.
@@ -293,7 +296,8 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		createdAt: daysAgo(4),
 		completedAt: daysAgo(3.9),
 		providersChecked: 18,
-		progress: 1
+		progress: 1,
+		listId: 'enzos-list'
 	},
 	{
 		// "CSV enrichment" — recruiting reaches candidates on personal
@@ -307,7 +311,8 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		createdAt: daysAgo(21),
 		completedAt: daysAgo(20.8),
 		providersChecked: 15,
-		progress: 1
+		progress: 1,
+		listId: 'engineering-candidates'
 	},
 	{
 		// "CSV reverse lookup" — webinar attendee emails, identities resolved
@@ -817,10 +822,10 @@ function companyMembershipsFor(company: string): string[] {
 }
 
 /**
- * Jobs and lists are only related through their shared people, so seeding
- * correlates some jobs with the lists whose members they ran on (covering a
- * subset — some members were added after the run), plus index rules for
- * runs that cut across lists.
+ * Jobs carry the list they were started in (`listId`), but their people are
+ * only related through membership, so seeding correlates some jobs with the
+ * lists whose members they ran on (covering a subset — some members were
+ * added after the run), plus index rules for runs that cut across lists.
  */
 function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
 	// Candidates only ever go through the personal email run, so no other
@@ -828,13 +833,16 @@ function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
 	if (listIds.includes('engineering-candidates')) {
 		return index % 5 === 2 ? [] : ['enr-candidates-personal'];
 	}
+	// Conference contacts are a fresh CSV upload whose only run failed, so
+	// no other job may fill their fields — the failed job's view must show
+	// exactly what a failure leaves behind: nothing.
+	if (index % 9 === 5) return ['enr-conference-phones'];
 	const ids: string[] = [];
 	// Exactly one contact went through the single-lead run.
 	if (index === 2) ids.push('enr-single-lead');
 	if (listIds.includes('favorites') && index % 5 !== 4) ids.push('enr-favorites-full');
 	if (listIds.includes('enzos-list') && index % 3 !== 0) ids.push('enr-q3-outbound');
 	if (index % 7 === 3) ids.push('enr-webinar-emails');
-	if (index % 9 === 5) ids.push('enr-conference-phones');
 	if (index % 11 === 7) ids.push('enr-hubspot-crm');
 	if (index % 8 === 1) ids.push('enr-api-signups');
 	if (index % 10 === 6) ids.push('enr-zapier-inbound');
@@ -1050,6 +1058,24 @@ export function basePath(type: ListType): string {
 /** Canonical URL of a list, based on its type. */
 export function listPath(list: ContactList): string {
 	return `${basePath(list.type)}/${list.id}`;
+}
+
+/**
+ * Leads URL showing a job's people (via the ?job= filter) — scoped to the
+ * job's list only while the list still holds every person from the job.
+ * Membership drifts as people move between lists (or the list is deleted),
+ * and the view must never hide part of the job: the all-people view always
+ * shows the complete job, so it's the fallback. The job's `listId` itself is
+ * provenance ("started in") and intentionally never updated.
+ */
+export function jobLeadsPath(job: EnrichmentJob): string {
+	const list = db.lists.find((candidate) => candidate.id === job.listId);
+	const target =
+		list &&
+		contactsInEnrichment(job.id).every((contact) => contact.listIds.includes(list.id))
+			? listPath(list)
+			: basePath('people');
+	return `${target}?job=${job.id}`;
 }
 
 export function contactsInList(listId: string): Contact[] {
@@ -1373,7 +1399,8 @@ function startJob(
 		createdBy: CURRENT_USER,
 		createdAt: new Date().toISOString(),
 		providersChecked: 15 + (hashString(id) % 10),
-		progress: 0
+		progress: 0,
+		listId
 	});
 	db.enrichments.push(job);
 	for (const contact of contacts) {
@@ -1494,7 +1521,13 @@ export function startReverseLookup(
 
 /** Re-runs a failed job as a fresh one on the same contacts. */
 export function retryEnrichment(job: EnrichmentJob): EnrichmentJob {
-	return startJob(job.type, contactsInEnrichment(job.id), job.targets, job.source);
+	// startJob's listId parameter would re-add every contact to the list —
+	// wrong for a retry, whose people may have deliberately moved lists
+	// since the original run. The association is carried over as provenance
+	// only, without touching memberships.
+	const next = startJob(job.type, contactsInEnrichment(job.id), job.targets, job.source);
+	next.listId = job.listId;
+	return next;
 }
 
 /** Single-contact convenience over {@link startContactsEnrichment}. */

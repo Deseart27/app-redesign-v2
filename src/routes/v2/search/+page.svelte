@@ -151,7 +151,7 @@
 			`Enrichment started on ${leads.length} ${leads.length === 1 ? 'person' : 'people'}`,
 			{
 				action: {
-					label: 'View in leads',
+					label: 'View in lists',
 					onClick: () => {
 						// Land on the people view already filtered by this job.
 						enrichmentUi.selectedJobId = job.id;

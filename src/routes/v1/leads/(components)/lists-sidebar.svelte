@@ -100,8 +100,8 @@
 			.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
 	);
 
-	// No list of this type exists at all vs. search/filters hiding them all —
-	// the two cases get different empty states below.
+	// Only search/filters hiding every list gets an empty state — a workspace
+	// without lists just shows the "All" item with the New list button below.
 	const hasLists = $derived(db.lists.some((list) => list.type === listType));
 	const narrowing = $derived(search.trim() !== '' || activeFilterCount > 0);
 
@@ -282,8 +282,8 @@
 		</DropdownMenu.Root>
 	</header>
 
-	<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-		<nav class="flex flex-col gap-0.5">
+	<section class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+		<nav class="flex flex-col gap-0.5 p-3 pb-0">
 			<!-- "All" is the section root (no list selected) — the default view. -->
 			<a
 				href={basePath(listType)}
@@ -321,42 +321,23 @@
 				</span>
 			</a>
 
-			{#if visibleLists.length === 0}
-				{#if hasLists && narrowing}
-					<Empty.Root>
-						<Empty.Header>
-							<Empty.Title class="text-base">No lists found</Empty.Title>
-							<Empty.Description class="text-sm">
-								Adjust your search or filters to see your lists.
-							</Empty.Description>
-						</Empty.Header>
-						<Empty.Content>
-							<div class="flex items-center gap-2">
-								<Button variant="outline" size="xs" onclick={resetSearchAndFilters}>
-									<Icon name="filter_list_off" class="text-[16px] opacity-60" />
-									Clear filters
-								</Button>
-							</div>
-						</Empty.Content>
-					</Empty.Root>
-				{:else}
-					<Empty.Root>
-						<Empty.Header>
-							<Empty.Title class="text-base">No lists yet</Empty.Title>
-							<Empty.Description class="text-sm">
-								Create lists to organize your leads.
-							</Empty.Description>
-						</Empty.Header>
-						<Empty.Content>
-							<div class="flex items-center gap-2">
-								<Button variant="outline" size="sm" onclick={onNewList}>
-									<Icon name="add" class="text-[16px] opacity-60" />
-									Create a list
-								</Button>
-							</div>
-						</Empty.Content>
-					</Empty.Root>
-				{/if}
+			{#if visibleLists.length === 0 && hasLists && narrowing}
+				<Empty.Root>
+					<Empty.Header>
+						<Empty.Title class="text-base">No lists found</Empty.Title>
+						<Empty.Description class="text-sm">
+							Adjust your search or filters to see your lists.
+						</Empty.Description>
+					</Empty.Header>
+					<Empty.Content>
+						<div class="flex items-center gap-2">
+							<Button variant="outline" size="xs" onclick={resetSearchAndFilters}>
+								<Icon name="filter_list_off" class="text-[16px] opacity-60" />
+								Clear filters
+							</Button>
+						</div>
+					</Empty.Content>
+				</Empty.Root>
 			{/if}
 			{#each visibleLists as list (list.id)}
 				{@const active = page.params.listId === list.id}
@@ -394,11 +375,11 @@
 				</a>
 			{/each}
 		</nav>
-	</section>
 
-	{#if hasLists}
-		<!-- Outside the scroll container so it stays pinned while lists scroll. -->
-		<footer class="shrink-0 border-t border-grey-200 p-3">
+		<!-- Last item of the scroll view, right below the lists — sticks to
+		     the bottom edge only once the list is long enough to push it out
+		     of view. -->
+		<footer class="sticky bottom-0 shrink-0 bg-white p-3">
 			<Button
 				variant="secondary"
 				size="sm"
@@ -409,5 +390,5 @@
 				New list
 			</Button>
 		</footer>
-	{/if}
+	</section>
 </aside>
