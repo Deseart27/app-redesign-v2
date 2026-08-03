@@ -50,7 +50,7 @@
 	</Popover.Trigger>
 	<Popover.Content align="start" class="w-80 gap-0 p-0">
 		<!-- Color swatches -->
-		<div class="flex items-center gap-1.5 border-b border-grey-200 p-3">
+		<div class="flex items-center gap-1.5 border-b border-border p-3">
 			{#each colors as color (color)}
 				<button
 					type="button"
@@ -73,7 +73,7 @@
 		</div>
 
 		<!-- Search -->
-		<div class="border-b border-grey-200">
+		<div class="border-b border-border">
 			<input
 				bind:value={query}
 				type="text"

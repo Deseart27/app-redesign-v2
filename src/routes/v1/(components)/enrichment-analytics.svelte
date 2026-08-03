@@ -163,7 +163,7 @@
 {#if hasResults}
 	{#if enrichmentUi.metricsView === 'donut'}
 		{#if phoneResults.total > 0}
-			<section class="flex shrink-0 flex-col gap-6 border-b border-grey-200 px-2 py-4">
+			<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
 				<div class="flex flex-col gap-2">
 					<h3
 						class="flex items-center gap-1.5 px-2.5 pb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
@@ -194,12 +194,14 @@
 		{/if}
 
 		{#if workEmailResults.total > 0}
-			<section class="flex shrink-0 flex-col gap-6 border-b border-grey-200 px-2 py-4">
+			<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
 				<div class="flex flex-col gap-2">
 					<h3
 						class="flex items-center gap-1.5 px-2.5 pb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
 					>
-						<span class="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-pink-100">
+						<span
+							class="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-pink-100"
+						>
 							<Icon name="custom-work_email" class="text-[11px]" />
 						</span>
 						Work emails
@@ -228,12 +230,14 @@
 		{/if}
 
 		{#if personalEmailResults.total > 0}
-			<section class="flex shrink-0 flex-col gap-6 border-b border-grey-200 px-2 py-4">
+			<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
 				<div class="flex flex-col gap-2">
 					<h3
 						class="flex items-center gap-1.5 px-2.5 pb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
 					>
-						<span class="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-blue-100">
+						<span
+							class="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-blue-100"
+						>
 							<Icon name="custom-personal_email" class="text-[11px]" />
 						</span>
 						Personal emails
@@ -270,11 +274,9 @@
 		{/if}
 	{:else}
 		{#each bars as bar (bar.key)}
-			<section class="flex shrink-0 flex-col gap-2 border-b border-grey-200 px-2 py-4">
+			<section class="flex shrink-0 flex-col gap-2 border-b border-border px-2 py-4">
 				<div class="flex items-center gap-1.5 px-2.5">
-					<span
-						class="flex size-4 shrink-0 items-center justify-center rounded-[4px] {bar.iconBg}"
-					>
+					<span class="flex size-4 shrink-0 items-center justify-center rounded-[4px] {bar.iconBg}">
 						<Icon name={bar.icon} class="text-[11px]" />
 					</span>
 					<span
@@ -330,9 +332,7 @@
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 						{#each bar.segments as segment (segment.label)}
 							<div class="flex items-center gap-1.5 text-xs">
-								<span
-									class="size-1.5 shrink-0 rounded-full"
-									style:background-color={segment.color}
+								<span class="size-1.5 shrink-0 rounded-full" style:background-color={segment.color}
 								></span>
 								<span class="text-grey-600">{segment.label}</span>
 								<span class="font-medium text-foreground tabular-nums">

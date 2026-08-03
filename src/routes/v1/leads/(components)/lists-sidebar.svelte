@@ -124,7 +124,7 @@
 <!-- Width and right divider come from the resizable pane wrapping this. -->
 <aside class="flex w-full min-w-0 flex-col">
 	<!-- Fixed h-14 keeps the bottom border flush with the leads header's. -->
-	<div class="flex h-14 shrink-0 items-center gap-2 border-b border-grey-200 px-3">
+	<div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
 		{#each TABS as tab (tab.type)}
 			<a
 				href={tab.href}
@@ -149,7 +149,7 @@
 				bind:value={search}
 				type="text"
 				placeholder="List name..."
-				class="h-8 w-full rounded-md border border-grey-200 bg-white pr-2.5 pl-8 text-sm shadow-2xs outline-none placeholder:text-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
+				class="h-8 w-full rounded-md border border-border bg-white pr-2.5 pl-8 text-sm shadow-2xs outline-none placeholder:text-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
 			/>
 		</div>
 		<DropdownMenu.Root>
@@ -256,7 +256,7 @@
 								min="0"
 								placeholder="Min"
 								aria-label="Minimum count"
-								class="h-7 w-full min-w-0 rounded-md border border-grey-200 bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+								class="h-7 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 								onkeydown={(event) => event.stopPropagation()}
 							/>
 							<span class="text-xs text-grey-600">to</span>
@@ -266,7 +266,7 @@
 								min="0"
 								placeholder="Max"
 								aria-label="Maximum count"
-								class="h-7 w-full min-w-0 rounded-md border border-grey-200 bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+								class="h-7 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 								onkeydown={(event) => event.stopPropagation()}
 							/>
 						</div>
@@ -290,7 +290,7 @@
 				aria-current={allActive ? 'page' : undefined}
 				class={cn(
 					'flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
-					allActive ? 'border-grey-200 bg-accent' : 'border-transparent hover:bg-accent'
+					allActive ? 'border-border bg-accent' : 'border-transparent hover:bg-accent'
 					// !allActive && 'opacity-50 hover:opacity-50'
 				)}
 			>
@@ -309,7 +309,7 @@
 					</span>
 				</span>
 				<span
-					class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"
+					class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
 				>
 					<Icon
 						name={listType === 'company' ? 'domain' : 'group'}
@@ -345,7 +345,7 @@
 					href={active ? basePath(list.type) : listPath(list)}
 					class={cn(
 						'flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
-						active ? 'border-grey-200 bg-accent' : 'border-transparent hover:bg-accent'
+						active ? 'border-border bg-accent' : 'border-transparent hover:bg-accent'
 						// !active && page.params.listId && 'opacity-50 hover:opacity-50'
 					)}
 				>
@@ -362,7 +362,7 @@
 					{/if} -->
 
 					<span
-						class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"
+						class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
 					>
 						<Icon
 							name={list.type === 'company' ? 'domain' : 'group'}

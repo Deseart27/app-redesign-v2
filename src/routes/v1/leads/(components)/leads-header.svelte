@@ -80,7 +80,7 @@
 	}
 </script>
 
-<header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-grey-200 px-3">
+<header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
 	<div class="flex min-w-0 items-center gap-0.5">
 		{@render left()}
 		{@render filter?.()}

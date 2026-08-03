@@ -59,8 +59,8 @@
 	--destructive: var(--color-red-500); /* #e54b4f; */
 	--destructive-foreground: #ffffff;
 
-	--border: var(--grey-300);
-	--input: var(--grey-300);
+	--border: var(--grey-200);
+	--input: var(--grey-200);
 	--ring: var(--brand-400);
 
 	--chart-1: var(--brand-200);

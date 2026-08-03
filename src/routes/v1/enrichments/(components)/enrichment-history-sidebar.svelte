@@ -15,7 +15,7 @@
 
 <!-- Width and right divider come from the resizable pane wrapping this. -->
 <aside class="flex w-full min-w-0 flex-col">
-	<div class="flex h-14 shrink-0 items-center gap-2 border-b border-grey-200 px-3">
+	<div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
 		<!-- <Icon name="history" class="text-grey-600" /> -->
 		<h2 class="text-sm font-medium text-grey-900">Enrichments</h2>
 		<Button

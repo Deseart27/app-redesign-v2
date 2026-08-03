@@ -1,13 +1,13 @@
 <!-- Idle-state backdrop: a fake table of shimmering placeholder rows shown
      behind the floating home card, before any filter is applied. -->
 <div class="relative flex min-h-0 flex-1 flex-col overflow-clip">
-	<div class="flex h-14 shrink-0 items-center border-b border-grey-200 px-3">
+	<div class="flex h-14 shrink-0 items-center border-b border-border px-3">
 		<span class="h-3 w-[102px] rounded-lg bg-linear-to-r from-grey-200 to-grey-100 opacity-50"
 		></span>
 	</div>
 	<div class="min-h-0 flex-1 overflow-clip">
 		{#each Array.from({ length: 16 }, (_, i) => i) as row (row)}
-			<div class="flex h-12 items-center gap-px border-b border-grey-200">
+			<div class="flex h-12 items-center gap-px border-b border-border">
 				<span class="flex w-12 shrink-0 items-center justify-center">
 					<span class="size-3.5 rounded-[4px] border border-grey-400 bg-white"></span>
 				</span>

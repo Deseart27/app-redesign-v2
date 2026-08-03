@@ -204,7 +204,7 @@
 			<div class="grid grid-cols-3 gap-3">
 				{#each ENRICHMENT_CARDS as card (card.title)}
 					<article
-						class="group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-grey-200 bg-white p-4 shadow-xs hover:bg-muted"
+						class="group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-border bg-white p-4 shadow-xs hover:bg-muted"
 					>
 						{#if card.kind}
 							<!-- Stretched link: the whole card starts the manual flow. -->
@@ -239,7 +239,7 @@
 						{#if card.kind}
 							<a
 								href={enrichmentHref(card.kind, 'csv')}
-								class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
 									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
@@ -249,7 +249,7 @@
 						{:else}
 							<button
 								type="button"
-								class="mt-auto flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
 									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
@@ -503,7 +503,7 @@
 			</header>
 
 			{#if filteredJobs.length === 0}
-				<Empty.Root class="rounded-xl border border-grey-200">
+				<Empty.Root class="rounded-xl border border-border">
 					<Empty.Header>
 						<Empty.Title class="text-base">
 							{db.enrichments.length === 0 ? 'No enrichments yet' : 'No enrichments found'}
@@ -525,7 +525,7 @@
 				</Empty.Root>
 			{:else}
 				<div
-					class="flex flex-col divide-y divide-grey-100 rounded-xl border border-grey-200 bg-white shadow-xs"
+					class="flex flex-col divide-y divide-grey-100 rounded-xl border border-border bg-white shadow-xs"
 				>
 					{#each filteredJobs as job (job.id)}
 						{@const stats = enrichmentStats(job)}
@@ -567,7 +567,7 @@
 
 							<span class="flex shrink-0 items-center gap-1.5">
 								<span
-									class="flex h-5 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"
+									class="flex h-5 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
 									title="People in this enrichment"
 								>
 									<Icon name="group" class="text-[14px] text-grey-600 opacity-60" />
@@ -577,7 +577,7 @@
 								</span>
 								{#each job.targets as target (target)}
 									<span
-										class="flex h-5 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"
+										class="flex h-5 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
 										title={FIELD_META[target].label}
 									>
 										<Icon name={FIELD_META[target].icon} class="text-[12px]" />

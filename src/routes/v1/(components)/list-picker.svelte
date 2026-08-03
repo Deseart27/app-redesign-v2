@@ -67,7 +67,7 @@
 			type="text"
 			placeholder="List name..."
 			aria-label="Search lists"
-			class="h-7 w-full rounded-md border border-grey-200 bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+			class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 			onkeydown={(event) => event.stopPropagation()}
 		/>
 	</div>

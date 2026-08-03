@@ -27,7 +27,7 @@
 	}
 </script>
 
-<div class={cn('h-10 border-r border-b border-grey-200', className)}>
+<div class={cn('h-10 border-r border-b border-border', className)}>
 	{#if editing}
 		<input
 			{value}

@@ -387,7 +387,7 @@
 							</span>
 							{#if !open}
 								<span
-									class="flex h-5 shrink-0 items-center rounded-full border border-grey-200 bg-white px-1.5 text-xs font-medium text-grey-600 tabular-nums"
+									class="flex h-5 shrink-0 items-center rounded-full border border-border bg-white px-1.5 text-xs font-medium text-grey-600 tabular-nums"
 								>
 									{group.jobs.length}
 									{group.jobs.length === 1 ? 'job' : 'jobs'}
@@ -405,9 +405,7 @@
 						{#if open}
 							{@const expanded = expandedGroups.has(group.key)}
 							{@const hiddenCount = group.jobs.length - VISIBLE_JOBS}
-							<EnrichmentJobList
-								jobs={expanded ? group.jobs : group.jobs.slice(0, VISIBLE_JOBS)}
-							/>
+							<EnrichmentJobList jobs={expanded ? group.jobs : group.jobs.slice(0, VISIBLE_JOBS)} />
 							{#if hiddenCount > 0}
 								<button
 									type="button"
@@ -418,7 +416,7 @@
 									}}
 								>
 									<span
-										class="flex size-5 shrink-0 items-center justify-center rounded-full border border-grey-200 bg-white"
+										class="flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-white"
 									>
 										<Icon name={expanded ? 'remove' : 'add'} class="text-[12px] text-grey-500" />
 									</span>

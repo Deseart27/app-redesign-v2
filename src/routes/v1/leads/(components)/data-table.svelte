@@ -204,7 +204,7 @@
 		>
 			<!-- Header row -->
 			<div
-				class="sticky top-0 left-0 z-30 flex h-10 items-center justify-center border-r border-b border-grey-200 bg-grey-50"
+				class="sticky top-0 left-0 z-30 flex h-10 items-center justify-center border-r border-b border-border bg-grey-50"
 			>
 				<Checkbox
 					class="size-3.5 bg-white"
@@ -217,7 +217,7 @@
 			{#each columns as column (column.key)}
 				<div
 					class={cn(
-						'sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-grey-200 bg-grey-50 px-3',
+						'sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3',
 						column.key === 'name' && ['left-10 z-30', STICKY_SHADOW],
 						column.key === 'name' && scrolledX && 'after:opacity-100'
 					)}
@@ -243,7 +243,7 @@
 					{/if}
 				</div>
 			{/each}
-			<div class="sticky top-0 z-20 flex h-10 items-center border-b border-grey-200 bg-white p-1">
+			<div class="sticky top-0 z-20 flex h-10 items-center border-b border-border bg-white p-1">
 				<Button variant="ghost" size="sm" class="px-2">
 					<Icon name="edit" class="text-base text-grey-600" />
 					Edit columns
@@ -254,7 +254,7 @@
 			{#each pageRows as row (row.id)}
 				<div class="group/row contents">
 					<div
-						class="sticky left-0 z-10 flex h-10 items-center justify-center border-r border-b border-grey-200 bg-white group-hover/row:bg-grey-50"
+						class="sticky left-0 z-10 flex h-10 items-center justify-center border-r border-b border-border bg-white group-hover/row:bg-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -277,14 +277,14 @@
 						{/snippet}
 						{#if state.kind === 'pending'}
 							<div
-								class="flex h-10 items-center gap-1.5 border-r border-b border-grey-200 bg-white px-3 group-hover/row:bg-grey-50"
+								class="flex h-10 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50"
 							>
 								<Spinner class="size-3.5 shrink-0 text-primary" />
 								<span class="truncate text-sm text-grey-600">Enriching…</span>
 							</div>
 						{:else if state.kind === 'find'}
 							<div
-								class="flex h-10 min-w-0 items-center border-r border-b border-grey-200 bg-white px-3 group-hover/row:bg-grey-50"
+								class="flex h-10 min-w-0 items-center border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50"
 							>
 								{@render findCell?.(row, column.key)}
 							</div>
@@ -304,7 +304,7 @@
 							/>
 						{/if}
 					{/each}
-					<div class="h-10 border-b border-grey-200 bg-white group-hover/row:bg-grey-50"></div>
+					<div class="h-10 border-b border-border bg-white group-hover/row:bg-grey-50"></div>
 				</div>
 			{/each}
 		</div>
@@ -338,7 +338,7 @@
 	     end of the horizontal scroll so the "Add column" cell stays usable. -->
 	<div
 		class={cn(
-			'absolute top-0 right-0 z-30 flex h-10 items-center justify-center border-b border-l border-grey-200 bg-background px-1 transition-opacity',
+			'absolute top-0 right-0 z-30 flex h-10 items-center justify-center border-b border-l border-border bg-background px-1 transition-opacity',
 			scrolledToEnd && 'pointer-events-none opacity-0'
 		)}
 	>
@@ -348,7 +348,7 @@
 	</div>
 
 	<!-- Footer -->
-	<footer class="flex shrink-0 items-center justify-between border-t border-grey-200 p-3">
+	<footer class="flex shrink-0 items-center justify-between border-t border-border p-3">
 		<div class="flex items-center gap-2">
 			<Button
 				variant="ghost"

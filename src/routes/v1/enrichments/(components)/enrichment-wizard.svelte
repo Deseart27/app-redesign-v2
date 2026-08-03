@@ -312,7 +312,7 @@
 					type="button"
 					{disabled}
 					class={cn(
-						'flex items-center gap-3 rounded-lg border border-grey-200 p-4 text-left transition-colors',
+						'flex items-center gap-3 rounded-lg border border-border p-4 text-left transition-colors',
 						disabled
 							? 'cursor-not-allowed opacity-60'
 							: 'cursor-pointer hover:border-grey-400 hover:bg-grey-50'
@@ -483,7 +483,7 @@
 						<span class="text-sm text-grey-900">{field.label}</span>
 						<select
 							bind:value={mapping[field.id]}
-							class="h-8 w-full cursor-pointer rounded-md border border-grey-200 bg-white px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/50"
+							class="h-8 w-full cursor-pointer rounded-md border border-border bg-white px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/50"
 						>
 							<option value={null}>—</option>
 							{#each csv.headers as header, index (index)}
@@ -504,8 +504,8 @@
 
 			<!-- Preview of what will actually be submitted -->
 			{#if mappingValid && inputCount > 0}
-				<div class="overflow-hidden rounded-lg border border-grey-200">
-					<div class="border-b border-grey-200 bg-grey-50 px-3 py-1.5 text-xs text-grey-600">
+				<div class="overflow-hidden rounded-lg border border-border">
+					<div class="border-b border-border bg-grey-50 px-3 py-1.5 text-xs text-grey-600">
 						Preview — {inputCount}
 						{kind === 'reverse-lookup'
 							? inputCount === 1
@@ -559,10 +559,10 @@
 		<div class="flex flex-col gap-5">
 			<div class="flex flex-col gap-2">
 				<h2 class="text-sm font-medium text-grey-900">Enrichment data</h2>
-				<div class="flex flex-col overflow-hidden rounded-lg border border-grey-200">
+				<div class="flex flex-col overflow-hidden rounded-lg border border-border">
 					{#if kind === 'reverse-lookup'}
 						<!-- The input email itself, always part of the job -->
-						<div class="flex h-10 items-center gap-2.5 border-b border-grey-200 px-3">
+						<div class="flex h-10 items-center gap-2.5 border-b border-border px-3">
 							<span class="flex size-5 items-center justify-center rounded-[4px] bg-pink-100">
 								<Icon name="custom-work_email" class="text-[14px]" />
 							</span>
@@ -575,7 +575,7 @@
 						{@const checked = checkedFields.has(field.key)}
 						<button
 							type="button"
-							class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-grey-200 px-3 transition-colors last:border-b-0 hover:bg-grey-50"
+							class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-grey-50"
 							onclick={() => toggleField(field.key)}
 						>
 							<span
@@ -611,7 +611,7 @@
 			</div>
 
 			<div
-				class="flex items-center justify-between rounded-lg border border-grey-200 bg-grey-50 px-3 py-2.5"
+				class="flex items-center justify-between rounded-lg border border-border bg-grey-50 px-3 py-2.5"
 			>
 				<span class="text-sm text-grey-900">
 					{inputCount}

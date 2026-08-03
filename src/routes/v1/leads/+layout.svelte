@@ -54,7 +54,7 @@
 <!-- 68px = top nav (56px) + bottom margin (12px) -->
 <div
 	bind:clientWidth={containerWidth}
-	class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-grey-200 bg-white shadow-xs"
+	class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-border bg-white shadow-xs"
 >
 	<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
 		<Resizable.Pane

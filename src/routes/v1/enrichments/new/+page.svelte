@@ -20,9 +20,9 @@
 
 <!-- 68px = top nav (56px) + bottom margin (12px) -->
 <div
-	class="mb-3 flex h-[calc(100dvh-68px)] flex-col overflow-clip rounded-xl border border-grey-200 bg-white shadow-xs"
+	class="mb-3 flex h-[calc(100dvh-68px)] flex-col overflow-clip rounded-xl border border-border bg-white shadow-xs"
 >
-	<header class="flex h-14 shrink-0 items-center gap-1 border-b border-grey-200 px-3">
+	<header class="flex h-14 shrink-0 items-center gap-1 border-b border-border px-3">
 		<Button variant="ghost" size="icon-sm" href="/v1/enrichments" aria-label="Back to enrichments">
 			<Icon name="arrow_back" class="text-[18px] text-grey-600" />
 		</Button>

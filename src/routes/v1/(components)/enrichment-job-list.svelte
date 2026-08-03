@@ -126,7 +126,7 @@
 						-->
 
 						<span
-							class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"
+							class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
 						>
 							<Icon name="group" class="text-[14px] text-grey-600 opacity-60" />
 							<span class="text-xs font-medium text-grey-700 tabular-nums">
@@ -140,7 +140,7 @@
 			<Tooltip.Content
 				side="left"
 				sideOffset={8}
-				class="flex w-72 flex-col items-stretch gap-3 rounded-lg border border-grey-200 bg-white p-3 text-grey-900 shadow-md"
+				class="flex w-72 flex-col items-stretch gap-3 rounded-lg border border-border bg-white p-3 text-grey-900 shadow-md"
 				arrowClasses="bg-white fill-white"
 			>
 				{#if job.status === 'failed'}
@@ -149,7 +149,7 @@
 					</p>
 				{:else}
 					{#if job.status === 'in-progress'}
-						<div class="flex flex-col gap-1.5 border-b border-grey-200 pb-3">
+						<div class="flex flex-col gap-1.5 border-b border-border pb-3">
 							<div class="flex items-center justify-between text-xs text-grey-600">
 								<span class="flex items-center gap-1.5">
 									<Spinner class="size-3 text-primary" />
@@ -186,7 +186,7 @@
 						{/each}
 					</div>
 
-					<div class="flex flex-col gap-2 border-t border-grey-200 pt-3">
+					<div class="flex flex-col gap-2 border-t border-border pt-3">
 						<div class="flex items-center gap-2">
 							<Icon name="storage" class="text-[16px] text-grey-600 opacity-70" />
 							<span class="flex-1 text-sm text-grey-700">Providers checked</span>
@@ -211,7 +211,7 @@
 					</div>
 				{/if}
 
-				<div class="flex items-center gap-2 border-t border-grey-200 pt-3 text-xs text-grey-600">
+				<div class="flex items-center gap-2 border-t border-border pt-3 text-xs text-grey-600">
 					<Icon name={sourceMeta(job.source).icon} class="text-[14px] opacity-70" />
 					<span class="min-w-0 flex-1 truncate">From {sourceLabel(job.source)}</span>
 					<span class="shrink-0">by {job.createdBy.split(' ')[0]}</span>

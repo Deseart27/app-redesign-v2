@@ -183,7 +183,7 @@
 	>
 		<!-- Header row -->
 		<div
-			class="sticky top-0 z-20 flex h-10 items-center justify-center border-r border-b border-grey-200 bg-grey-50"
+			class="sticky top-0 z-20 flex h-10 items-center justify-center border-r border-b border-border bg-grey-50"
 		>
 			<Checkbox
 				class="size-3.5 bg-white"
@@ -195,7 +195,7 @@
 		</div>
 		{#each columns as column (column.key)}
 			<div
-				class="sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-grey-200 bg-grey-50 px-3"
+				class="sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3"
 			>
 				{#if 'enrichChip' in column && column.enrichChip}
 					<span
@@ -226,7 +226,7 @@
 				{@const lead = leadForSearchPerson(person.id)}
 				<div class="group/row contents">
 					<div
-						class="flex h-10 items-center justify-center border-r border-b border-grey-200 bg-white group-hover/row:bg-grey-50"
+						class="flex h-10 items-center justify-center border-r border-b border-border bg-white group-hover/row:bg-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -239,7 +239,7 @@
 					{#each columns as column (column.key)}
 						<div
 							class={cn(
-								'flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-grey-200 bg-white px-3 group-hover/row:bg-grey-50',
+								'flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50',
 								column.key === 'name' && 'font-medium'
 							)}
 						>
@@ -299,7 +299,7 @@
 			{#each companies as company (company.id)}
 				<div class="group/row contents">
 					<div
-						class="flex h-10 items-center justify-center border-r border-b border-grey-200 bg-white group-hover/row:bg-grey-50"
+						class="flex h-10 items-center justify-center border-r border-b border-border bg-white group-hover/row:bg-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -311,7 +311,7 @@
 					</div>
 					{#each columns as column (column.key)}
 						<div
-							class="flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-grey-200 bg-white px-3 group-hover/row:bg-grey-50"
+							class="flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50"
 						>
 							{#if column.key === 'name'}
 								<img src={company.logoUrl} alt="" class="size-4 shrink-0 rounded-sm" />

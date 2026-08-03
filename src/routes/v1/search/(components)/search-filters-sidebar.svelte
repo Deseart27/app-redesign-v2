@@ -37,9 +37,9 @@
 	}
 </script>
 
-<aside class="flex w-[300px] shrink-0 flex-col border-r border-grey-200">
+<aside class="flex w-[280px] shrink-0 flex-col border-r">
 	<!-- Fixed h-14 keeps the bottom border flush with the main header's. -->
-	<div class="flex h-14 shrink-0 items-center gap-2 border-b border-grey-200 px-3">
+	<div class="flex h-14 shrink-0 items-center gap-2 border-b px-3">
 		{#each TABS as item (item.value)}
 			<button
 				type="button"
@@ -65,7 +65,7 @@
 				bind:value={search}
 				type="text"
 				placeholder="Search filters"
-				class="h-8 w-full rounded-md border border-grey-200 bg-white pr-2.5 pl-8 text-sm shadow-2xs outline-none placeholder:text-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
+				class="h-8 w-full rounded-md border border-border bg-white pr-2.5 pl-8 text-sm shadow-2xs outline-none placeholder:text-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
 			/>
 		</div>
 	</div>

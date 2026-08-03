@@ -118,7 +118,7 @@
 						value={list.name}
 						type="text"
 						aria-label="List name"
-						class="ml-0.5 h-8 w-48 rounded-md border border-grey-200 bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+						class="ml-0.5 h-8 w-48 rounded-md border border-border bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
 						{@attach (node) => {
 							node.focus();
 							node.select();

@@ -66,11 +66,11 @@
 
 <div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 px-12 py-6">
 	<div
-		class="flex w-full max-w-[840px] flex-col items-center gap-8 rounded-[20px] border border-grey-200 bg-white px-6 pt-12 pb-6 shadow-[0px_12px_32px_-16px_rgba(3,7,18,0.15)]"
+		class="flex w-full max-w-[840px] flex-col items-center gap-8 rounded-[20px] border border-border bg-white px-6 pt-12 pb-6 shadow-[0px_12px_32px_-16px_rgba(3,7,18,0.15)]"
 	>
 		<header class="flex w-full max-w-[600px] flex-col items-center gap-6">
 			<span
-				class="flex size-10 items-center justify-center rounded-lg border border-grey-200 bg-white shadow-2xs"
+				class="flex size-10 items-center justify-center rounded-lg border border-border bg-white shadow-2xs"
 			>
 				<img src={logo} alt="FullEnrich" class="size-6" />
 			</span>
@@ -133,7 +133,7 @@
 			<div class="grid w-full grid-cols-3 gap-3">
 				{#each ENRICHMENT_CARDS as card (card.title)}
 					<article
-						class="group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-grey-200 bg-white p-4 shadow-xs hover:bg-muted"
+						class="group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-border bg-white p-4 shadow-xs hover:bg-muted"
 					>
 						{#if card.kind}
 							<!-- Stretched link: the whole card starts the manual flow. -->
@@ -168,7 +168,7 @@
 						{#if card.kind}
 							<a
 								href={enrichmentHref(card.kind, 'csv')}
-								class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
 									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
@@ -178,7 +178,7 @@
 						{:else}
 							<button
 								type="button"
-								class="mt-auto flex h-6 items-center gap-0 rounded-full border border-grey-200 bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+								class="mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
 							>
 								<span class="flex size-5 items-center justify-center">
 									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />

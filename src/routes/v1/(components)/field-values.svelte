@@ -60,7 +60,7 @@
 {#snippet valueList()}
 	<Tooltip.Content
 		side="bottom"
-		class="flex flex-col items-stretch gap-1.5 rounded-lg border border-grey-200 bg-white p-2 text-grey-900 shadow-md"
+		class="flex flex-col items-stretch gap-1.5 rounded-lg border border-border bg-white p-2 text-grey-900 shadow-md"
 		arrowClasses="bg-white fill-white"
 	>
 		{#each values as item (item.value)}
@@ -110,7 +110,7 @@
 				{#snippet child({ props })}
 					<span
 						{...props}
-						class="flex h-5 shrink-0 items-center rounded-full border border-grey-200 bg-white px-1.5 text-xs font-medium text-grey-700 tabular-nums"
+						class="flex h-5 shrink-0 items-center rounded-full border border-border bg-white px-1.5 text-xs font-medium text-grey-700 tabular-nums"
 					>
 						+{values.length - 1}
 					</span>

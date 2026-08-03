@@ -10,7 +10,7 @@
      app. Opening a job navigates to /v1/enrichments/[jobId]. -->
 <!-- 68px = top nav (56px) + bottom margin (12px) -->
 <div
-	class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-grey-200 bg-white shadow-xs"
+	class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-border bg-white shadow-xs"
 >
 	<EnrichmentsHome />
 </div>

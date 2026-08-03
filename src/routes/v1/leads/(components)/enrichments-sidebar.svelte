@@ -39,7 +39,7 @@
      When collapsed, the leads header's sparkle button brings it back. -->
 <aside class="flex w-full min-w-0 flex-col">
 	<!-- Fixed h-14 keeps the bottom border flush with the leads header's. -->
-	<div class="flex h-14 shrink-0 items-center gap-1 border-b border-grey-200 px-3">
+	<div class="flex h-14 shrink-0 items-center gap-1 border-b border-border px-3">
 		<h2 class="min-w-0 flex-1 text-sm font-medium text-grey-900">Enrichments</h2>
 		<Tooltip.Root>
 			<Tooltip.Trigger>

@@ -169,7 +169,7 @@
 
 <!-- 68px = top nav (56px) + bottom margin (12px) -->
 <div
-	class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-grey-200 bg-white shadow-xs"
+	class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-border bg-white shadow-xs"
 >
 	<SearchFiltersSidebar {tab} {onTabChange} {activeFilters} />
 
@@ -178,7 +178,7 @@
 			<SearchSkeleton />
 			<SearchHomeCard onSearch={onAiSearch} />
 		{:else}
-			<header class="flex h-14 shrink-0 items-center justify-between border-b border-grey-200 px-3">
+			<header class="flex h-14 shrink-0 items-center justify-between border-b border-border px-3">
 				<h1 class="px-2 text-lg font-medium text-grey-900">
 					{count}
 					{countLabel}
@@ -204,7 +204,7 @@
 			{/key}
 
 			<!-- Paginator — same controls as the leads table -->
-			<footer class="flex shrink-0 items-center justify-between border-t border-grey-200 p-3">
+			<footer class="flex shrink-0 items-center justify-between border-t border-border p-3">
 				<div class="flex items-center gap-2">
 					<Button
 						variant="ghost"

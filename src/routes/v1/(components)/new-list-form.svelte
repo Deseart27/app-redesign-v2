@@ -32,7 +32,7 @@
 			type="text"
 			placeholder="List name..."
 			aria-label="New list name"
-			class="h-7 w-full rounded-md border border-grey-200 bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+			class="h-7 w-full rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 			onkeydown={(event) => event.stopPropagation()}
 			{@attach (node: HTMLInputElement) => node.focus()}
 		/>
@@ -57,7 +57,7 @@
 		{/each}
 	</div>
 
-	<div class="max-h-28 overflow-y-auto rounded-md border border-grey-200 p-1">
+	<div class="max-h-28 overflow-y-auto rounded-md border border-border p-1">
 		<div class="grid grid-cols-8">
 			{#each LIST_ICONS as option (option.name)}
 				<button
