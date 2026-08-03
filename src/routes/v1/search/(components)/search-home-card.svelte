@@ -159,9 +159,9 @@
 							</span>
 						{/if}
 						<div class="flex flex-col gap-1">
-							<span class="text-[11px] font-medium tracking-wide text-grey-500 uppercase">
+							<!-- <span class="text-[11px] font-medium tracking-wide text-grey-500 uppercase">
 								{card.type}
-							</span>
+							</span> -->
 							<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
 							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
 						</div>

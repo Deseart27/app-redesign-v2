@@ -32,10 +32,14 @@
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import * as Sheet from '$lib/components/ui/sheet';
 	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
-	import type { FieldValue } from '$lib/data/contacts.svelte';
+	import * as Tooltip from '$lib/components/ui/tooltip';
+	import type { Company, Contact, FieldValue, ListType } from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
+	import CrmPushDialog from './crm-push-dialog.svelte';
 	import EditableCell from './editable-cell.svelte';
+	import ListMembershipMenu from './list-membership-menu.svelte';
 	import FieldValues from '../../(components)/field-values.svelte';
 
 	let {
@@ -43,6 +47,7 @@
 		columns,
 		entitySingular = 'person',
 		entityPlural = 'people',
+		listType = 'people',
 		emptyIcon = 'person_search',
 		filtered = false,
 		onClearFilters,
@@ -55,6 +60,8 @@
 		columns: TableColumn[];
 		entitySingular?: string;
 		entityPlural?: string;
+		/** Which lists the per-row "Add to list" action offers. */
+		listType?: ListType;
 		emptyIcon?: string;
 		/** True when active filters are narrowing the rows — an empty result
 		 * then reads "no matches" instead of "nothing here". */
@@ -84,9 +91,10 @@
 		fields(row)[key] = value;
 	}
 
-	// 40px checkbox + 220px data columns + trailing "Add column" filler.
-	const GRID_TEMPLATE = $derived(`40px repeat(${columns.length}, 220px) minmax(130px, 1fr)`);
-	const MIN_WIDTH = $derived(40 + columns.length * 220 + 130);
+	// 112px checkbox + row actions column, 220px data columns, trailing
+	// "Add column" filler.
+	const GRID_TEMPLATE = $derived(`112px repeat(${columns.length}, 220px) minmax(130px, 1fr)`);
+	const MIN_WIDTH = $derived(112 + columns.length * 220 + 130);
 	const ROWS_PER_PAGE_OPTIONS = [25, 50, 100];
 
 	let rowsPerPage = $state(100);
@@ -179,6 +187,13 @@
 		pageIndex = Math.max(0, Math.min(index, pageCount - 1));
 	}
 
+	// --- Row actions (revealed on row hover, in the checkbox cell) ---------
+	// Keeps the action strip visible while its list dropdown is open, even
+	// once the pointer leaves the row.
+	let listMenuRowId = $state<string | null>(null);
+	let crmRow = $state<TableRow | null>(null);
+	let detailsRow = $state<TableRow | null>(null);
+
 	function setRowsPerPage(value: number) {
 		rowsPerPage = value;
 		pageIndex = 0;
@@ -204,7 +219,7 @@
 		>
 			<!-- Header row -->
 			<div
-				class="sticky top-0 left-0 z-30 flex h-10 items-center justify-center border-r border-b border-border bg-grey-50"
+				class="sticky top-0 left-0 z-30 flex h-10 items-center border-r border-b border-border bg-grey-50 pl-3"
 			>
 				<Checkbox
 					class="size-3.5 bg-white"
@@ -218,7 +233,7 @@
 				<div
 					class={cn(
 						'sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3',
-						column.key === 'name' && ['left-10 z-30', STICKY_SHADOW],
+						column.key === 'name' && ['left-28 z-30', STICKY_SHADOW],
 						column.key === 'name' && scrolledX && 'after:opacity-100'
 					)}
 				>
@@ -254,7 +269,7 @@
 			{#each pageRows as row (row.id)}
 				<div class="group/row contents">
 					<div
-						class="sticky left-0 z-10 flex h-10 items-center justify-center border-r border-b border-border bg-white group-hover/row:bg-grey-50"
+						class="sticky left-0 z-10 flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -262,6 +277,80 @@
 							onCheckedChange={(checked) => toggleRow(row.id, checked === true)}
 							aria-label={`Select ${row.name}`}
 						/>
+						<div
+							class={cn(
+								'ml-auto flex items-center gap-0.5 opacity-0 transition-opacity',
+								'pointer-events-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
+								listMenuRowId === row.id && 'pointer-events-auto opacity-100'
+							)}
+						>
+							<DropdownMenu.Root
+								open={listMenuRowId === row.id}
+								onOpenChange={(open) => (listMenuRowId = open ? row.id : null)}
+							>
+								<Tooltip.Root>
+									<Tooltip.Trigger>
+										{#snippet child({ props: tooltipProps })}
+											<DropdownMenu.Trigger {...tooltipProps}>
+												{#snippet child({ props })}
+													<Button
+														variant="ghost"
+														size="icon-xs"
+														class="size-6"
+														aria-label={`Add ${row.name} to a list`}
+														{...props}
+													>
+														<Icon name="playlist_add" class="text-base text-grey-600" />
+													</Button>
+												{/snippet}
+											</DropdownMenu.Trigger>
+										{/snippet}
+									</Tooltip.Trigger>
+									<Tooltip.Content side="top">Add to a list</Tooltip.Content>
+								</Tooltip.Root>
+								<DropdownMenu.Content align="start" class="w-64">
+									<ListMembershipMenu
+										type={listType}
+										members={[row as unknown as Contact | Company]}
+										onCreated={() => (listMenuRowId = null)}
+									/>
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>
+							<Tooltip.Root>
+								<Tooltip.Trigger>
+									{#snippet child({ props })}
+										<Button
+											{...props}
+											variant="ghost"
+											size="icon-xs"
+											class="size-6"
+											aria-label={`Push ${row.name} to HubSpot`}
+											onclick={() => (crmRow = row)}
+										>
+											<Icon name="custom-hubspot" class="text-sm" />
+										</Button>
+									{/snippet}
+								</Tooltip.Trigger>
+								<Tooltip.Content side="top">Push to HubSpot</Tooltip.Content>
+							</Tooltip.Root>
+							<Tooltip.Root>
+								<Tooltip.Trigger>
+									{#snippet child({ props })}
+										<Button
+											{...props}
+											variant="ghost"
+											size="icon-xs"
+											class="size-6"
+											aria-label={`Open ${row.name} details`}
+											onclick={() => (detailsRow = row)}
+										>
+											<Icon name="open_in_full" class="text-sm text-grey-600" />
+										</Button>
+									{/snippet}
+								</Tooltip.Trigger>
+								<Tooltip.Content side="top">Open details</Tooltip.Content>
+							</Tooltip.Root>
+						</div>
 					</div>
 					{#each columns as column (column.key)}
 						{@const state = cellState?.(row, column.key) ?? { kind: 'default' }}
@@ -298,7 +387,7 @@
 									: undefined}
 								class={cn(
 									'bg-white group-hover/row:bg-grey-50',
-									column.key === 'name' && ['sticky left-10 z-10', STICKY_SHADOW],
+									column.key === 'name' && ['sticky left-28 z-10', STICKY_SHADOW],
 									column.key === 'name' && scrolledX && 'after:opacity-100'
 								)}
 							/>
@@ -448,3 +537,27 @@
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
+
+<!-- Push to CRM — the bulk dialog with a single record. -->
+<CrmPushDialog
+	records={crmRow ? [crmRow as unknown as Contact | Company] : []}
+	type={listType}
+	onClose={() => (crmRow = null)}
+/>
+
+<!-- Details panel — empty shell for now. -->
+<Sheet.Root
+	open={detailsRow !== null}
+	onOpenChange={(open) => {
+		if (!open) detailsRow = null;
+	}}
+>
+	<Sheet.Content class="sm:max-w-md">
+		<Sheet.Header>
+			<Sheet.Title>{detailsRow?.name}</Sheet.Title>
+			<Sheet.Description>
+				{entitySingular.charAt(0).toUpperCase() + entitySingular.slice(1)} details coming soon.
+			</Sheet.Description>
+		</Sheet.Header>
+	</Sheet.Content>
+</Sheet.Root>

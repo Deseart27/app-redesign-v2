@@ -37,6 +37,7 @@
 	columns={COMPANY_COLUMNS}
 	entitySingular="company"
 	entityPlural="companies"
+	listType="company"
 	emptyIcon="domain_disabled"
 	{filtered}
 	{onClearFilters}

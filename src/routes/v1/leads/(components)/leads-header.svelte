@@ -7,6 +7,7 @@
 	import * as ButtonGroup from '$lib/components/ui/button-group/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
 		db,
 		startContactsEnrichment,
@@ -18,6 +19,7 @@
 	import EnrichMenu from '../../(components)/enrich-menu.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import ScopeStep, { type BulkScope } from '../../(components)/scope-step.svelte';
+	import CrmPushDialog from './crm-push-dialog.svelte';
 	import ListMembershipMenu from './list-membership-menu.svelte';
 
 	let {
@@ -77,6 +79,13 @@
 		toast.success(`Enrichment started on ${contacts.length} ${entityLabel(contacts.length)}`, {
 			action: { label: 'View job', onClick: () => (enrichmentUi.selectedJobId = job.id) }
 		});
+	}
+
+	// Push to CRM: the checked rows, or the whole view when nothing is checked.
+	let crmRecords = $state<Array<Contact | Company>>([]);
+
+	function openCrmPush() {
+		crmRecords = membersFor(selected.size > 0 ? [...selected] : allIds);
 	}
 </script>
 
@@ -143,9 +152,27 @@
 
 		<ButtonGroup.Root>
 			<Button size="sm" variant="outline">Export as...</Button>
-			<Button size="icon-sm" variant="outline">
-				<Icon name="custom-hubspot" />
-			</Button>
+			<Tooltip.Root>
+				<Tooltip.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							size="icon-sm"
+							variant="outline"
+							disabled={bulkDisabled}
+							aria-label="Push to HubSpot"
+							onclick={openCrmPush}
+						>
+							<Icon name="custom-hubspot" />
+						</Button>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content side="bottom">
+					{selected.size > 0
+						? `Push ${selected.size} selected to HubSpot`
+						: 'Push all in view to HubSpot'}
+				</Tooltip.Content>
+			</Tooltip.Root>
 		</ButtonGroup.Root>
 
 		<!-- Enrichment runs on people only, so companies get no Enrich button. -->
@@ -203,3 +230,5 @@
 		{/if}
 	</div>
 </header>
+
+<CrmPushDialog records={crmRecords} {type} onClose={() => (crmRecords = [])} />

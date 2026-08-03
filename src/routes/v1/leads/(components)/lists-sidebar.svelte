@@ -1,19 +1,31 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
+	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
+	import * as ContextMenu from '$lib/components/ui/context-menu';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Empty from '$lib/components/ui/empty';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import * as Popover from '$lib/components/ui/popover';
 	import {
+		addToList,
 		basePath,
 		createList,
 		CURRENT_USER,
 		db,
+		deleteList,
 		formatCount,
+		LIST_COLORS,
+		LIST_ICONS,
 		listPath,
+		removeFromList,
+		touchList,
 		type ContactList,
+		type ListColor,
 		type ListType
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
@@ -118,6 +130,82 @@
 	function onNewList() {
 		const list = createList(listType);
 		goto(listPath(list));
+	}
+
+	// --- Bulk selection ---------------------------------------------------
+	// Checked list ids; any selection switches the sidebar to bulk mode.
+	const selectedIds = new SvelteSet<string>();
+	const selecting = $derived(selectedIds.size > 0);
+
+	// Switching tabs shows a different set of lists — the selection resets.
+	$effect(() => {
+		void listType;
+		selectedIds.clear();
+	});
+
+	function toggleSelected(list: ContactList, checked: boolean) {
+		if (checked) selectedIds.add(list.id);
+		else selectedIds.delete(list.id);
+	}
+
+	const moveTargets = $derived(
+		db.lists.filter((list) => list.type === listType && !selectedIds.has(list.id))
+	);
+
+	function entityLabel(count: number): string {
+		if (listType === 'company') return count === 1 ? 'company' : 'companies';
+		return count === 1 ? 'contact' : 'contacts';
+	}
+
+	/** Moves every member of the selected lists into `target` — or, with no
+	 * target, just out of the selected lists (they stay under "All"). */
+	function moveMembersTo(target: ContactList | null) {
+		const pool = listType === 'company' ? db.companies : db.contacts;
+		const members = pool.filter((member) => member.listIds.some((id) => selectedIds.has(id)));
+		for (const member of members) {
+			for (const id of selectedIds) removeFromList(member, id);
+			if (target) addToList(member, target.id);
+		}
+		selectedIds.clear();
+		const label = `${members.length} ${entityLabel(members.length)}`;
+		if (target) {
+			toast.success(`Moved ${label} to “${target.name}”`, {
+				action: { label: 'View list', onClick: () => goto(listPath(target)) }
+			});
+		} else {
+			toast.success(`Moved ${label} out of their lists`);
+		}
+	}
+
+	// Deletes go through a confirmation dialog — single (context menu) or
+	// bulk (selection footer) both stage the lists here first.
+	let pendingDelete = $state<ContactList[]>([]);
+
+	function confirmDelete() {
+		const lists = pendingDelete;
+		const wasActive = lists.some((list) => list.id === page.params.listId);
+		for (const list of lists) {
+			selectedIds.delete(list.id);
+			deleteList(list.id);
+		}
+		pendingDelete = [];
+		toast.success(
+			lists.length === 1 ? `Deleted “${lists[0].name}”` : `Deleted ${lists.length} lists`
+		);
+		if (wasActive) goto(basePath(listType));
+	}
+
+	// --- Edit popover (name and color) --------------------------------------
+	let editingId = $state<string | null>(null);
+	const editingList = $derived(db.lists.find((list) => list.id === editingId));
+	const colors = Object.keys(LIST_COLORS) as ListColor[];
+
+	function commitName(list: ContactList, value: string) {
+		const name = value.trim();
+		if (name && name !== list.name) {
+			list.name = name;
+			touchList(list);
+		}
 	}
 </script>
 
@@ -341,38 +429,89 @@
 			{/if}
 			{#each visibleLists as list (list.id)}
 				{@const active = page.params.listId === list.id}
-				<a
-					href={active ? basePath(list.type) : listPath(list)}
-					class={cn(
-						'flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
-						active ? 'border-border bg-accent' : 'border-transparent hover:bg-accent'
-						// !active && page.params.listId && 'opacity-50 hover:opacity-50'
-					)}
-				>
-					<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
-					<span class="flex min-w-0 flex-1 flex-col">
-						<span class="truncate text-sm font-medium text-grey-950">{list.name}</span>
-						<span class="truncate text-xs text-grey-600">
-							{list.owner}
-						</span>
-					</span>
+				{@const checked = selectedIds.has(list.id)}
+				<ContextMenu.Root>
+					<ContextMenu.Trigger>
+						{#snippet child({ props })}
+							<a
+								{...props}
+								href={active ? basePath(list.type) : listPath(list)}
+								data-list-id={list.id}
+								class={cn(
+									'group flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
+									active ? 'border-border bg-accent' : 'border-transparent hover:bg-accent'
+									// !active && page.params.listId && 'opacity-50 hover:opacity-50'
+								)}
+								onclick={(event) => {
+									// A click on the checkbox toggles selection, not navigation.
+									if (event.target instanceof Element && event.target.closest('[data-slot=checkbox]')) {
+										event.preventDefault();
+										event.stopPropagation();
+									}
+								}}
+							>
+								<!-- The checkbox swaps in for the icon on hover — and stays on
+								     every row while a selection is active. -->
+								<span class="flex size-5 shrink-0 items-center justify-center">
+									<ListIcon
+										icon={list.icon}
+										color={list.color}
+										class={cn('size-5 rounded-[4px]', selecting ? 'hidden' : 'group-hover:hidden')}
+									/>
+									<Checkbox
+										{checked}
+										onCheckedChange={(next) => toggleSelected(list, next)}
+										aria-label={`Select ${list.name}`}
+										class={cn(selecting ? 'flex' : 'hidden group-hover:flex')}
+									/>
+								</span>
+								<span class="flex min-w-0 flex-1 flex-col">
+									<span class="truncate text-sm font-medium text-grey-950">{list.name}</span>
+									<span class="truncate text-xs text-grey-600">
+										{list.owner}
+									</span>
+								</span>
 
-					<!-- {#if active}
-						<Button variant="link" size="xs" class="ml-auto px-0">Clear</Button>
-					{/if} -->
+								<!-- {#if active}
+									<Button variant="link" size="xs" class="ml-auto px-0">Clear</Button>
+								{/if} -->
 
-					<span
-						class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
+								<span
+									class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
+								>
+									<Icon
+										name={list.type === 'company' ? 'domain' : 'group'}
+										class="text-[14px] text-grey-600 opacity-60"
+									/>
+									<span class="text-xs font-medium text-grey-700 tabular-nums">
+										{formatCount(memberCount(list))}
+									</span>
+								</span>
+							</a>
+						{/snippet}
+					</ContextMenu.Trigger>
+					<ContextMenu.Content
+						class="w-44"
+						onCloseAutoFocus={(event) => {
+							// Keep focus free for the edit popover's name input.
+							if (editingId) event.preventDefault();
+						}}
 					>
-						<Icon
-							name={list.type === 'company' ? 'domain' : 'group'}
-							class="text-[14px] text-grey-600 opacity-60"
-						/>
-						<span class="text-xs font-medium text-grey-700 tabular-nums">
-							{formatCount(memberCount(list))}
-						</span>
-					</span>
-				</a>
+						<ContextMenu.Item onclick={() => toggleSelected(list, !checked)}>
+							<Icon name="check_box" class="text-grey-600" />
+							{checked ? 'Deselect' : 'Select'}
+						</ContextMenu.Item>
+						<ContextMenu.Item onclick={() => (editingId = list.id)}>
+							<Icon name="edit" class="text-grey-600" />
+							Edit
+						</ContextMenu.Item>
+						<ContextMenu.Separator />
+						<ContextMenu.Item variant="destructive" onclick={() => (pendingDelete = [list])}>
+							<Icon name="delete" />
+							Delete
+						</ContextMenu.Item>
+					</ContextMenu.Content>
+				</ContextMenu.Root>
 			{/each}
 		</nav>
 
@@ -380,15 +519,183 @@
 		     the bottom edge only once the list is long enough to push it out
 		     of view. -->
 		<footer class="sticky bottom-0 shrink-0 bg-white p-3">
-			<Button
-				variant="secondary"
-				size="sm"
-				class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
-				onclick={onNewList}
-			>
-				<Icon name="add" class="text-[18px] opacity-60" />
-				New list
-			</Button>
+			{#if selecting}
+				<div class="flex flex-col gap-2">
+					<div class="flex items-center justify-between pl-1">
+						<span class="text-xs font-medium text-grey-700">
+							{selectedIds.size}
+							{selectedIds.size === 1 ? 'list' : 'lists'} selected
+						</span>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label="Clear selection"
+							onclick={() => selectedIds.clear()}
+						>
+							<Icon name="close" class="text-[16px] text-grey-600" />
+						</Button>
+					</div>
+					<div class="flex items-center gap-2">
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<Button variant="outline" size="sm" class="min-w-0 flex-1" {...props}>
+										<Icon name="drive_file_move" class="text-[16px] opacity-60" />
+										<span class="truncate">
+											Move {listType === 'company' ? 'companies' : 'contacts'} to...
+										</span>
+									</Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-56">
+								<!-- "No list" pulls members out of the selected lists — they
+								     stay in the workspace under "All". -->
+								<DropdownMenu.Item onclick={() => moveMembersTo(null)}>
+									<span
+										class="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-grey-100"
+									>
+										<Icon name="folder_off" class="text-[14px] text-grey-600" />
+									</span>
+									<span class="truncate">No list</span>
+								</DropdownMenu.Item>
+								{#if moveTargets.length > 0}
+									<DropdownMenu.Separator />
+									{#each moveTargets as target (target.id)}
+										<DropdownMenu.Item onclick={() => moveMembersTo(target)}>
+											<ListIcon icon={target.icon} color={target.color} class="size-5 rounded-[4px]" />
+											<span class="truncate">{target.name}</span>
+										</DropdownMenu.Item>
+									{/each}
+								{/if}
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+						<Button
+							variant="destructive"
+							size="sm"
+							onclick={() => (pendingDelete = db.lists.filter((list) => selectedIds.has(list.id)))}
+						>
+							<Icon name="delete" class="text-[16px]" />
+							Delete
+						</Button>
+					</div>
+				</div>
+			{:else}
+				<Button
+					variant="secondary"
+					size="sm"
+					class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
+					onclick={onNewList}
+				>
+					<Icon name="add" class="text-[18px] opacity-60" />
+					New list
+				</Button>
+			{/if}
 		</footer>
 	</section>
 </aside>
+
+<!-- Edit popover — name and color, anchored to the right-clicked row. -->
+{#if editingList}
+	{@const list = editingList}
+	<Popover.Root open onOpenChange={(next) => (editingId = next ? editingId : null)}>
+		<Popover.Content
+			customAnchor={`[data-list-id="${list.id}"]`}
+			side="right"
+			align="start"
+			sideOffset={8}
+			class="w-64 gap-3 p-3"
+		>
+			<div class="flex items-center gap-1.5">
+				<ListIcon icon={list.icon} color={list.color} class="size-8 shrink-0 rounded-md" />
+				<input
+					value={list.name}
+					type="text"
+					aria-label="List name"
+					class="h-8 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
+					{@attach (node: HTMLInputElement) => {
+						node.focus();
+						node.select();
+					}}
+					onblur={(event) => commitName(list, event.currentTarget.value)}
+					onkeydown={(event) => {
+						if (event.key === 'Enter') {
+							commitName(list, event.currentTarget.value);
+							editingId = null;
+						}
+					}}
+				/>
+			</div>
+			<div class="flex items-center justify-between px-0.5">
+				{#each colors as color (color)}
+					<button
+						type="button"
+						class={cn(
+							'flex size-6 items-center justify-center rounded-full transition-transform hover:scale-110',
+							LIST_COLORS[color].swatch
+						)}
+						aria-label={`Set color to ${color}`}
+						aria-pressed={list.color === color}
+						onclick={() => {
+							list.color = color;
+							touchList(list);
+						}}
+					>
+						{#if list.color === color}
+							<Icon name="check" class="text-[14px] text-white" />
+						{/if}
+					</button>
+				{/each}
+			</div>
+			<div class="max-h-36 overflow-y-auto rounded-md border border-border p-1">
+				<div class="grid grid-cols-8">
+					{#each LIST_ICONS as option (option.name)}
+						<button
+							type="button"
+							class={cn(
+								'flex size-7 items-center justify-center rounded-md hover:bg-grey-100',
+								LIST_COLORS[list.color].icon,
+								list.icon === option.name && LIST_COLORS[list.color].chip
+							)}
+							title={option.label}
+							aria-label={`Set icon to ${option.label}`}
+							onclick={() => {
+								list.icon = option.name;
+								touchList(list);
+							}}
+						>
+							<Icon name={option.name} class="text-[18px]" />
+						</button>
+					{/each}
+				</div>
+			</div>
+		</Popover.Content>
+	</Popover.Root>
+{/if}
+
+<!-- Delete confirmation — shared by the context menu and the bulk footer. -->
+<AlertDialog.Root
+	open={pendingDelete.length > 0}
+	onOpenChange={(open) => {
+		if (!open) pendingDelete = [];
+	}}
+>
+	<AlertDialog.Content size="sm">
+		<AlertDialog.Header class="w-full items-start! justify-start! text-start!">
+			<AlertDialog.Title class="w-full items-start! justify-start! text-start!">
+				{pendingDelete.length === 1
+					? `Delete “${pendingDelete[0].name}”?`
+					: `Delete ${pendingDelete.length} lists?`}
+			</AlertDialog.Title>
+			<AlertDialog.Description class="w-full items-start! justify-start! text-start!">
+				This will permanently delete
+				{pendingDelete.length === 1 ? 'this list' : 'these lists'}. The
+				{listType === 'company' ? 'companies' : 'contacts'} in
+				{pendingDelete.length === 1 ? 'it' : 'them'} stay in your workspace.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			<AlertDialog.Action variant="destructive" onclick={confirmDelete}>Delete</AlertDialog.Action>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
