@@ -145,7 +145,7 @@
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="start" class="w-40">
+						<DropdownMenu.Content align="start" class="w-54">
 							<DropdownMenu.Item>
 								<Icon name="add" class="text-grey-600" />
 								Import leads

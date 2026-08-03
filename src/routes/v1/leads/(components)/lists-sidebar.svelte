@@ -290,8 +290,8 @@
 				aria-current={allActive ? 'page' : undefined}
 				class={cn(
 					'flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
-					allActive ? 'bg-grey-100 hover:bg-grey-50' : 'border-transparent hover:bg-accent',
-					!allActive && 'opacity-50 hover:opacity-50'
+					allActive ? 'border-grey-200 bg-accent' : 'border-transparent hover:bg-accent'
+					// !allActive && 'opacity-50 hover:opacity-50'
 				)}
 			>
 				<span class="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-grey-100">
@@ -345,8 +345,8 @@
 					href={active ? basePath(list.type) : listPath(list)}
 					class={cn(
 						'flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
-						active ? 'bg-grey-100 hover:bg-grey-50' : 'border-transparent hover:bg-accent',
-						!active && page.params.listId && 'opacity-50 hover:opacity-50'
+						active ? 'border-grey-200 bg-accent' : 'border-transparent hover:bg-accent'
+						// !active && page.params.listId && 'opacity-50 hover:opacity-50'
 					)}
 				>
 					<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
@@ -357,9 +357,9 @@
 						</span>
 					</span>
 
-					{#if active}
+					<!-- {#if active}
 						<Button variant="link" size="xs" class="ml-auto px-0">Clear</Button>
-					{/if}
+					{/if} -->
 
 					<span
 						class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-grey-200 bg-white px-1.5"

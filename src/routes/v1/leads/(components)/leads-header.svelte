@@ -104,7 +104,7 @@
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-48">
+				<DropdownMenu.Content align="end" class="w-54">
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger disabled={bulkDisabled}>
 							<Icon name="drive_file_move" class="text-grey-600" />

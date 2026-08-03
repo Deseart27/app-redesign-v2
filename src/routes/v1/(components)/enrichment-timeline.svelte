@@ -125,23 +125,30 @@
 	});
 
 	// --- Collapse state -------------------------------------------------------
-	// Today and Yesterday start open, older groups start collapsed; user
-	// toggles are remembered per group for the session.
+	// All groups start open; user toggles are remembered per group for the
+	// session. Long groups only show the first few jobs until "Show more".
 
 	const openOverrides = new SvelteMap<string, boolean>();
-	const OPEN_BY_DEFAULT = new Set(['today', 'yesterday']);
 
 	function isOpen(key: string): boolean {
-		return openOverrides.get(key) ?? OPEN_BY_DEFAULT.has(key);
+		return openOverrides.get(key) ?? true;
 	}
 
-	// The selected job should never hide behind a collapsed group — expand
-	// its group whenever the selection changes (the user can re-collapse).
+	const VISIBLE_JOBS = 5;
+	const expandedGroups = new SvelteSet<string>();
+
+	// The selected job should never hide behind a collapsed group or a
+	// "Show more" cutoff — reveal it whenever the selection changes (the
+	// user can re-collapse).
 	$effect(() => {
 		const jobId = enrichmentUi.selectedJobId;
 		if (!jobId) return;
 		const group = groups.find(({ jobs }) => jobs.some((job) => job.id === jobId));
-		if (group && !isOpen(group.key)) openOverrides.set(group.key, true);
+		if (!group) return;
+		if (!isOpen(group.key)) openOverrides.set(group.key, true);
+		if (group.jobs.findIndex((job) => job.id === jobId) >= VISIBLE_JOBS) {
+			expandedGroups.add(group.key);
+		}
 	});
 </script>
 
@@ -396,7 +403,28 @@
 						</button>
 
 						{#if open}
-							<EnrichmentJobList jobs={group.jobs} />
+							{@const expanded = expandedGroups.has(group.key)}
+							{@const hiddenCount = group.jobs.length - VISIBLE_JOBS}
+							<EnrichmentJobList
+								jobs={expanded ? group.jobs : group.jobs.slice(0, VISIBLE_JOBS)}
+							/>
+							{#if hiddenCount > 0}
+								<button
+									type="button"
+									class="mb-0.5 flex h-8 shrink-0 items-center gap-3 rounded-lg px-2.5 text-left text-xs font-medium text-grey-600 transition-colors hover:text-grey-900"
+									onclick={() => {
+										if (expanded) expandedGroups.delete(group.key);
+										else expandedGroups.add(group.key);
+									}}
+								>
+									<span
+										class="flex size-5 shrink-0 items-center justify-center rounded-full border border-grey-200 bg-white"
+									>
+										<Icon name={expanded ? 'remove' : 'add'} class="text-[12px] text-grey-500" />
+									</span>
+									{expanded ? 'Show less' : `Show ${hiddenCount} more`}
+								</button>
+							{/if}
 						{/if}
 					</div>
 				{/each}
