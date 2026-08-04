@@ -1,6 +1,16 @@
 <script lang="ts" module>
 	/** Wizard-startable job types — CRM is not, it only exists as a teaser. */
 	export type WizardKind = 'contact-info' | 'reverse-lookup';
+
+	export type Step = 'type' | 'input' | 'mapping' | 'configure';
+
+	/** Indicator labels, exported for hosts rendering the steps themselves. */
+	export const STEP_LABELS: Record<Step, string> = {
+		type: 'Type',
+		input: 'Add people',
+		mapping: 'Map columns',
+		configure: 'Configure enrichment'
+	};
 </script>
 
 <script lang="ts">
@@ -8,6 +18,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import Badge from '$lib/components/ui/badge/badge.svelte';
+	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
@@ -26,8 +37,6 @@
 	import { newListDraft } from '../../(components)/new-list-form.svelte';
 	import { guessColumn, parseCsv, type ParsedCsv } from './csv';
 	import ListSelect, { NEW_LIST_ID } from './list-select.svelte';
-
-	type Step = 'type' | 'input' | 'mapping' | 'configure';
 
 	/**
 	 * The new-enrichment flow: type → input (manual rows / CSV upload) →
@@ -51,13 +60,17 @@
 		onStarted?: (job: EnrichmentJob) => void;
 	} = $props();
 
-	// The wizard is mounted fresh per flow, so initial prop values are enough.
-	// svelte-ignore state_referenced_locally
-	let kind = $state<WizardKind>(initialKind ?? 'contact-info');
-	// svelte-ignore state_referenced_locally
-	let step = $state<Step>(initialKind ? 'input' : 'type');
-	// svelte-ignore state_referenced_locally
-	let inputMode = $state<'manual' | 'csv'>(initialInputMode);
+	// `kind` and `inputMode` follow their props (the host's cards and Upload
+	// chip update the URL), yet stay locally assignable: writable deriveds
+	// keep local assignments until the prop itself changes again.
+	let kind = $derived(initialKind ?? 'contact-info');
+	let inputMode = $derived(initialInputMode);
+	// Re-derives back to the first step whenever the host switches the type
+	// or the input tab from the outside; in-wizard navigation assigns over it.
+	let step = $derived.by<Step>(() => {
+		void initialInputMode;
+		return initialKind ? 'input' : 'type';
+	});
 
 	// ---- Step 1: type ------------------------------------------------------
 
@@ -92,20 +105,9 @@
 	];
 
 	function chooseKind(next: WizardKind) {
-		if (kind !== next) {
-			checkedFields.clear();
-			if (next === 'contact-info') {
-				checkedFields.add('mobileNumber');
-				checkedFields.add('workEmail');
-			}
-		}
+		// `checkedFields` and `mapping` re-derive from the kind on their own.
 		kind = next;
 		step = 'input';
-	}
-
-	function backFromInput() {
-		if (initialKind && onExit) onExit();
-		else step = 'type';
 	}
 
 	// ---- Step 2: input (manual rows or CSV upload) -------------------------
@@ -115,8 +117,19 @@
 
 	let csv = $state<ParsedCsv | null>(null);
 	let csvError = $state('');
-	/** Wizard field id → CSV column index. */
-	let mapping = $state<Record<string, number | null>>({});
+	/** Wizard field id → CSV column index. Guesses are re-derived whenever the
+	 * file or the kind changes; the user's tweaks mutate the reactive object. */
+	let mapping = $derived.by(() => {
+		const parsed = csv;
+		let guesses = $state<Record<string, number | null>>(
+			parsed
+				? Object.fromEntries(
+						MAP_FIELDS[kind].map((field) => [field.id, guessColumn(parsed.headers, field.guess)])
+					)
+				: {}
+		);
+		return guesses;
+	});
 
 	const manualPeople = $derived(
 		people
@@ -136,9 +149,6 @@
 			return;
 		}
 		csv = { fileName: file.name, headers, rows };
-		mapping = Object.fromEntries(
-			MAP_FIELDS[kind].map((field) => [field.id, guessColumn(headers, field.guess)])
-		);
 		step = 'mapping';
 	}
 
@@ -189,9 +199,10 @@
 
 	// ---- Step 4: configure --------------------------------------------------
 
-	// svelte-ignore state_referenced_locally
-	const checkedFields = new SvelteSet<EnrichField>(
-		initialKind === 'reverse-lookup' ? [] : ['mobileNumber', 'workEmail']
+	// Defaults per kind — the set is recreated when the type changes (fields
+	// reset to that kind's defaults), while individual toggles mutate it.
+	let checkedFields = $derived(
+		new SvelteSet<EnrichField>(kind === 'reverse-lookup' ? [] : ['mobileNumber', 'workEmail'])
 	);
 	let selectedListId = $state<string | null>(null);
 	let draft = $state(newListDraft());
@@ -260,12 +271,6 @@
 
 	// ---- Step indicator ------------------------------------------------------
 
-	const STEP_LABELS: Record<Step, string> = {
-		type: 'Type',
-		input: 'Input',
-		mapping: 'Mapping',
-		configure: 'Configure'
-	};
 	const steps = $derived.by<Step[]>(() => {
 		const base: Step[] =
 			inputMode === 'csv' && step !== 'type'
@@ -273,367 +278,371 @@
 				: ['input', 'configure'];
 		return initialKind ? base : ['type', ...base];
 	});
-
-	function backFromConfigure() {
-		step = inputMode === 'csv' ? 'mapping' : 'input';
-	}
 </script>
 
-<div class="flex w-full flex-col gap-6">
-	<!-- Step indicator -->
-	<ol class="flex items-center gap-2">
-		{#each steps as candidate, index (candidate)}
-			{@const reached = steps.indexOf(step) >= index}
-			<li class="flex items-center gap-2">
-				<span
-					class={cn(
-						'flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums',
-						reached ? 'bg-brand-600 text-white' : 'bg-grey-100 text-grey-600'
-					)}
-				>
-					{index + 1}
-				</span>
-				<span class={cn('text-sm', step === candidate ? 'text-grey-950' : 'text-grey-600')}>
-					{STEP_LABELS[candidate]}
-				</span>
-				{#if index < steps.length - 1}
-					<Icon name="chevron_right" class="text-[16px] text-grey-400" />
-				{/if}
-			</li>
-		{/each}
-	</ol>
-
-	{#if step === 'type'}
-		<div class="flex flex-col gap-3">
-			<h2 class="text-sm font-medium text-grey-900">What do you want to enrich?</h2>
-			{#each TYPE_CARDS as card (card.kind)}
-				{@const disabled = card.kind === 'crm'}
-				<button
-					type="button"
-					{disabled}
-					class={cn(
-						'flex items-center gap-3 rounded-lg border border-border p-4 text-left transition-colors',
-						disabled
-							? 'cursor-not-allowed opacity-60'
-							: 'cursor-pointer hover:border-grey-400 hover:bg-grey-50'
-					)}
-					onclick={() => {
-						if (!disabled) chooseKind(card.kind as WizardKind);
-					}}
-				>
-					<span
-						class={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', card.chip)}
-					>
-						<Icon name={card.icon} class="text-[18px]" />
-					</span>
-					<span class="flex min-w-0 flex-col">
-						<span class="flex items-center gap-2 text-sm font-medium text-grey-950">
-							{card.label}
-							{#if disabled}
-								<Badge size="sm" variant="muted">Coming soon</Badge>
-							{/if}
-						</span>
-						<span class="text-sm text-grey-600">{card.description}</span>
-					</span>
-					{#if !disabled}
-						<Icon name="chevron_right" class="ml-auto text-[18px] text-grey-400" />
+<div class="flex w-full flex-col">
+	<!-- Step breadcrumb + cancel, styled as the card's header bar. -->
+	<header
+		class="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-grey-50 px-4"
+	>
+		<Breadcrumb.Root>
+			<Breadcrumb.List>
+				{#each steps as candidate, index (candidate)}
+					{@const currentIndex = steps.indexOf(step)}
+					{#if index > 0}
+						<Breadcrumb.Separator />
 					{/if}
-				</button>
-			{/each}
-		</div>
-	{:else if step === 'input'}
-		<div class="flex flex-col gap-4">
-			<h2 class="text-sm font-medium text-grey-900">
-				{kind === 'reverse-lookup' ? 'Which emails should we look up?' : 'Who should we enrich?'}
-			</h2>
+					<Breadcrumb.Item>
+						{#if step === candidate}
+							<Breadcrumb.Page class="font-medium">{STEP_LABELS[candidate]}</Breadcrumb.Page>
+						{:else if index < currentIndex}
+							<!-- Completed steps navigate back — entered data is kept. -->
+							<button
+								type="button"
+								class="cursor-pointer text-grey-700 transition-colors hover:text-foreground"
+								onclick={() => (step = candidate)}
+							>
+								{STEP_LABELS[candidate]}
+							</button>
+						{:else}
+							<span>{STEP_LABELS[candidate]}</span>
+						{/if}
+					</Breadcrumb.Item>
+				{/each}
+			</Breadcrumb.List>
+		</Breadcrumb.Root>
+		{#if onExit}
+			<Button variant="ghost" size="icon-sm" aria-label="Cancel enrichment" onclick={onExit}>
+				<Icon name="close" class="text-[18px] text-grey-600" />
+			</Button>
+		{/if}
+	</header>
 
-			<!-- Manual / CSV toggle -->
-			<div class="flex w-fit items-center gap-1 rounded-lg bg-grey-100 p-1">
-				{#each [{ id: 'manual', label: 'Enter manually', icon: 'edit' }, { id: 'csv', label: 'Upload CSV', icon: 'upload_file' }] as mode (mode.id)}
+	<div class="flex flex-col gap-6 p-4">
+		{#if step === 'type'}
+			<div class="flex flex-col gap-3">
+				<h2 class="text-sm font-medium text-grey-900">What do you want to enrich?</h2>
+				{#each TYPE_CARDS as card (card.kind)}
+					{@const disabled = card.kind === 'crm'}
 					<button
 						type="button"
+						{disabled}
 						class={cn(
-							'flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm transition-colors',
-							inputMode === mode.id
-								? 'bg-white font-medium text-grey-950 shadow-xs'
-								: 'text-grey-600 hover:text-grey-900'
+							'flex items-center gap-3 rounded-lg border border-border p-4 text-left transition-colors',
+							disabled
+								? 'cursor-not-allowed opacity-60'
+								: 'cursor-pointer hover:border-grey-400 hover:bg-grey-50'
 						)}
-						onclick={() => (inputMode = mode.id as 'manual' | 'csv')}
+						onclick={() => {
+							if (!disabled) chooseKind(card.kind as WizardKind);
+						}}
 					>
-						<Icon name={mode.icon} class="text-[14px]" />
-						{mode.label}
+						<span
+							class={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', card.chip)}
+						>
+							<Icon name={card.icon} class="text-[18px]" />
+						</span>
+						<span class="flex min-w-0 flex-col">
+							<span class="flex items-center gap-2 text-sm font-medium text-grey-950">
+								{card.label}
+								{#if disabled}
+									<Badge size="sm" variant="muted">Coming soon</Badge>
+								{/if}
+							</span>
+							<span class="text-sm text-grey-600">{card.description}</span>
+						</span>
+						{#if !disabled}
+							<Icon name="chevron_right" class="ml-auto text-[18px] text-grey-400" />
+						{/if}
 					</button>
 				{/each}
 			</div>
+		{:else if step === 'input'}
+			<div class="flex flex-col gap-4">
+				<!-- <h2 class="text-sm font-medium text-grey-900">
+					{kind === 'reverse-lookup' ? 'Emails to look up' : 'People to enrich'}
+				</h2> -->
 
-			{#if inputMode === 'manual'}
-				{#if kind === 'reverse-lookup'}
-					<div class="flex flex-col gap-2">
-						{#each emails as _, index (index)}
-							<div class="flex items-center gap-2">
-								<Input type="email" placeholder="jane.doe@acme.com" bind:value={emails[index]} />
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label="Remove email"
-									disabled={emails.length === 1}
-									onclick={() => emails.splice(index, 1)}
-								>
-									<Icon name="close" class="text-[16px] text-grey-600" />
-								</Button>
-							</div>
-						{/each}
-						<Button variant="ghost" size="sm" class="w-fit" onclick={() => emails.push('')}>
-							<Icon name="add" class="text-[16px]" />
-							Add email
-						</Button>
-					</div>
-				{:else}
-					<div class="flex flex-col gap-2">
-						<div class="grid grid-cols-[1fr_1fr_32px] gap-2 px-1 text-xs text-grey-600">
-							<span>Full name</span>
-							<span>Company</span>
-							<span></span>
-						</div>
-						{#each people as _, index (index)}
-							<div class="grid grid-cols-[1fr_1fr_32px] items-center gap-2">
-								<Input placeholder="Jane Doe" bind:value={people[index].name} />
-								<Input placeholder="Acme" bind:value={people[index].company} />
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label="Remove person"
-									disabled={people.length === 1}
-									onclick={() => people.splice(index, 1)}
-								>
-									<Icon name="close" class="text-[16px] text-grey-600" />
-								</Button>
-							</div>
-						{/each}
-						<Button
-							variant="ghost"
-							size="sm"
-							class="w-fit"
-							onclick={() => people.push({ name: '', company: '' })}
-						>
-							<Icon name="add" class="text-[16px]" />
-							Add person
-						</Button>
-					</div>
-				{/if}
-			{:else}
-				<label
-					class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-grey-300 px-4 py-10 text-center transition-colors hover:border-grey-400 hover:bg-grey-50"
-				>
-					<Icon name="upload_file" class="text-[24px] text-grey-500" />
-					<span class="text-sm font-medium text-grey-900">
-						{csv ? csv.fileName : 'Choose a CSV file'}
-					</span>
-					<span class="text-xs text-grey-600">
-						{#if csv}
-							{csv.rows.length} rows — pick another file to replace it
-						{:else}
-							First row must be a header, e.g.
-							{kind === 'reverse-lookup' ? '"Email"' : '"Full name, Company"'}
-						{/if}
-					</span>
-					<input
-						type="file"
-						accept=".csv,text/csv"
-						class="sr-only"
-						onchange={(event) => onFilePicked(event.currentTarget.files?.[0])}
-					/>
-				</label>
-				{#if csvError}
-					<p class="text-sm text-red-500">{csvError}</p>
-				{/if}
-			{/if}
-
-			<div class="flex items-center justify-between">
-				<Button variant="ghost" size="sm" onclick={backFromInput}>
-					<Icon name="arrow_back" class="text-[16px]" />
-					Back
-				</Button>
-				{#if inputMode === 'manual'}
-					<Button size="sm" disabled={inputCount === 0} onclick={() => (step = 'configure')}>
-						Continue
-						{#if inputCount > 0}
-							<span class="font-normal tabular-nums opacity-70">{inputCount}</span>
-						{/if}
-					</Button>
-				{:else}
-					<Button size="sm" disabled={csv === null} onclick={() => (step = 'mapping')}>
-						Continue
-					</Button>
-				{/if}
-			</div>
-		</div>
-	{:else if step === 'mapping' && csv}
-		<div class="flex flex-col gap-4">
-			<div>
-				<h2 class="text-sm font-medium text-grey-900">Map your columns</h2>
-				<p class="text-sm text-grey-600">
-					Tell us which column of “{csv.fileName}” holds what.
-				</p>
-			</div>
-
-			<div class="flex flex-col gap-2">
-				{#each MAP_FIELDS[kind] as field (field.id)}
-					<div class="grid grid-cols-[140px_1fr] items-center gap-3">
-						<span class="text-sm text-grey-900">{field.label}</span>
-						<select
-							bind:value={mapping[field.id]}
-							class="h-8 w-full cursor-pointer rounded-md border border-border bg-white px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/50"
-						>
-							<option value={null}>—</option>
-							{#each csv.headers as header, index (index)}
-								<option value={index}>{header}</option>
-							{/each}
-						</select>
-					</div>
-				{/each}
-			</div>
-
-			{#if !mappingValid}
-				<p class="text-sm text-grey-600">
-					{kind === 'reverse-lookup'
-						? 'Map the Email column to continue.'
-						: 'Map a Full name column — or both First name and Last name — to continue.'}
-				</p>
-			{/if}
-
-			<!-- Preview of what will actually be submitted -->
-			{#if mappingValid && inputCount > 0}
-				<div class="overflow-hidden rounded-lg border border-border">
-					<div class="border-b border-border bg-grey-50 px-3 py-1.5 text-xs text-grey-600">
-						Preview — {inputCount}
-						{kind === 'reverse-lookup'
-							? inputCount === 1
-								? 'email'
-								: 'emails'
-							: inputCount === 1
-								? 'person'
-								: 'people'} detected
-					</div>
-					{#if kind === 'reverse-lookup'}
-						{#each csvEmails.slice(0, 3) as email, index (index)}
-							<div
-								class="border-b border-grey-100 px-3 py-1.5 text-sm text-grey-900 last:border-b-0"
-							>
-								{email}
-							</div>
-						{/each}
-					{:else}
-						{#each csvPeople.slice(0, 3) as person, index (index)}
-							<div
-								class="flex items-center gap-2 border-b border-grey-100 px-3 py-1.5 text-sm last:border-b-0"
-							>
-								<span class="font-medium text-grey-900">{person.name}</span>
-								{#if person.company}
-									<span class="text-grey-600">· {person.company}</span>
-								{/if}
-								{#if person.jobTitle}
-									<span class="text-grey-600">· {person.jobTitle}</span>
-								{/if}
-							</div>
-						{/each}
-					{/if}
-				</div>
-			{/if}
-
-			<div class="flex items-center justify-between">
-				<Button variant="ghost" size="sm" onclick={() => (step = 'input')}>
-					<Icon name="arrow_back" class="text-[16px]" />
-					Back
-				</Button>
-				<Button
-					size="sm"
-					disabled={!mappingValid || inputCount === 0}
-					onclick={() => (step = 'configure')}
-				>
-					Continue
-				</Button>
-			</div>
-		</div>
-	{:else if step === 'configure'}
-		<div class="flex flex-col gap-5">
-			<div class="flex flex-col gap-2">
-				<h2 class="text-sm font-medium text-grey-900">Enrichment data</h2>
-				<div class="flex flex-col overflow-hidden rounded-lg border border-border">
-					{#if kind === 'reverse-lookup'}
-						<!-- The input email itself, always part of the job -->
-						<div class="flex h-10 items-center gap-2.5 border-b border-border px-3">
-							<span class="flex size-5 items-center justify-center rounded-[4px] bg-pink-100">
-								<Icon name="custom-work_email" class="text-[14px]" />
-							</span>
-							<span class="text-sm text-grey-950">Work email &amp; identity</span>
-							<Badge size="sm" variant="muted" class="ml-auto">Input</Badge>
-							<span class="text-xs text-grey-600 tabular-nums">1 credit</span>
-						</div>
-					{/if}
-					{#each toggleableFields as field (field.key)}
-						{@const checked = checkedFields.has(field.key)}
+				<!-- Manual / CSV toggle -->
+				<div class="flex w-fit items-center gap-1 rounded-lg bg-grey-100 p-1">
+					{#each [{ id: 'manual', label: 'Enter manually', icon: 'edit' }, { id: 'csv', label: 'Upload CSV', icon: 'upload_file' }] as mode (mode.id)}
 						<button
 							type="button"
-							class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-grey-50"
-							onclick={() => toggleField(field.key)}
+							class={cn(
+								'flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm transition-colors',
+								inputMode === mode.id
+									? 'bg-white font-medium text-grey-950 shadow-xs'
+									: 'text-grey-600 hover:text-grey-900'
+							)}
+							onclick={() => (inputMode = mode.id as 'manual' | 'csv')}
 						>
-							<span
-								class={cn(
-									'flex size-5 shrink-0 items-center justify-center rounded-[4px] transition-all',
-									field.chip,
-									!checked && 'opacity-40 grayscale'
-								)}
-							>
-								<Icon name={field.icon} class="text-[14px]" />
-							</span>
-							<span class="text-sm text-grey-950">{field.label}</span>
-							<span class="ml-auto text-xs text-grey-600 tabular-nums">
-								{field.credits}
-								{field.credits === 1 ? 'credit' : 'credits'}
-							</span>
-							<Checkbox
-								{checked}
-								class="pointer-events-none size-3.5"
-								tabindex={-1}
-								aria-hidden="true"
-							/>
+							<Icon name={mode.icon} class="text-[14px]" />
+							{mode.label}
 						</button>
 					{/each}
 				</div>
-			</div>
 
-			<div class="flex flex-col gap-2">
-				<h2 class="text-sm font-medium text-grey-900">
-					Add to list <span class="font-normal text-grey-600">· optional</span>
-				</h2>
-				<ListSelect bind:selectedListId bind:draft />
+				{#if inputMode === 'manual'}
+					{#if kind === 'reverse-lookup'}
+						<div class="flex flex-col gap-2">
+							{#each emails as _, index (index)}
+								<div class="flex items-center gap-2">
+									<Input type="email" placeholder="jane.doe@acme.com" bind:value={emails[index]} />
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Remove email"
+										disabled={emails.length === 1}
+										onclick={() => emails.splice(index, 1)}
+									>
+										<Icon name="close" class="text-[16px] text-grey-600" />
+									</Button>
+								</div>
+							{/each}
+							<Button variant="ghost" size="sm" class="w-fit" onclick={() => emails.push('')}>
+								<Icon name="add" class="text-[16px]" />
+								Add email
+							</Button>
+						</div>
+					{:else}
+						<div class="flex flex-col gap-2">
+							<div class="grid grid-cols-[1fr_1fr_32px] gap-2 px-1 text-xs text-grey-600">
+								<span>Full name</span>
+								<span>Company</span>
+								<span></span>
+							</div>
+							{#each people as _, index (index)}
+								<div class="grid grid-cols-[1fr_1fr_32px] items-center gap-2">
+									<Input placeholder="Jane Doe" bind:value={people[index].name} />
+									<Input placeholder="Acme" bind:value={people[index].company} />
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Remove person"
+										disabled={people.length === 1}
+										onclick={() => people.splice(index, 1)}
+									>
+										<Icon name="close" class="text-[16px] text-grey-600" />
+									</Button>
+								</div>
+							{/each}
+							<Button
+								variant="ghost"
+								size="sm"
+								class="w-fit"
+								onclick={() => people.push({ name: '', company: '' })}
+							>
+								<Icon name="add" class="text-[16px]" />
+								Add person
+							</Button>
+						</div>
+					{/if}
+				{:else}
+					<label
+						class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-grey-300 px-4 py-20 text-center transition-colors hover:border-grey-400 hover:bg-grey-50"
+					>
+						<Icon name="upload_file" class="text-[24px] text-grey-500" />
+						<span class="text-sm font-medium text-grey-900">
+							{csv ? csv.fileName : 'Choose a CSV or XSLX file'}
+						</span>
+						<span class="text-xs text-grey-600">
+							{#if csv}
+								{csv.rows.length} rows — pick another file to replace it
+							{:else}
+								Your file must contain columns for name and company, and/or LinkedIn URL. First row
+								must be a header, e.g.
+								{kind === 'reverse-lookup' ? '"Email"' : '"Full name, Company"'}
+							{/if}
+						</span>
+						<input
+							type="file"
+							accept=".csv,text/csv"
+							class="sr-only"
+							onchange={(event) => onFilePicked(event.currentTarget.files?.[0])}
+						/>
+					</label>
+					{#if csvError}
+						<p class="text-sm text-red-500">{csvError}</p>
+					{/if}
+				{/if}
 			</div>
+		{:else if step === 'mapping' && csv}
+			<div class="flex flex-col gap-4">
+				<div>
+					<h2 class="text-sm font-medium text-grey-900">Map your columns</h2>
+					<p class="text-sm text-grey-600">
+						Tell us which column of “{csv.fileName}” holds what.
+					</p>
+				</div>
 
-			<div
-				class="flex items-center justify-between rounded-lg border border-border bg-grey-50 px-3 py-2.5"
-			>
+				<div class="flex flex-col gap-2">
+					{#each MAP_FIELDS[kind] as field (field.id)}
+						<div class="grid grid-cols-[140px_1fr] items-center gap-3">
+							<span class="text-sm text-grey-900">{field.label}</span>
+							<select
+								bind:value={mapping[field.id]}
+								class="h-8 w-full cursor-pointer rounded-md border border-border bg-white px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/50"
+							>
+								<option value={null}>—</option>
+								{#each csv.headers as header, index (index)}
+									<option value={index}>{header}</option>
+								{/each}
+							</select>
+						</div>
+					{/each}
+				</div>
+
+				{#if !mappingValid}
+					<p class="text-sm text-grey-600">
+						{kind === 'reverse-lookup'
+							? 'Map the Email column to continue.'
+							: 'Map a Full name column — or both First name and Last name — to continue.'}
+					</p>
+				{/if}
+
+				<!-- Preview of what will actually be submitted -->
+				{#if mappingValid && inputCount > 0}
+					<div class="overflow-hidden rounded-lg border border-border">
+						<div class="border-b border-border bg-grey-50 px-3 py-1.5 text-xs text-grey-600">
+							Preview — {inputCount}
+							{kind === 'reverse-lookup'
+								? inputCount === 1
+									? 'email'
+									: 'emails'
+								: inputCount === 1
+									? 'person'
+									: 'people'} detected
+						</div>
+						{#if kind === 'reverse-lookup'}
+							{#each csvEmails.slice(0, 3) as email, index (index)}
+								<div
+									class="border-b border-grey-100 px-3 py-1.5 text-sm text-grey-900 last:border-b-0"
+								>
+									{email}
+								</div>
+							{/each}
+						{:else}
+							{#each csvPeople.slice(0, 3) as person, index (index)}
+								<div
+									class="flex items-center gap-2 border-b border-grey-100 px-3 py-1.5 text-sm last:border-b-0"
+								>
+									<span class="font-medium text-grey-900">{person.name}</span>
+									{#if person.company}
+										<span class="text-grey-600">· {person.company}</span>
+									{/if}
+									{#if person.jobTitle}
+										<span class="text-grey-600">· {person.jobTitle}</span>
+									{/if}
+								</div>
+							{/each}
+						{/if}
+					</div>
+				{/if}
+			</div>
+		{:else if step === 'configure'}
+			<div class="flex flex-col gap-5">
+				<div class="flex flex-col gap-2">
+					<h2 class="text-sm font-medium text-grey-900">Enrichment data</h2>
+					<div class="flex flex-col overflow-hidden rounded-lg border border-border">
+						{#if kind === 'reverse-lookup'}
+							<!-- The input email itself, always part of the job -->
+							<div class="flex h-10 items-center gap-2.5 border-b border-border px-3">
+								<span class="flex size-5 items-center justify-center rounded-[4px] bg-pink-100">
+									<Icon name="custom-work_email" class="text-[14px]" />
+								</span>
+								<span class="text-sm text-grey-950">Work email &amp; identity</span>
+								<Badge size="sm" variant="muted" class="ml-auto">Input</Badge>
+								<span class="text-xs text-grey-600 tabular-nums">1 credit</span>
+							</div>
+						{/if}
+						{#each toggleableFields as field (field.key)}
+							{@const checked = checkedFields.has(field.key)}
+							<button
+								type="button"
+								class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-grey-50"
+								onclick={() => toggleField(field.key)}
+							>
+								<span
+									class={cn(
+										'flex size-5 shrink-0 items-center justify-center rounded-[4px] transition-all',
+										field.chip,
+										!checked && 'opacity-40 grayscale'
+									)}
+								>
+									<Icon name={field.icon} class="text-[14px]" />
+								</span>
+								<span class="text-sm text-grey-950">{field.label}</span>
+								<span class="ml-auto text-xs text-grey-600 tabular-nums">
+									{field.credits}
+									{field.credits === 1 ? 'credit' : 'credits'}
+								</span>
+								<Checkbox
+									{checked}
+									class="pointer-events-none size-3.5"
+									tabindex={-1}
+									aria-hidden="true"
+								/>
+							</button>
+						{/each}
+					</div>
+				</div>
+
+				<div class="flex flex-col gap-2">
+					<h2 class="text-sm font-medium text-grey-900">
+						Add to list <span class="font-normal text-grey-600">· optional</span>
+					</h2>
+					<ListSelect bind:selectedListId bind:draft />
+				</div>
+			</div>
+		{/if}
+	</div>
+
+	<!-- Continue / start actions, styled as the card's footer bar. Going back
+	     happens through the breadcrumb in the header. -->
+	{#if step !== 'type'}
+		<footer class="flex items-center gap-2 border-t border-border bg-grey-50 px-4 py-3">
+			{#if step === 'configure'}
 				<span class="text-sm text-grey-900">
 					{inputCount}
 					{inputCount === 1 ? 'person' : 'people'}
 				</span>
-				<span class="flex items-center gap-1 text-sm text-grey-900">
-					<Icon name="custom-credits" class="text-[14px] text-credits-800" />
-					<span class="tabular-nums">up to {creditsPerPerson * inputCount}</span>
-					credits
-				</span>
+			{/if}
+			<div class="ml-auto flex items-center gap-3">
+				{#if step === 'input'}
+					{#if inputMode === 'manual'}
+						<Button size="sm" disabled={inputCount === 0} onclick={() => (step = 'configure')}>
+							Continue
+							{#if inputCount > 0}
+								<span class="font-normal tabular-nums opacity-70"
+									>with {inputCount} {inputCount === 1 ? 'person' : 'people'}</span
+								>
+							{/if}
+						</Button>
+					{:else}
+						<Button size="sm" disabled={csv === null} onclick={() => (step = 'mapping')}>
+							Continue
+						</Button>
+					{/if}
+				{:else if step === 'mapping'}
+					<Button
+						size="sm"
+						disabled={!mappingValid || inputCount === 0}
+						onclick={() => (step = 'configure')}
+					>
+						Continue
+					</Button>
+				{:else if step === 'configure'}
+					<span class="flex items-center gap-1 text-sm text-grey-900">
+						<Icon name="custom-credits" class="text-[14px] text-credits-800" />
+						<span class="tabular-nums">up to {creditsPerPerson * inputCount}</span>
+						credits
+					</span>
+					<Button disabled={!canStart} onclick={start}>
+						<Icon name="auto_awesome" class="opacity-75" />
+						Start enrichment
+					</Button>
+				{/if}
 			</div>
-
-			<div class="flex items-center justify-between">
-				<Button variant="ghost" size="sm" onclick={backFromConfigure}>
-					<Icon name="arrow_back" class="text-[16px]" />
-					Back
-				</Button>
-				<Button disabled={!canStart} onclick={start}>
-					<Icon name="auto_awesome" class="opacity-75" />
-					Start enrichment
-				</Button>
-			</div>
-		</div>
+		</footer>
 	{/if}
 </div>

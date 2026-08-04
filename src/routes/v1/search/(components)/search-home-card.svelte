@@ -6,8 +6,8 @@
 
 	let query = $state('');
 
-	// The startable enrichment cards link to the new-enrichment wizard
-	// (whole card → manual input, "Upload file" badge → CSV input).
+	// The startable enrichment cards link to the enrichments home with the
+	// card preselected (whole card → manual input, "Upload file" badge → CSV).
 	const ENRICHMENT_CARDS = [
 		{
 			kind: 'contact-info',
@@ -47,7 +47,7 @@
 	];
 
 	function enrichmentHref(kind: string, input: 'manual' | 'csv'): string {
-		return `/v1/enrichments/new?kind=${kind}${input === 'csv' ? '&input=csv' : ''}`;
+		return `/v1/enrichments?kind=${kind}${input === 'csv' ? '&input=csv' : ''}`;
 	}
 
 	function submit() {

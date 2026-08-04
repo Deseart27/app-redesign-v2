@@ -117,7 +117,7 @@
 		<Empty.Content>
 			<div class="flex items-center gap-2">
 				<Button href="/v1/search">Find prospects</Button>
-				<Button variant="outline" href="/v1/enrichments/new">Import people</Button>
+				<Button variant="outline" href="/v1/enrichments?kind=contact-info">Import people</Button>
 			</div>
 		</Empty.Content>
 	</Empty.Root>

@@ -81,11 +81,13 @@
 		});
 	}
 
-	// Push to CRM: the checked rows, or the whole view when nothing is checked.
+	// Push to CRM: the checked rows directly, or — with nothing checked — a
+	// scope step picks between the current page and the whole view.
+	let crmOpen = $state(false);
 	let crmRecords = $state<Array<Contact | Company>>([]);
 
-	function openCrmPush() {
-		crmRecords = membersFor(selected.size > 0 ? [...selected] : allIds);
+	function openCrmPush(ids: string[]) {
+		crmRecords = membersFor(ids);
 	}
 </script>
 
@@ -152,27 +154,59 @@
 
 		<ButtonGroup.Root>
 			<Button size="sm" variant="outline">Export as...</Button>
-			<Tooltip.Root>
-				<Tooltip.Trigger>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							size="icon-sm"
-							variant="outline"
-							disabled={bulkDisabled}
-							aria-label="Push to HubSpot"
-							onclick={openCrmPush}
-						>
-							<Icon name="custom-hubspot" />
-						</Button>
-					{/snippet}
-				</Tooltip.Trigger>
-				<Tooltip.Content side="bottom">
-					{selected.size > 0
-						? `Push ${selected.size} selected to HubSpot`
-						: 'Push all in view to HubSpot'}
-				</Tooltip.Content>
-			</Tooltip.Root>
+			{#if selected.size > 0}
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								size="icon-sm"
+								variant="outline"
+								aria-label="Push to HubSpot"
+								onclick={() => openCrmPush([...selected])}
+							>
+								<Icon name="custom-hubspot" />
+							</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content side="bottom">
+						Push {selected.size} selected to HubSpot
+					</Tooltip.Content>
+				</Tooltip.Root>
+			{:else}
+				<DropdownMenu.Root bind:open={crmOpen}>
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props: tooltipProps })}
+								<DropdownMenu.Trigger {...tooltipProps}>
+									{#snippet child({ props })}
+										<Button
+											{...props}
+											size="icon-sm"
+											variant="outline"
+											disabled={bulkDisabled}
+											aria-label="Push to HubSpot"
+										>
+											<Icon name="custom-hubspot" />
+										</Button>
+									{/snippet}
+								</DropdownMenu.Trigger>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content side="bottom">Push to HubSpot</Tooltip.Content>
+					</Tooltip.Root>
+					<DropdownMenu.Content align="end" class="w-64">
+						<ScopeStep
+							pageCount={pageIds.length}
+							viewCount={allIds.length}
+							onChoose={(scope) => {
+								openCrmPush(scope === 'page' ? pageIds : allIds);
+								crmOpen = false;
+							}}
+						/>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			{/if}
 		</ButtonGroup.Root>
 
 		<!-- Enrichment runs on people only, so companies get no Enrich button. -->

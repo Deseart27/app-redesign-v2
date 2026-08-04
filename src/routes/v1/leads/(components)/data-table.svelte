@@ -303,7 +303,7 @@
 														aria-label={`Add ${row.name} to a list`}
 														{...props}
 													>
-														<Icon name="playlist_add" class="text-base text-grey-600" />
+														<Icon name="create_new_folder" class="text-base text-grey-600" />
 													</Button>
 												{/snippet}
 											</DropdownMenu.Trigger>
