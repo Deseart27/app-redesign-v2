@@ -1,0 +1,142 @@
+import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Colors" />
+
+# Colors
+
+The color system has two layers, both defined as CSS custom properties in `src/routes/layout.css`:
+
+1. **Primitive palettes** — raw scales (`--grey-*`, `--brand-*`, `--credits-*`). Prefer not to use these directly in components.
+2. **Semantic tokens** — purpose-driven aliases (`--primary`, `--muted`, `--border`, …) that map onto the primitives. These are what components should use, through Tailwind utilities like `bg-primary`, `text-muted-foreground` or `border-border`.
+
+## Primitive palettes
+
+Available in Tailwind as `grey-*`, `brand-*` and `credits-*` (e.g. `bg-brand-700`, `text-grey-600`).
+
+<ColorPalette>
+	<ColorItem
+		title="grey"
+		subtitle="Neutral scale — text, borders, surfaces"
+		colors={{
+			50: '#fafafb',
+			100: '#f6f5f9',
+			200: '#eeedf1',
+			300: '#e6e5ea',
+			400: '#dedde4',
+			500: '#bcbbc3',
+			600: '#9997a3',
+			700: '#797783',
+			800: '#605e68',
+			900: '#2d2b36',
+			950: '#120e20'
+		}}
+	/>
+	<ColorItem
+		title="brand"
+		subtitle="FullEnrich purple — primary actions, accents, charts"
+		colors={{
+			50: '#f7f5ff',
+			100: '#efebff',
+			200: '#e6e0ff',
+			300: '#ddd1ff',
+			400: '#c5b5fc',
+			500: '#a693fb',
+			600: '#8164f4',
+			700: '#6847eb',
+			800: '#4b25bb',
+			900: '#3c1d91',
+			950: '#291466'
+		}}
+	/>
+  <ColorItem
+    title="credits"
+    subtitle="Credits — balances, usage warnings and badges"
+    colors={{
+      50: '#fef8ee',
+      100: '#fef1d6',
+      200: '#fce2b6',
+      300: '#f9c678',
+      400: '#f6a341',
+      500: '#f3881c',
+      600: '#e46d12',
+      700: '#bd5311',
+      800: '#964216',
+      900: '#793815',
+      950: '#411a09'
+    }}
+  />
+</ColorPalette>
+
+## Semantic tokens
+
+Use these in components. Each token has a matching Tailwind utility (`bg-background`, `text-foreground`, `bg-primary text-primary-foreground`, …).
+
+<ColorPalette>
+	<ColorItem
+		title="background / foreground"
+		subtitle="Page background and default text"
+		colors={{ background: 'var(--background)', foreground: 'var(--foreground)' }}
+	/>
+	<ColorItem
+		title="primary"
+		subtitle="Primary actions — maps to brand-700"
+		colors={{ primary: 'var(--primary)', 'primary-foreground': 'var(--primary-foreground)' }}
+	/>
+	<ColorItem
+		title="secondary"
+		subtitle="Secondary actions — maps to grey-100"
+		colors={{
+			secondary: 'var(--secondary)',
+			'secondary-foreground': 'var(--secondary-foreground)'
+		}}
+	/>
+	<ColorItem
+		title="muted"
+		subtitle="Subdued surfaces and helper text"
+		colors={{ muted: 'var(--muted)', 'muted-foreground': 'var(--muted-foreground)' }}
+	/>
+	<ColorItem
+		title="accent"
+		subtitle="Hover states on menus, list items"
+		colors={{ accent: 'var(--accent)', 'accent-foreground': 'var(--accent-foreground)' }}
+	/>
+	<ColorItem
+		title="destructive"
+		subtitle="Dangerous actions and errors"
+		colors={{
+			destructive: 'var(--destructive)',
+			'destructive-foreground': 'var(--destructive-foreground)'
+		}}
+	/>
+	<ColorItem
+		title="card / popover"
+		subtitle="Elevated surface backgrounds"
+		colors={{ card: 'var(--card)', popover: 'var(--popover)' }}
+	/>
+	<ColorItem
+		title="border / input / ring"
+		subtitle="Borders, input outlines and focus rings"
+		colors={{ border: 'var(--border)', input: 'var(--input)', ring: 'var(--ring)' }}
+	/>
+	<ColorItem
+		title="chart"
+		subtitle="Chart series — brand-200 through brand-600"
+		colors={{
+			'chart-1': 'var(--chart-1)',
+			'chart-2': 'var(--chart-2)',
+			'chart-3': 'var(--chart-3)',
+			'chart-4': 'var(--chart-4)',
+			'chart-5': 'var(--chart-5)'
+		}}
+	/>
+</ColorPalette>
+
+## Usage
+
+```svelte
+<!-- Prefer semantic tokens -->
+<div class="rounded-lg border border-border bg-muted p-4 text-muted-foreground">…</div>
+
+<!-- Reach for primitives only when no semantic token fits -->
+<span class="bg-credits-50 text-credits-800">Low credits</span>
+```

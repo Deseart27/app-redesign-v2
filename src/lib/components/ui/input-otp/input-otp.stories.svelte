@@ -5,7 +5,7 @@
 	import { REGEXP_ONLY_DIGITS } from 'bits-ui';
 
 	const { Story } = defineMeta({
-		title: 'UI/InputOTP',
+		title: 'UI/Form/InputOTP',
 		component: InputOTP.Root,
 		tags: ['autodocs'],
 		argTypes: {

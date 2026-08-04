@@ -1,0 +1,105 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+export const Card = ({ href, icon, title, children }) => (
+  <a
+    href={href}
+    target="_top"
+    style={{
+      display: 'block',
+      padding: '20px',
+      borderRadius: 'var(--radius)',
+      border: '1px solid var(--border)',
+      textDecoration: 'none',
+      background: 'var(--background)'
+    }}
+  >
+    <span
+      className="material-icons-round"
+      aria-hidden="true"
+      style={{ fontFamily: "'Material Icons Round'", fontSize: '24px', color: 'var(--brand-700)' }}
+    >
+      {icon}
+    </span>
+    <h3 style={{ margin: '10px 0 4px', fontSize: '15px', fontWeight: 600, color: 'var(--foreground)' }}>{title}</h3>
+    <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.5, color: 'var(--muted-foreground)' }}>{children}</p>
+  </a>
+);
+
+<Meta title="Welcome" />
+
+# FullEnrich Waterfall Design System
+
+<p style={{ margin: '0 0 32px', fontSize: '15px', lineHeight: 1.6, color: 'var(--muted-foreground)' }}>
+  The component library and design foundations powering the FullEnrich app. Built with Svelte 5,
+  Tailwind CSS 4 and shadcn-svelte (bits-ui).
+</p>
+
+<div
+  style={{
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gap: '16px',
+    marginBottom: '40px'
+  }}
+>
+  <Card href="./?path=/docs/foundations-colors--docs" icon="palette" title="Colors">
+    Grey and brand palettes, plus the semantic tokens used by every component.
+  </Card>
+  <Card href="./?path=/docs/foundations-typography--docs" icon="text_fields" title="Typography">
+    Font families, the type scale and letter-spacing conventions.
+  </Card>
+  <Card href="./?path=/docs/foundations-icons--docs" icon="interests" title="Icons">
+    Material Icons Round plus FullEnrich custom icons, via the Icon component.
+  </Card>
+  <Card href="./?path=/docs/foundations-radius--docs" icon="rounded_corner" title="Radius">
+    The corner rounding scale, derived from a single radius token.
+  </Card>
+  <Card href="./?path=/docs/foundations-shadows--docs" icon="layers" title="Shadows">
+    Elevation levels for buttons, cards, popovers and dialogs.
+  </Card>
+  <Card href="./?path=/docs/foundations-spacing--docs" icon="straighten" title="Spacing">
+    The 4px spacing unit behind every padding, margin and gap.
+  </Card>
+</div>
+
+## Structure
+
+The library is organized in two sections:
+
+- **Foundations** — the design primitives everything is built on: [Colors](?path=/docs/foundations-colors--docs), [Typography](?path=/docs/foundations-typography--docs), [Icons](?path=/docs/foundations-icons--docs), [Radius](?path=/docs/foundations-radius--docs), [Shadows](?path=/docs/foundations-shadows--docs) and [Spacing](?path=/docs/foundations-spacing--docs).
+- **UI** — the component library. Each component lives in `src/lib/components/ui/<name>/` with its stories colocated next to the implementation.
+
+## Using components
+
+Components are imported from `$lib/components/ui`:
+
+```svelte
+<script lang="ts">
+  import { Button } from '$lib/components/ui/button/index.js';
+  import { Icon } from '$lib/components/ui/icon/index.js';
+</script>
+
+<Button variant="default">
+  <Icon name="add" />
+  New enrichment
+</Button>
+```
+
+## Adding a story
+
+Stories use the [Svelte CSF addon](https://github.com/storybookjs/addon-svelte-csf). Create a `<component>.stories.svelte` file next to the component and title it under `UI/`:
+
+```svelte
+<script module lang="ts">
+  import { defineMeta } from '@storybook/addon-svelte-csf';
+  import { MyComponent } from '$lib/components/ui/my-component/index.js';
+
+  const { Story } = defineMeta({
+    title: 'UI/MyComponent',
+    component: MyComponent,
+    tags: ['autodocs']
+  });
+</script>
+
+<Story name="Default" />
+```

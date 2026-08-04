@@ -3,7 +3,7 @@
 	import * as Select from '$lib/components/ui/select/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Select',
+		title: 'UI/Form/Select',
 		component: Select.Root,
 		tags: ['autodocs'],
 		argTypes: {

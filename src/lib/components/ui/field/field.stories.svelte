@@ -5,7 +5,7 @@
 	import { Switch } from '$lib/components/ui/switch/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Field',
+		title: 'UI/Form/Field',
 		component: Field.Field,
 		tags: ['autodocs'],
 		argTypes: {

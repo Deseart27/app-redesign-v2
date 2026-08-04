@@ -4,7 +4,7 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Input',
+		title: 'UI/Form/Input',
 		component: Input,
 		tags: ['autodocs'],
 		argTypes: {

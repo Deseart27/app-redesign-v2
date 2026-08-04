@@ -80,7 +80,7 @@
 			<Badge
 				variant="yellow"
 				size="lg"
-				class="gap-1.5 border-warning-100 bg-warning-50 pr-2.5 pl-2 text-sm text-warning-800"
+				class="gap-1.5 border-credits-200 bg-credits-50 pr-2.5 pl-2 text-sm text-credits-900"
 			>
 				<Icon name="custom-credits" class="text-[16px]" />
 				<span class="flex items-center gap-0.5 font-medium">

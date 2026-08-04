@@ -3,7 +3,7 @@
 	import { Slider } from '$lib/components/ui/slider/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Slider',
+		title: 'UI/Form/Slider',
 		component: Slider,
 		tags: ['autodocs'],
 		argTypes: {

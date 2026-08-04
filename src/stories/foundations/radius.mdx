@@ -1,0 +1,35 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+export const Swatch = ({ label, value, style }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+    <div
+      style={{
+        width: '96px',
+        height: '64px',
+        background: 'var(--background)',
+        border: '1px solid var(--border)',
+        ...style
+      }}
+    />
+    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--foreground)' }}>{label}</div>
+    <div style={{ fontSize: '12px', fontFamily: 'monospace', color: 'var(--muted-foreground)' }}>{value}</div>
+  </div>
+);
+
+<Meta title="Foundations/Radius" />
+
+# Radius
+
+Border radius is a single token in `src/routes/layout.css` — `--radius: 0.65rem` — from which all the Tailwind `rounded-*` steps are derived.
+
+<div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', margin: '24px 0' }}>
+  <Swatch label="rounded-sm" value="radius − 4px" style={{ borderRadius: 'calc(0.65rem - 4px)' }} />
+  <Swatch label="rounded-md" value="radius − 2px" style={{ borderRadius: 'calc(0.65rem - 2px)' }} />
+  <Swatch label="rounded-lg" value="0.65rem" style={{ borderRadius: '0.65rem' }} />
+  <Swatch label="rounded-xl" value="radius + 4px" style={{ borderRadius: 'calc(0.65rem + 4px)' }} />
+  <Swatch label="rounded-full" value="999px" style={{ borderRadius: '999px' }} />
+</div>
+
+`rounded-lg` is the default for cards, dialogs and popovers; `rounded-md` for buttons and inputs.
+
+Because every step derives from `--radius`, changing that one variable rescales corner rounding across the whole app consistently.

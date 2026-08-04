@@ -1,0 +1,59 @@
+import { Meta, Typeset } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Typography" />
+
+# Typography
+
+Font tokens are defined in `src/routes/layout.css` and exposed through Tailwind's `font-sans`, `font-serif` and `font-mono` utilities.
+
+| Token | Stack | Notes |
+| --- | --- | --- |
+| `--font-sans` | Inter, ui-sans-serif, system-ui | Default for everything. Shipped via `@fontsource-variable/inter`. |
+| `--font-serif` | Plus Jakarta Sans, ui-sans-serif | Declared but the font is not bundled — falls back to sans. |
+| `--font-mono` | JetBrains Mono, ui-monospace | Declared but the font is not bundled — falls back to system monospace. |
+
+The base letter-spacing is slightly tightened (`--tracking-normal: -0.005em`) and applied on `body`; the `tracking-*` utilities are all derived from it.
+
+## Type scale
+
+The standard Tailwind scale, rendered in Inter.
+
+### Regular (400)
+
+<Typeset
+  fontFamily="Inter, ui-sans-serif, sans-serif, system-ui"
+  fontWeight={400}
+  fontSizes={['12px', '14px', '16px', '18px', '20px', '24px', '30px', '36px']}
+  sampleText="Enrich your leads with verified emails and phone numbers"
+/>
+
+### Medium (500)
+
+<Typeset
+  fontFamily="Inter, ui-sans-serif, sans-serif, system-ui"
+  fontWeight={500}
+  fontSizes={['12px', '14px', '16px', '18px', '20px', '24px']}
+  sampleText="Enrich your leads with verified emails and phone numbers"
+/>
+
+### Semibold (600)
+
+<Typeset
+  fontFamily="Inter, ui-sans-serif, sans-serif, system-ui"
+  fontWeight={600}
+  fontSizes={['14px', '16px', '18px', '20px', '24px', '30px']}
+  sampleText="Enrich your leads with verified emails and phone numbers"
+/>
+
+## Utility mapping
+
+| Utility | Size / line-height | Typical use |
+| --- | --- | --- |
+| `text-xs` | 12px / 16px | Badges, table metadata, helper text |
+| `text-sm` | 14px / 20px | Default UI text: buttons, inputs, menus, tables |
+| `text-base` | 16px / 24px | Body copy, dialog descriptions |
+| `text-lg` | 18px / 28px | Dialog and card titles |
+| `text-xl`–`text-2xl` | 20–24px | Section headings |
+| `text-3xl`+ | 30px+ | Page titles, empty states, marketing moments |
+
+Since Inter is a variable font, any weight between 100 and 900 works, but stick to **400 (regular), 500 (medium) and 600 (semibold)** for consistency.

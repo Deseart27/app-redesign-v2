@@ -1,0 +1,34 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+export const Swatch = ({ label, value, style }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+    <div
+      style={{
+        width: '96px',
+        height: '64px',
+        background: 'var(--background)',
+        borderRadius: '8px',
+        ...style
+      }}
+    />
+    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--foreground)' }}>{label}</div>
+    <div style={{ fontSize: '12px', fontFamily: 'monospace', color: 'var(--muted-foreground)' }}>{value}</div>
+  </div>
+);
+
+<Meta title="Foundations/Shadows" />
+
+# Shadows
+
+Shadow tokens are defined in `src/routes/layout.css` and exposed as the Tailwind `shadow-*` utilities. They are soft, downward shadows with a slight negative spread: all levels share the same base offset (`0px 3px 4px -3px`) and only grow the secondary layer.
+
+<div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap', margin: '24px 0', padding: '24px', background: 'var(--grey-50)', borderRadius: '12px' }}>
+  <Swatch label="shadow-xs" value="--shadow-xs" style={{ boxShadow: 'var(--shadow-xs)' }} />
+  <Swatch label="shadow-sm" value="--shadow-sm" style={{ boxShadow: 'var(--shadow-sm)' }} />
+  <Swatch label="shadow-md" value="--shadow-md" style={{ boxShadow: 'var(--shadow-md)' }} />
+  <Swatch label="shadow-lg" value="--shadow-lg" style={{ boxShadow: 'var(--shadow-lg)' }} />
+  <Swatch label="shadow-xl" value="--shadow-xl" style={{ boxShadow: 'var(--shadow-xl)' }} />
+  <Swatch label="shadow-2xl" value="--shadow-2xl" style={{ boxShadow: 'var(--shadow-2xl)' }} />
+</div>
+
+Typical usage: `shadow-xs` on buttons and inputs, `shadow-sm` on cards, `shadow-md` on popovers and dropdowns, `shadow-lg` on dialogs.

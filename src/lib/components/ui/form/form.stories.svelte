@@ -4,7 +4,7 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Form',
+		title: 'UI/Form/Form',
 		tags: ['autodocs']
 	});
 </script>

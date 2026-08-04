@@ -4,7 +4,7 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/RadioGroup',
+		title: 'UI/Form/RadioGroup',
 		component: RadioGroup.Root,
 		tags: ['autodocs'],
 		argTypes: {

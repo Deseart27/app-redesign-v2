@@ -4,7 +4,7 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Textarea',
+		title: 'UI/Form/Textarea',
 		component: Textarea,
 		tags: ['autodocs'],
 		argTypes: {

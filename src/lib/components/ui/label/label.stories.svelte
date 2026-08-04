@@ -5,7 +5,7 @@
 	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Label',
+		title: 'UI/Form/Label',
 		component: Label,
 		tags: ['autodocs']
 	});

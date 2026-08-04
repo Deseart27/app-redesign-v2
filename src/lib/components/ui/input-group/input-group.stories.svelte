@@ -4,7 +4,7 @@
 	import { Icon } from '$lib/components/ui/icon/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/InputGroup',
+		title: 'UI/Form/InputGroup',
 		component: InputGroup.Root,
 		tags: ['autodocs']
 	});

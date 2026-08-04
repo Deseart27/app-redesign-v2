@@ -154,7 +154,7 @@
 <DropdownMenu.Separator />
 <div class="flex items-center justify-between gap-2 py-1 pr-1 pl-2">
 	<Button variant="ghost" size="sm" class="px-1">
-		<Icon name="custom-credits" class="text-[14px] text-warning-800" />
+		<Icon name="custom-credits" class="text-[14px] text-credits-800" />
 		<span class="tabular-nums">{totalCredits}</span>
 		{totalCredits === 1 ? 'credit' : 'credits'}
 	</Button>

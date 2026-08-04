@@ -4,7 +4,7 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 
 	const { Story } = defineMeta({
-		title: 'UI/Switch',
+		title: 'UI/Form/Switch',
 		component: Switch,
 		tags: ['autodocs'],
 		argTypes: {

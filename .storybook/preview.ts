@@ -4,6 +4,12 @@ import theme from './theme'
 
 const preview: Preview = {
   parameters: {
+    options: {
+      storySort: {
+        order: ['Welcome', 'Foundations', ['Colors', 'Typography', 'Icons', 'Radius', 'Shadows', 'Spacing'], 'UI'],
+      },
+    },
+
     docs: {
       theme,
     },

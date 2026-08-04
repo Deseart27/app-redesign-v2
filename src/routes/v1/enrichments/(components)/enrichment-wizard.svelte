@@ -618,7 +618,7 @@
 					{inputCount === 1 ? 'person' : 'people'}
 				</span>
 				<span class="flex items-center gap-1 text-sm text-grey-900">
-					<Icon name="custom-credits" class="text-[14px] text-warning-800" />
+					<Icon name="custom-credits" class="text-[14px] text-credits-800" />
 					<span class="tabular-nums">up to {creditsPerPerson * inputCount}</span>
 					credits
 				</span>

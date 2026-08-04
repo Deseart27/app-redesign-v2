@@ -1,0 +1,89 @@
+import { Meta, IconGallery, IconItem } from '@storybook/addon-docs/blocks';
+
+import creditsIcon from '../../lib/assets/icons/credits.svg';
+import personalEmailIcon from '../../lib/assets/icons/personal-email.svg';
+import phoneIcon from '../../lib/assets/icons/phone.svg';
+import workEmailIcon from '../../lib/assets/icons/work-email.svg';
+
+export const MI = ({ name }) => (
+  <span
+    className="material-icons-round"
+    style={{ fontFamily: "'Material Icons Round'", fontSize: '24px' }}
+  >
+    {name}
+  </span>
+);
+
+<Meta title="Foundations/Icons" />
+
+# Icons
+
+All icons go through the `Icon` component (`$lib/components/ui/icon`). It renders either:
+
+- a **[Material Icons Round](https://fonts.google.com/icons?icon.style=Rounded)** ligature (self-hosted via `@fontsource/material-icons-round`), or
+- a **custom FullEnrich icon** when the name is prefixed with `custom-`.
+
+```svelte
+<script lang="ts">
+  import { Icon } from '$lib/components/ui/icon/index.js';
+</script>
+
+<Icon name="arrow_forward" />
+<Icon name="custom-credits" class="text-lg" />
+```
+
+## Sizing and color
+
+Icons default to `1em` and `currentColor`, so they match the surrounding text. To size an icon explicitly, put a font-size utility on it — this always wins over the `--icon-size` default that components (e.g. buttons) set on their icon slot.
+
+```svelte
+<Icon name="favorite" class="text-xl text-primary" />
+```
+
+## Material Icons Round
+
+Any name from the [Material Icons Round set](https://fonts.google.com/icons?icon.style=Rounded) works. These are the ones most used across the app:
+
+<IconGallery>
+  <IconItem name="expand_more"><MI name="expand_more" /></IconItem>
+  <IconItem name="add"><MI name="add" /></IconItem>
+  <IconItem name="check"><MI name="check" /></IconItem>
+  <IconItem name="check_circle"><MI name="check_circle" /></IconItem>
+  <IconItem name="search"><MI name="search" /></IconItem>
+  <IconItem name="chevron_left"><MI name="chevron_left" /></IconItem>
+  <IconItem name="chevron_right"><MI name="chevron_right" /></IconItem>
+  <IconItem name="arrow_back"><MI name="arrow_back" /></IconItem>
+  <IconItem name="arrow_forward"><MI name="arrow_forward" /></IconItem>
+  <IconItem name="close"><MI name="close" /></IconItem>
+  <IconItem name="favorite"><MI name="favorite" /></IconItem>
+  <IconItem name="auto_awesome"><MI name="auto_awesome" /></IconItem>
+  <IconItem name="filter_list"><MI name="filter_list" /></IconItem>
+  <IconItem name="filter_list_off"><MI name="filter_list_off" /></IconItem>
+  <IconItem name="playlist_add"><MI name="playlist_add" /></IconItem>
+  <IconItem name="play_arrow"><MI name="play_arrow" /></IconItem>
+  <IconItem name="person"><MI name="person" /></IconItem>
+  <IconItem name="group"><MI name="group" /></IconItem>
+  <IconItem name="mail"><MI name="mail" /></IconItem>
+  <IconItem name="edit"><MI name="edit" /></IconItem>
+  <IconItem name="delete"><MI name="delete" /></IconItem>
+  <IconItem name="download"><MI name="download" /></IconItem>
+  <IconItem name="error"><MI name="error" /></IconItem>
+  <IconItem name="warning"><MI name="warning" /></IconItem>
+  <IconItem name="block"><MI name="block" /></IconItem>
+  <IconItem name="cancel"><MI name="cancel" /></IconItem>
+  <IconItem name="north_east"><MI name="north_east" /></IconItem>
+  <IconItem name="open_in_full"><MI name="open_in_full" /></IconItem>
+</IconGallery>
+
+## Custom icons
+
+FullEnrich-specific icons live in `src/lib/assets/icons/` and are registered in the `customIcons` map in `icon.svelte`. Use them with the `custom-` prefix.
+
+<IconGallery>
+  <IconItem name="custom-credits"><img src={creditsIcon} alt="" style={{ width: '24px', height: '24px' }} /></IconItem>
+  <IconItem name="custom-phone"><img src={phoneIcon} alt="" style={{ width: '24px', height: '24px' }} /></IconItem>
+  <IconItem name="custom-work_email"><img src={workEmailIcon} alt="" style={{ width: '24px', height: '24px' }} /></IconItem>
+  <IconItem name="custom-personal_email"><img src={personalEmailIcon} alt="" style={{ width: '24px', height: '24px' }} /></IconItem>
+</IconGallery>
+
+To add a new custom icon: drop the SVG in `src/lib/assets/icons/`, then register it in the `customIcons` map in `src/lib/components/ui/icon/icon.svelte`.
