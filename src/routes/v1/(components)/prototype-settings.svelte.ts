@@ -11,7 +11,7 @@ export const NAV_DESIGNS = [
 export type NavDesign = (typeof NAV_DESIGNS)[number]['id'];
 
 const STORAGE_KEY = 'fe-prototype:nav-design';
-const DEFAULT_NAV_DESIGN: NavDesign = 'sidebar';
+const DEFAULT_NAV_DESIGN: NavDesign = 'navbar';
 
 function isNavDesign(value: string): value is NavDesign {
 	return NAV_DESIGNS.some((design) => design.id === value);
