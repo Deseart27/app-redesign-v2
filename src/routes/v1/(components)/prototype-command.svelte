@@ -28,13 +28,7 @@
 	<Command.Input placeholder="Type a command or search..." />
 	<Command.List>
 		<Command.Empty>No results found.</Command.Empty>
-		<Command.Group heading="Prototype settings">
-			<Command.Item onSelect={() => run(() => prototypeSettings.cycleNavDesign())}>
-				<Icon name="swap_horiz" class="text-[16px] opacity-60" />
-				<span>Toggle navigation design</span>
-			</Command.Item>
-		</Command.Group>
-		<Command.Group heading="Navigation design">
+		<Command.Group heading="Navigation">
 			{#each NAV_DESIGNS as design (design.id)}
 				{@const active = design.id === prototypeSettings.navDesign}
 				<Command.Item onSelect={() => run(() => prototypeSettings.setNavDesign(design.id))}>
@@ -42,7 +36,7 @@
 						name={active ? 'radio_button_checked' : 'radio_button_unchecked'}
 						class={['text-[16px]', active ? 'text-primary' : 'opacity-60']}
 					/>
-					<span>Navigation: {design.label}</span>
+					{design.label}
 				</Command.Item>
 			{/each}
 		</Command.Group>
