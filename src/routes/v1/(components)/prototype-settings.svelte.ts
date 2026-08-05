@@ -4,8 +4,8 @@
  */
 
 export const NAV_DESIGNS = [
-	{ id: 'sidebar', label: 'Sidebar' },
-	{ id: 'navbar', label: 'Navbar' }
+	{ id: 'navbar', label: 'Navbar' },
+	{ id: 'sidebar', label: 'Sidebar' }
 ] as const;
 
 export type NavDesign = (typeof NAV_DESIGNS)[number]['id'];

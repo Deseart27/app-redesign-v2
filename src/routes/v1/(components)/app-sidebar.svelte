@@ -5,7 +5,7 @@
 	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar';
-	import { BASE_PATH, NAV_ITEMS } from './nav';
+	import { NAV_ITEMS } from './nav';
 </script>
 
 <Sidebar.Root collapsible="icon" class="border-none! **:data-[slot=sidebar-inner]:bg-transparent">

@@ -36,3 +36,51 @@ export const NAV_ITEMS: NavItem[] = [
 		description: 'Connect FullEnrich to your'
 	}
 ];
+
+export const NAV_SECTIONS = [
+	{
+		label: 'Search',
+		items: [
+			{
+				label: 'People',
+				href: `${BASE_PATH}/search/people`,
+				icon: 'person'
+			},
+			{
+				label: 'Companies',
+				href: `${BASE_PATH}/search/companies`,
+				icon: 'domain'
+			}
+		]
+	},
+	{
+		label: 'Leads',
+		items: [
+			{
+				label: 'All contacts',
+				href: `${BASE_PATH}/leads`,
+				icon: 'person'
+			},
+			{
+				label: 'Lists',
+				href: `${BASE_PATH}/leads`,
+				icon: 'folder'
+			}
+		]
+	},
+	{
+		label: 'Enrich',
+		items: [
+			{
+				label: 'Phon',
+				href: `${BASE_PATH}/leads`,
+				icon: 'person'
+			},
+			{
+				label: 'Lists',
+				href: `${BASE_PATH}/leads`,
+				icon: 'folder'
+			}
+		]
+	}
+];
