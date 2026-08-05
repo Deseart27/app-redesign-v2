@@ -117,10 +117,11 @@
 </svelte:head>
 
 {#if job}
-	<!-- 68px = top nav (56px) + bottom margin (12px) -->
+	<!-- --page-offset = surrounding chrome, set by the v1 layout per nav design
+	     (68px navbar: 56px top nav + 12px bottom margin; 24px sidebar). -->
 	<div
 		bind:clientWidth={containerWidth}
-		class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-border bg-white shadow-xs"
+		class="mb-3 flex h-[calc(100dvh-var(--page-offset,68px))] overflow-clip rounded-xl border border-border bg-white shadow-xs"
 	>
 		<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
 			<!-- The history sidebar for hopping between jobs — the home view
