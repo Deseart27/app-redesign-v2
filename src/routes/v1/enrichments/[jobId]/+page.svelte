@@ -187,18 +187,17 @@
 
 					<div class="flex shrink-0 items-center gap-2">
 						{#if job.type === 'crm'}
-							<!-- CRM jobs live in the CRM — no CSV export, and the
-							     records are viewed there rather than in Leads. -->
+							<!-- CRM runs are written back to HubSpot *and* saved as
+							     FullEnrich leads — both views apply. -->
 							<Button size="sm" variant="ghost">
 								View in HubSpot
 								<Icon name="north_east" class="text-[16px] opacity-75" />
 							</Button>
-						{:else}
-							<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
-								<Icon name="table_view" class="text-[16px] opacity-75" />
-								View in lists
-							</Button>
 						{/if}
+						<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
+							<Icon name="table_view" class="text-[16px] opacity-75" />
+							View in lists
+						</Button>
 
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
@@ -214,22 +213,23 @@
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
 
-						{#if job.type !== 'crm'}
-							<ButtonGroup.Root>
-								<Button
-									size="sm"
-									variant="outline"
-									disabled={job.status !== 'completed'}
-									onclick={() => downloadCsv(job)}
-								>
-									<Icon name="download" class="text-[16px] opacity-60" />
-									Download CSV
-								</Button>
+						<ButtonGroup.Root>
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={job.status !== 'completed'}
+								onclick={() => downloadCsv(job)}
+							>
+								<Icon name="download" class="text-[16px] opacity-60" />
+								Download CSV
+							</Button>
+							{#if job.type !== 'crm'}
+								<!-- CRM runs are already synced back — no manual export. -->
 								<Button size="icon-sm" variant="outline" aria-label="Export to HubSpot">
 									<Icon name="custom-hubspot" />
 								</Button>
-							</ButtonGroup.Root>
-						{/if}
+							{/if}
+						</ButtonGroup.Root>
 					</div>
 				</header>
 

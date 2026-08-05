@@ -227,6 +227,10 @@ export interface EnrichmentJob {
 	progress: number;
 	/** List the job was started in (or its people were added to), if any. */
 	listId?: string;
+	/** Display name overriding the source-based default (automation runs). */
+	name?: string;
+	/** CRM automation this job is a run of, if any. */
+	automationId?: string;
 }
 
 /** Short source labels used to build job names. */
@@ -239,8 +243,10 @@ const SOURCE_NAME_LABELS: Record<string, string> = {
  * "CSV enrichment", "Manual enrichment", "Search enrichment", "HubSpot
  * enrichment" — and reverse lookups keep their type in the name
  * ("CSV reverse lookup"), since their input is emails, not leads.
+ * Automation runs carry their automation's name instead.
  */
 export function enrichmentJobName(job: EnrichmentJob): string {
+	if (job.name) return job.name;
 	const source = SOURCE_NAME_LABELS[job.source] ?? job.source;
 	return `${source} ${job.type === 'reverse-lookup' ? 'reverse lookup' : 'enrichment'}`;
 }
@@ -329,7 +335,7 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 1
 	},
 	{
-		// "HubSpot enrichment" — stale CRM records refreshed in place.
+		// "HubSpot enrichment" — a one-shot CRM run on stale records.
 		id: 'enr-hubspot-crm',
 		type: 'crm',
 		status: 'completed',
@@ -340,6 +346,51 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		completedAt: daysAgo(13.8),
 		providersChecked: 12,
 		progress: 1
+	},
+	{
+		// Latest run of the seeded scheduled CRM automation (daily at 8 AM).
+		id: 'enr-auto-stale-1',
+		type: 'crm',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail'],
+		source: 'HubSpot',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(0.25),
+		completedAt: daysAgo(0.24),
+		providersChecked: 17,
+		progress: 1,
+		name: 'Stale SQLs refresh',
+		automationId: 'auto-stale-sqls'
+	},
+	{
+		// The previous day's run of the same scheduled automation.
+		id: 'enr-auto-stale-2',
+		type: 'crm',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail'],
+		source: 'HubSpot',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(1.25),
+		completedAt: daysAgo(1.24),
+		providersChecked: 16,
+		progress: 1,
+		name: 'Stale SQLs refresh',
+		automationId: 'auto-stale-sqls'
+	},
+	{
+		// A run of the automatic CRM automation, fired when new records matched.
+		id: 'enr-auto-mql-1',
+		type: 'crm',
+		status: 'completed',
+		targets: ['workEmail'],
+		source: 'HubSpot',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(0.55),
+		completedAt: daysAgo(0.54),
+		providersChecked: 11,
+		progress: 1,
+		name: 'New MQLs auto-enrich',
+		automationId: 'auto-new-mqls'
 	},
 	{
 		// "API enrichment" — programmatic run from the customer's backend.
@@ -854,6 +905,10 @@ function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
 	if (listIds.includes('enzos-list') && index % 3 !== 0) ids.push('enr-q3-outbound');
 	if (index % 7 === 3) ids.push('enr-webinar-emails');
 	if (index % 11 === 7) ids.push('enr-hubspot-crm');
+	// CRM automation runs — small daily batches from the seeded automations.
+	if (index % 23 === 6) ids.push('enr-auto-stale-1');
+	if (index % 23 === 15) ids.push('enr-auto-stale-2');
+	if (index % 29 === 10) ids.push('enr-auto-mql-1');
 	if (index % 8 === 1) ids.push('enr-api-signups');
 	if (index % 10 === 6) ids.push('enr-zapier-inbound');
 	if (index % 13 === 4) ids.push('enr-make-support');
@@ -1081,8 +1136,7 @@ export function listPath(list: ContactList): string {
 export function jobLeadsPath(job: EnrichmentJob): string {
 	const list = db.lists.find((candidate) => candidate.id === job.listId);
 	const target =
-		list &&
-		contactsInEnrichment(job.id).every((contact) => contact.listIds.includes(list.id))
+		list && contactsInEnrichment(job.id).every((contact) => contact.listIds.includes(list.id))
 			? listPath(list)
 			: basePath('people');
 	return `${target}?job=${job.id}`;
@@ -1394,7 +1448,8 @@ function startJob(
 	contacts: Contact[],
 	targets: EnrichmentTarget[],
 	source: string,
-	listId?: string
+	listId?: string,
+	extras?: Pick<EnrichmentJob, 'name' | 'automationId'>
 ): EnrichmentJob {
 	const id = uniqueId('enr');
 	// $state so the ticker's writes (progress, status) are reactive. Pushing
@@ -1410,7 +1465,8 @@ function startJob(
 		createdAt: new Date().toISOString(),
 		providersChecked: 15 + (hashString(id) % 10),
 		progress: 0,
-		listId
+		listId,
+		...extras
 	});
 	db.enrichments.push(job);
 	for (const contact of contacts) {
@@ -1434,6 +1490,22 @@ export function startContactsEnrichment(
 	listId?: string
 ): EnrichmentJob {
 	return startJob('contact-info', contacts, targets, source, listId);
+}
+
+/**
+ * Starts a CRM enrichment run on leads materialized from CRM records —
+ * either a one-shot run or one execution of a CRM automation (which then
+ * carries the automation's name and id).
+ */
+export function startCrmEnrichmentJob(
+	contacts: Contact[],
+	targets: EnrichmentTarget[],
+	options?: { listId?: string; name?: string; automationId?: string }
+): EnrichmentJob {
+	return startJob('crm', contacts, targets, 'HubSpot', options?.listId, {
+		name: options?.name,
+		automationId: options?.automationId
+	});
 }
 
 /** Minimal person input from the manual/CSV enrichment flow. */
@@ -1535,7 +1607,17 @@ export function retryEnrichment(job: EnrichmentJob): EnrichmentJob {
 	// wrong for a retry, whose people may have deliberately moved lists
 	// since the original run. The association is carried over as provenance
 	// only, without touching memberships.
-	const next = startJob(job.type, contactsInEnrichment(job.id), job.targets, job.source);
+	const next = startJob(
+		job.type,
+		contactsInEnrichment(job.id),
+		job.targets,
+		job.source,
+		undefined,
+		{
+			name: job.name,
+			automationId: job.automationId
+		}
+	);
 	next.listId = job.listId;
 	return next;
 }

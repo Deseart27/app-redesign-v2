@@ -30,6 +30,12 @@ export const NAV_ITEMS: NavItem[] = [
 		description: 'Enrich people with verified mobile numbers, emails and complete B2B profile.'
 	},
 	{
+		label: 'CRM Enrichments',
+		href: `${BASE_PATH}/crm`,
+		icon: 'folder_shared',
+		description: 'Keep your CRM enriched — one-shot, scheduled or automatic enrichments.'
+	},
+	{
 		label: 'API & Integrations',
 		href: `${BASE_PATH}/integrations`,
 		icon: 'extension',
