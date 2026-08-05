@@ -8,9 +8,10 @@
 
 <!-- Home: CTAs on top, the enrichment history below — like the production
      app. Opening a job navigates to /v1/enrichments/[jobId]. -->
-<!-- 68px = top nav (56px) + bottom margin (12px) -->
+<!-- --page-offset = surrounding chrome, set by the v1 layout per nav design
+     (68px navbar: 56px top nav + 12px bottom margin; 24px sidebar). -->
 <div
-	class="mb-3 flex h-[calc(100dvh-68px)] overflow-clip rounded-xl border border-border bg-white shadow-xs"
+	class="mb-3 flex h-[calc(100dvh-var(--page-offset,68px))] overflow-clip rounded-xl border border-border bg-white shadow-xs"
 >
 	<EnrichmentsHome />
 </div>

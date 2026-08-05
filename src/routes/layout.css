@@ -64,12 +64,21 @@
 	--accent: var(--grey-50);
 	--accent-foreground: var(--grey-900);
 
-	--destructive: var(--color-red-500); /* #e54b4f; */
+	--destructive: var(--color-red-500);
 	--destructive-foreground: #ffffff;
 
 	--border: var(--grey-200);
 	--input: var(--grey-200);
 	--ring: var(--brand-400);
+
+	--sidebar: var(--grey-50);
+	--sidebar-foreground: var(--grey-900);
+	--sidebar-primary: var(--brand-700);
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: var(--grey-100);
+	--sidebar-accent-foreground: var(--grey-900);
+	--sidebar-border: var(--grey-200);
+	--sidebar-ring: var(--brand-700);
 
 	--chart-1: var(--brand-200);
 	--chart-2: var(--brand-300);
