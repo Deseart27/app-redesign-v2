@@ -103,7 +103,7 @@
 	const MIN_WIDTH = $derived(88 + columns.length * 220 + 130);
 	const ROWS_PER_PAGE_OPTIONS = [25, 50, 100];
 
-	let rowsPerPage = $state(100);
+	let rowsPerPage = $state(25);
 	let pageIndex = $state(0);
 
 	const pageCount = $derived(Math.max(1, Math.ceil(rows.length / rowsPerPage)));
