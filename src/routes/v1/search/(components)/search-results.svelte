@@ -109,10 +109,10 @@
 		tab === 'people' ? people.map((person) => person.id) : companies.map((company) => company.id)
 	);
 
-	// Same sizing as the leads data table: 112px checkbox + row actions
+	// Same sizing as the leads data table: 88px checkbox + row actions
 	// column, 220px data columns.
-	const GRID_TEMPLATE = $derived(`112px repeat(${columns.length}, 220px)`);
-	const MIN_WIDTH = $derived(112 + columns.length * 220);
+	const GRID_TEMPLATE = $derived(`88px repeat(${columns.length}, 220px)`);
+	const MIN_WIDTH = $derived(88 + columns.length * 220);
 
 	const allSelected = $derived(rowIds.length > 0 && rowIds.every((id) => selected.has(id)));
 	const someSelected = $derived(rowIds.some((id) => selected.has(id)));
@@ -188,9 +188,9 @@
 	}
 
 	// --- Row actions (revealed on row hover, in the checkbox cell) ---------
-	// Keeps the action strip visible while its list dropdown is open, even
+	// Keeps the action strip visible while its "More" menu is open, even
 	// once the pointer leaves the row.
-	let listMenuRowId = $state<string | null>(null);
+	let actionsMenuRowId = $state<string | null>(null);
 	// "New list" shows a draft form; the list is only created on confirm.
 	let creatingList = $state(false);
 	let draft = $state(newListDraft());
@@ -201,7 +201,7 @@
 
 	function addRowToList(id: string, list: ContactList) {
 		onAddToList([id], list);
-		listMenuRowId = null;
+		actionsMenuRowId = null;
 	}
 </script>
 
@@ -210,13 +210,13 @@
 		class={cn(
 			'ml-auto flex items-center gap-0.5 opacity-0 transition-opacity',
 			'pointer-events-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
-			listMenuRowId === id && 'pointer-events-auto opacity-100'
+			actionsMenuRowId === id && 'pointer-events-auto opacity-100'
 		)}
 	>
 		<DropdownMenu.Root
-			open={listMenuRowId === id}
+			open={actionsMenuRowId === id}
 			onOpenChange={(open) => {
-				listMenuRowId = open ? id : null;
+				actionsMenuRowId = open ? id : null;
 				if (open) {
 					creatingList = false;
 					draft = newListDraft();
@@ -232,52 +232,52 @@
 									variant="ghost"
 									size="icon-xs"
 									class="size-6"
-									aria-label={`Add ${name} to a list`}
+									aria-label={`Actions for ${name}`}
 									{...props}
 								>
-									<Icon name="playlist_add" class="text-base text-grey-600" />
+									<Icon name="more_horiz" class="text-base text-grey-600" />
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
 					{/snippet}
 				</Tooltip.Trigger>
-				<Tooltip.Content side="top">Add to a list</Tooltip.Content>
+				<Tooltip.Content side="top">Actions</Tooltip.Content>
 			</Tooltip.Root>
-			<DropdownMenu.Content align="start" class="w-64">
-				<ListPicker {lists} bind:draft bind:creating={creatingList}>
-					{#snippet item(list)}
-						<DropdownMenu.Item onclick={() => addRowToList(id, list)}>
-							<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
-							<span class="truncate">{list.name}</span>
-						</DropdownMenu.Item>
-					{/snippet}
-					{#snippet formFooter()}
-						<div class="flex justify-end p-1">
-							<Button size="sm" onclick={() => addRowToList(id, createList(listType, draft))}>
-								Add to list
-							</Button>
-						</div>
-					{/snippet}
-				</ListPicker>
+			<DropdownMenu.Content align="start" class="w-56">
+				<DropdownMenu.Sub>
+					<DropdownMenu.SubTrigger>
+						<Icon name="playlist_add" class="text-grey-600" />
+						Add to list
+					</DropdownMenu.SubTrigger>
+					<DropdownMenu.SubContent class="w-64">
+						<ListPicker {lists} bind:draft bind:creating={creatingList}>
+							{#snippet item(list)}
+								<DropdownMenu.Item onclick={() => addRowToList(id, list)}>
+									<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
+									<span class="truncate">{list.name}</span>
+								</DropdownMenu.Item>
+							{/snippet}
+							{#snippet formFooter()}
+								<div class="flex justify-end p-1">
+									<Button size="sm" onclick={() => addRowToList(id, createList(listType, draft))}>
+										Add to list
+									</Button>
+								</div>
+							{/snippet}
+						</ListPicker>
+					</DropdownMenu.SubContent>
+				</DropdownMenu.Sub>
+				<DropdownMenu.Item
+					onclick={() => {
+						onPushToCrm([id]);
+						actionsMenuRowId = null;
+					}}
+				>
+					<Icon name="custom-hubspot" />
+					Push to HubSpot
+				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						variant="ghost"
-						size="icon-xs"
-						class="size-6"
-						aria-label={`Push ${name} to HubSpot`}
-						onclick={() => onPushToCrm([id])}
-					>
-						<Icon name="custom-hubspot" class="text-sm" />
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content side="top">Push to HubSpot</Tooltip.Content>
-		</Tooltip.Root>
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}

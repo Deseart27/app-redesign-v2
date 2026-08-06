@@ -9,3 +9,9 @@ export const filtersUi = $state({
 	people: [] as ColumnFilter[],
 	company: [] as ColumnFilter[]
 });
+
+/** The CRM section's own set — its columns filter CRM contacts, not leads. */
+export const crmFiltersUi = $state({
+	people: [] as ColumnFilter[],
+	company: [] as ColumnFilter[]
+});

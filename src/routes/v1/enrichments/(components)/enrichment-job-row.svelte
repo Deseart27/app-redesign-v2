@@ -8,8 +8,10 @@
 	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
 	import {
 		contactsInEnrichment,
+		crmDb,
 		db,
 		enrichmentJobName,
+		enrichmentSourceJobName,
 		enrichmentStats,
 		formatCount,
 		jobLeadsPath,
@@ -18,14 +20,17 @@
 		type EnrichmentJob,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
+	import { integrationMeta } from '../../(components)/enrichment-sources';
 	import ListIcon from '../../(components)/list-icon.svelte';
 
 	/**
-	 * One job row of the enrichment history — shared between the Enrichments
-	 * home and the CRM Enrichments page. The whole row opens the job's
-	 * people in Leads; the trailing menu holds the job actions.
+	 * One job row of the enrichment history. The whole row opens the job's
+	 * people — in Leads, or in the CRM section for CRM runs; the trailing
+	 * menu holds the job actions.
 	 */
 	let { job }: { job: EnrichmentJob } = $props();
+
+	const rowHref = $derived(jobLeadsPath(job));
 
 	/** Found-count chips per target, matching the tables' field colors. */
 	const FIELD_META: Record<EnrichmentTarget, { icon: string; label: string }> = {
@@ -77,16 +82,35 @@
 	}
 
 	const stats = $derived(enrichmentStats(job));
-	const jobList = $derived(db.lists.find((list) => list.id === job.listId));
+
+	// CRM jobs are started on HubSpot lists, which live in the CRM mirror.
+	const jobList = $derived(
+		(job.type === 'crm' ? crmDb.lists : db.lists).find((list) => list.id === job.listId)
+	);
+
+	// Jobs that came in through an integration lead with the tool's logo
+	// instead of a list icon — the run belongs to that tool, not to a list.
+	const integration = $derived(integrationMeta(job.source));
+
+	// CRM jobs are named after their HubSpot list; once the crumb shows the
+	// list, repeating that name as the title would read "Stale SQLs › Stale
+	// SQLs" — fall back to the source-based name instead.
+	const title = $derived(
+		job.type === 'crm' && jobList ? enrichmentSourceJobName(job) : enrichmentJobName(job)
+	);
 </script>
 
 <article class="relative flex h-14 items-center gap-3 px-4 hover:bg-muted/50">
-	<!-- Stretched link: the whole row opens the job's people in Leads. -->
-	<a href={jobLeadsPath(job)} class="absolute inset-0">
-		<span class="sr-only">Open {enrichmentJobName(job)} in Leads</span>
+	<!-- Stretched link: the whole row opens the job. -->
+	<a href={rowHref} class="absolute inset-0">
+		<span class="sr-only">Open {enrichmentJobName(job)}</span>
 	</a>
 
-	{#if jobList}
+	{#if integration}
+		<span class="flex size-5 shrink-0 items-center justify-center rounded-[4px] {integration.chip}">
+			<Icon name={integration.icon} class="text-[13px]" />
+		</span>
+	{:else if jobList}
 		<ListIcon icon={jobList.icon} color={jobList.color} class="size-5 rounded-[4px]" />
 	{:else}
 		<!-- Same "no list" placeholder as the Add to list dropdown. -->
@@ -108,7 +132,7 @@
 			<Icon name="chevron_right" class="shrink-0 text-[14px] text-grey-500" />
 		{/if}
 		<span class="truncate text-sm font-medium text-grey-950">
-			{enrichmentJobName(job)}
+			{title}
 		</span>
 		<span class="ml-0.5 shrink-0 text-xs text-grey-500">
 			{relativeTime(job.createdAt)} · {job.createdBy.split(' ')[0]}
@@ -172,7 +196,7 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="w-44">
-			<DropdownMenu.Item onclick={() => goto(jobLeadsPath(job))}>
+			<DropdownMenu.Item onclick={() => goto(rowHref)}>
 				<Icon name="table_view" class="text-grey-600" />
 				View enrichment
 			</DropdownMenu.Item>

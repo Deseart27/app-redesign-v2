@@ -5,9 +5,6 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import {
 		addToList,
-		createList,
-		db,
-		listPath,
 		removeFromList,
 		type Company,
 		type Contact,
@@ -17,6 +14,7 @@
 	import ListIcon from '../../(components)/list-icon.svelte';
 	import ListPicker from '../../(components)/list-picker.svelte';
 	import { newListDraft } from '../../(components)/new-list-form.svelte';
+	import { getSurface } from './surface';
 
 	/**
 	 * Gmail-labels-style list membership editor for a set of records: each
@@ -35,11 +33,13 @@
 		onCreated?: () => void;
 	} = $props();
 
+	const surface = getSurface();
+
 	// "New list" shows a draft form; the list is only created on confirm.
 	let creating = $state(false);
 	let draft = $state(newListDraft());
 
-	const lists = $derived(db.lists.filter((list) => list.type === type));
+	const lists = $derived(surface.lists.filter((list) => list.type === type));
 
 	function entityLabel(count: number): string {
 		if (type === 'company') return count === 1 ? 'company' : 'companies';
@@ -61,17 +61,17 @@
 		} else {
 			for (const member of members) addToList(member, list.id);
 			toast.success(`Added ${label} to “${list.name}”`, {
-				action: { label: 'View list', onClick: () => goto(listPath(list)) }
+				action: { label: 'View list', onClick: () => goto(surface.listPath(list)) }
 			});
 		}
 	}
 
 	function createListAndAdd() {
-		const list = createList(type, draft);
+		const list = surface.createList(type, draft);
 		for (const member of members) addToList(member, list.id);
 		onCreated?.();
 		toast.success(`Added ${members.length} ${entityLabel(members.length)} to “${list.name}”`, {
-			action: { label: 'View list', onClick: () => goto(listPath(list)) }
+			action: { label: 'View list', onClick: () => goto(surface.listPath(list)) }
 		});
 	}
 </script>

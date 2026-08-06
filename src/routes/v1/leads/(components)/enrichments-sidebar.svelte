@@ -3,10 +3,12 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { db } from '$lib/data/contacts.svelte';
 	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
 	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { getSurface } from './surface';
+
+	const surface = getSurface();
 
 	// Newest first. Jobs and lists are only related through their people:
 	// the all-people page shows every job, a list page shows the jobs at
@@ -15,12 +17,12 @@
 		const listId = page.params.listId;
 		const inList = listId
 			? new Set(
-					db.contacts.flatMap((contact) =>
+					surface.contacts.flatMap((contact) =>
 						contact.listIds.includes(listId) ? contact.enrichmentIds : []
 					)
 				)
 			: null;
-		return db.enrichments
+		return surface.jobs
 			.filter((job) => !inList || inList.has(job.id))
 			.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 	});

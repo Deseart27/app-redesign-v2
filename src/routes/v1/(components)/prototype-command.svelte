@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Command from '$lib/components/ui/command';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import { CRM_SYNC_STATUSES, crmSync } from './crm-sync.svelte';
 	import { NAV_DESIGNS, prototypeSettings } from './prototype-settings.svelte';
 
 	let open = $state(false);
@@ -37,6 +38,18 @@
 						class={['text-[16px]', active ? 'text-primary' : 'opacity-60']}
 					/>
 					{design.label}
+				</Command.Item>
+			{/each}
+		</Command.Group>
+		<Command.Group heading="CRM sync state">
+			{#each CRM_SYNC_STATUSES as status (status.id)}
+				{@const active = status.id === crmSync.status}
+				<Command.Item onSelect={() => run(() => (crmSync.status = status.id))}>
+					<Icon
+						name={active ? 'radio_button_checked' : 'radio_button_unchecked'}
+						class={['text-[16px]', active ? 'text-primary' : 'opacity-60']}
+					/>
+					{status.label}
 				</Command.Item>
 			{/each}
 		</Command.Group>

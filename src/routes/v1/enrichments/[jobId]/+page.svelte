@@ -18,6 +18,7 @@
 		retryEnrichment,
 		type EnrichmentJob
 	} from '$lib/data/contacts.svelte';
+	import { sourceMeta } from '../../(components)/enrichment-sources';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import ListMembershipMenu from '../../leads/(components)/list-membership-menu.svelte';
 	import PeopleTable from '../../leads/(components)/people-table.svelte';
@@ -26,23 +27,6 @@
 
 	const job = $derived(db.enrichments.find(({ id }) => id === page.params.jobId) ?? null);
 	const members = $derived(job ? contactsInEnrichment(job.id) : []);
-
-	/** Leading icon chip per job source — same iconography as the timeline. */
-	const SOURCE_META: Record<string, { icon: string; chip: string }> = {
-		Manual: { icon: 'edit', chip: 'bg-pink-100 text-pink-500' },
-		'CSV upload': { icon: 'upload_file', chip: 'bg-green-100 text-green-600' },
-		Search: { icon: 'search', chip: 'bg-blue-100 text-blue-500' },
-		API: { icon: 'code', chip: 'bg-grey-800 text-white' },
-		Zapier: { icon: 'custom-zapier', chip: 'bg-orange-100' },
-		Make: { icon: 'custom-make', chip: 'bg-purple-100' },
-		n8n: { icon: 'custom-n8n', chip: 'bg-pink-100' },
-		MCP: { icon: 'custom-mcp', chip: 'bg-yellow-100' },
-		HubSpot: { icon: 'custom-hubspot', chip: 'bg-orange-100' }
-	};
-
-	function sourceMeta(source: string): { icon: string; chip: string } {
-		return SOURCE_META[source] ?? SOURCE_META.Manual;
-	}
 
 	// The URL owns the selection here, but the timeline and details sidebar
 	// read the shared state — adopt the param (before effects, so the

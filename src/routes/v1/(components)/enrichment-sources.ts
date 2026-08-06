@@ -35,6 +35,33 @@ const SOURCE_LABELS: ReadonlyMap<string, string> = new Map(
 	)
 );
 
+/** Leading icon chip per job source — where the enriched people came from. */
+export const SOURCE_META: Record<string, { icon: string; chip: string }> = {
+	Manual: { icon: 'edit', chip: 'bg-pink-100 text-pink-500' },
+	'CSV upload': { icon: 'upload_file', chip: 'bg-green-100 text-green-600' },
+	Search: { icon: 'search', chip: 'bg-blue-100 text-blue-500' },
+	API: { icon: 'code', chip: 'bg-grey-900 text-white' },
+	Zapier: { icon: 'custom-zapier', chip: 'bg-orange-100' },
+	Make: { icon: 'custom-make', chip: 'bg-purple-100' },
+	n8n: { icon: 'custom-n8n', chip: 'bg-pink-100' },
+	MCP: { icon: 'custom-mcp', chip: 'bg-grey-100' },
+	HubSpot: { icon: 'custom-hubspot', chip: 'bg-orange-100' }
+};
+
+export function sourceMeta(source: string): { icon: string; chip: string } {
+	return SOURCE_META[source] ?? SOURCE_META.Manual;
+}
+
+/**
+ * The source's chip when the job came in through API & integrations —
+ * integration jobs lead with their tool's logo instead of a list icon.
+ * Hands-on sources (Manual, CSV, Search) return null.
+ */
+export function integrationMeta(source: string): { icon: string; chip: string } | null {
+	const integration = SOURCE_GROUPS.at(-1)?.options.some((option) => option.value === source);
+	return integration ? sourceMeta(source) : null;
+}
+
 /** Display label for a source value, e.g. "CSV upload" → "CSV/XLSX". */
 export function sourceLabel(value: string): string {
 	return SOURCE_LABELS.get(value) ?? value;

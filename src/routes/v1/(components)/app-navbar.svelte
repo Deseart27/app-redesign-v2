@@ -7,8 +7,62 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { cn } from '$lib/utils';
-	import { BASE_PATH, NAV_ITEMS } from './nav';
+	import { crmSync, crmSyncMeta } from './crm-sync.svelte';
+	import { BASE_PATH, INTEGRATION_NAV_ITEMS, NAV_ITEMS, type NavItem } from './nav';
 </script>
+
+{#snippet navTab(item: NavItem, integration: boolean = false)}
+	{@const active = page.url.pathname.startsWith(item.href)}
+	{@const sync = integration ? crmSyncMeta(crmSync.status) : null}
+	<Tooltip.Root>
+		<Tooltip.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="ghost"
+					class={cn('rounded-full', active && ' ', !active && 'text-muted-foreground/80')}
+					href={item.href}
+					aria-current={active ? 'page' : undefined}
+				>
+					{#if sync}
+						<!-- Logo chip like enrichment source chips, plus a sync status dot. -->
+						<span
+							class={cn(
+								'relative flex size-5 shrink-0 items-center justify-center rounded-[4px]',
+								item.chip
+							)}
+						>
+							<Icon name={item.icon} class="text-[13px]" />
+							<span
+								class={cn(
+									'absolute -right-px -bottom-px size-1.5 rounded-full ring-2 ring-white',
+									sync.dot
+								)}
+								role="status"
+								aria-label={sync.label}
+							></span>
+						</span>
+					{/if}
+					{item.label}
+				</Button>
+			{/snippet}
+		</Tooltip.Trigger>
+		<Tooltip.Content side="bottom" class="flex max-w-48 flex-col items-stretch gap-0 p-2.5 text-xs">
+			<p>{item.description}</p>
+			{#if sync}
+				<!-- Connection state footer: status, details, date. -->
+				<div class="mt-2 flex flex-col gap-1 border-t border-background/20 pt-2">
+					<span class="flex items-center gap-1.5 font-medium">
+						<span class={cn('size-1.5 rounded-full', sync.dot)}></span>
+						{sync.label}
+					</span>
+					<p class="opacity-70">{sync.detail}</p>
+					<p class="opacity-50">{sync.timestamp}</p>
+				</div>
+			{/if}
+		</Tooltip.Content>
+	</Tooltip.Root>
+{/snippet}
 
 <nav class="inline-flex h-14 items-center justify-between gap-0">
 	<div class="flex items-center">
@@ -22,25 +76,13 @@
 
 		<Tooltip.Provider delayDuration={300}>
 			{#each NAV_ITEMS as item (item.href)}
-				{@const active = page.url.pathname.startsWith(item.href)}
-				<Tooltip.Root>
-					<Tooltip.Trigger>
-						{#snippet child({ props })}
-							<Button
-								{...props}
-								variant="ghost"
-								class={cn('rounded-full', active && ' ', !active && 'text-muted-foreground/80')}
-								href={item.href}
-								aria-current={active ? 'page' : undefined}
-							>
-								{item.label}
-							</Button>
-						{/snippet}
-					</Tooltip.Trigger>
-					<Tooltip.Content side="bottom" class="max-w-48 p-2.5 text-xs">
-						<p>{item.description}</p>
-					</Tooltip.Content>
-				</Tooltip.Root>
+				{@render navTab(item)}
+			{/each}
+
+			<!-- Connected integrations get their own tabs, logo first. -->
+			<div class="mx-2 h-5 w-px shrink-0 bg-grey-400"></div>
+			{#each INTEGRATION_NAV_ITEMS as item (item.href)}
+				{@render navTab(item, true)}
 			{/each}
 		</Tooltip.Provider>
 	</div>

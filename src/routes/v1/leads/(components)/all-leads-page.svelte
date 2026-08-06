@@ -4,40 +4,42 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Empty from '$lib/components/ui/empty';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { db, type ListType } from '$lib/data/contacts.svelte';
+	import type { ListType } from '$lib/data/contacts.svelte';
 	import ColumnFilters from './column-filters.svelte';
 	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import { activeFilters, matchesFilters } from './filters';
-	import { filtersUi } from './filters-state.svelte';
 	import JobBreadcrumb from './job-breadcrumb.svelte';
 	import JobStatusBanner from './job-status-banner.svelte';
 	import LeadsHeader from './leads-header.svelte';
 	import PeopleTable, { PEOPLE_COLUMNS } from './people-table.svelte';
+	import { getSurface } from './surface';
 
 	let { type }: { type: ListType } = $props();
 
+	const surface = getSurface();
+
 	// Column filters stack on top of the job filter — shared session state,
 	// so they survive navigating between lists and views.
-	const filters = $derived(filtersUi[type]);
+	const filters = $derived(surface.filters[type]);
 
 	const jobId = $derived(enrichmentUi.selectedJobId);
 	const visiblePeople = $derived(
 		type === 'people'
-			? db.contacts.filter(
+			? surface.contacts.filter(
 					(c) => (!jobId || c.enrichmentIds.includes(jobId)) && matchesFilters(c, filters)
 				)
 			: []
 	);
 	const visibleCompanies = $derived(
-		type === 'company' ? db.companies.filter((c) => matchesFilters(c, filters)) : []
+		type === 'company' ? surface.companies.filter((c) => matchesFilters(c, filters)) : []
 	);
 	const count = $derived(type === 'company' ? visibleCompanies.length : visiblePeople.length);
 
 	// A workspace without any record at all (fresh "from scratch" session)
 	// gets an onboarding empty state instead of the filtered-to-zero table.
 	const noRecords = $derived(
-		type === 'company' ? db.companies.length === 0 : db.contacts.length === 0
+		type === 'company' ? surface.companies.length === 0 : surface.contacts.length === 0
 	);
 
 	// Something is narrowing the table — column filters, or the enrichment
@@ -47,7 +49,7 @@
 	);
 
 	function clearAllFilters() {
-		filtersUi[type] = [];
+		surface.filters[type] = [];
 		enrichmentUi.selectedJobId = null;
 	}
 
@@ -74,26 +76,34 @@
 							class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
 							{...props}
 						>
-							{type === 'company' ? 'Companies' : 'People'}
+							{type === 'company' ? surface.labels.companiesTitle : surface.labels.peopleTitle}
 							<span class="font-normal text-grey-600 tabular-nums">{count}</span>
 							<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="start" class="w-54">
-					<DropdownMenu.Item>
-						<Icon name="add" class="text-grey-600" />
-						Import leads
-					</DropdownMenu.Item>
-					<DropdownMenu.Item>
-						<Icon name="search" class="text-grey-600" />
-						Find similar {type === 'company' ? 'companies' : 'people'}
-					</DropdownMenu.Item>
-					<DropdownMenu.Separator />
-					<DropdownMenu.Item>
-						<Icon name="download" class="text-grey-600" />
-						Export
-					</DropdownMenu.Item>
+					{#if surface.id === 'crm'}
+						<!-- CRM records are managed in HubSpot — no importing or exporting here. -->
+						<DropdownMenu.Item>
+							<Icon name="custom-hubspot" />
+							View in HubSpot
+						</DropdownMenu.Item>
+					{:else}
+						<DropdownMenu.Item>
+							<Icon name="add" class="text-grey-600" />
+							Import leads
+						</DropdownMenu.Item>
+						<DropdownMenu.Item>
+							<Icon name="search" class="text-grey-600" />
+							Find similar {type === 'company' ? 'companies' : 'people'}
+						</DropdownMenu.Item>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item>
+							<Icon name="download" class="text-grey-600" />
+							Export
+						</DropdownMenu.Item>
+					{/if}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		{/if}

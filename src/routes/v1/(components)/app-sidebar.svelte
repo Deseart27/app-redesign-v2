@@ -5,7 +5,9 @@
 	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar';
-	import { NAV_ITEMS } from './nav';
+	import { cn } from '$lib/utils';
+	import { crmSync, crmSyncMeta } from './crm-sync.svelte';
+	import { INTEGRATION_NAV_ITEMS, NAV_ITEMS } from './nav';
 </script>
 
 <Sidebar.Root collapsible="icon" class="border-none! **:data-[slot=sidebar-inner]:bg-transparent">
@@ -59,6 +61,43 @@
 										{...props}
 									>
 										<Icon name={item.icon} class={['text-[16px] opacity-30']} />
+										<span>{item.label}</span>
+									</a>
+								{/snippet}
+							</Sidebar.MenuButton>
+						</Sidebar.MenuItem>
+					{/each}
+
+					<!-- Connected integrations get their own tabs, logo first. -->
+					<Sidebar.Separator class="my-1" />
+					{#each INTEGRATION_NAV_ITEMS as item (item.href)}
+						{@const active = page.url.pathname.startsWith(item.href)}
+						{@const sync = crmSyncMeta(crmSync.status)}
+						<Sidebar.MenuItem>
+							<Sidebar.MenuButton isActive={active} tooltipContent={item.label}>
+								{#snippet child({ props })}
+									<a
+										href={resolve(item.href)}
+										aria-current={active ? 'page' : undefined}
+										{...props}
+									>
+										<!-- Logo chip like enrichment source chips, plus a sync status dot. -->
+										<span
+											class={cn(
+												'relative flex size-5 shrink-0 items-center justify-center rounded-[4px]',
+												item.chip
+											)}
+										>
+											<Icon name={item.icon} class="text-[13px]" />
+											<span
+												class={cn(
+													'absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-white',
+													sync.dot
+												)}
+												role="status"
+												aria-label={sync.label}
+											></span>
+										</span>
 										<span>{item.label}</span>
 									</a>
 								{/snippet}

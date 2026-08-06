@@ -13,15 +13,10 @@
 	import * as Popover from '$lib/components/ui/popover';
 	import {
 		addToList,
-		basePath,
-		createList,
 		CURRENT_USER,
-		db,
-		deleteList,
 		formatCount,
 		LIST_COLORS,
 		LIST_ICONS,
-		listPath,
 		removeFromList,
 		touchList,
 		type ContactList,
@@ -30,17 +25,20 @@
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
 	import ListIcon from '../../(components)/list-icon.svelte';
+	import { getSurface } from './surface';
+
+	const surface = getSurface();
 
 	let search = $state('');
 
-	const TABS: Array<{ type: ListType; label: string; href: string }> = [
-		{ type: 'people', label: 'People', href: basePath('people') },
-		{ type: 'company', label: 'Companies', href: basePath('company') }
-	];
+	const TABS = $derived<Array<{ type: ListType; label: string; href: string }>>([
+		{ type: 'people', label: surface.labels.people, href: surface.basePath('people') },
+		{ type: 'company', label: surface.labels.companies, href: surface.basePath('company') }
+	]);
 
 	// The active tab is the URL section — the single source of truth.
 	const listType = $derived<ListType>(
-		page.url.pathname.startsWith(basePath('company')) ? 'company' : 'people'
+		page.url.pathname.startsWith(surface.basePath('company')) ? 'company' : 'people'
 	);
 
 	// No list in the URL means the section root ("All") view is active.
@@ -61,7 +59,7 @@
 	let countMin = $state('');
 	let countMax = $state('');
 
-	const owners = $derived([...new Set(db.lists.map((list) => list.owner))]);
+	const owners = $derived([...new Set(surface.lists.map((list) => list.owner))]);
 	const activeFilterCount = $derived(
 		(ownerFilter.size > 0 ? 1 : 0) +
 			(createdFilter ? 1 : 0) +
@@ -99,7 +97,7 @@
 	}
 
 	const visibleLists = $derived(
-		db.lists
+		surface.lists
 			.filter(
 				(list) =>
 					list.type === listType &&
@@ -114,7 +112,7 @@
 
 	// Only search/filters hiding every list gets an empty state — a workspace
 	// without lists just shows the "All" item with the New list button below.
-	const hasLists = $derived(db.lists.some((list) => list.type === listType));
+	const hasLists = $derived(surface.lists.some((list) => list.type === listType));
 	const narrowing = $derived(search.trim() !== '' || activeFilterCount > 0);
 
 	function resetSearchAndFilters() {
@@ -123,13 +121,13 @@
 	}
 
 	function memberCount(list: { id: string; type: ListType }): number {
-		const members = list.type === 'company' ? db.companies : db.contacts;
+		const members = list.type === 'company' ? surface.companies : surface.contacts;
 		return members.filter((member) => member.listIds.includes(list.id)).length;
 	}
 
 	function onNewList() {
-		const list = createList(listType);
-		goto(listPath(list));
+		const list = surface.createList(listType);
+		goto(surface.listPath(list));
 	}
 
 	// --- Bulk selection ---------------------------------------------------
@@ -149,7 +147,7 @@
 	}
 
 	const moveTargets = $derived(
-		db.lists.filter((list) => list.type === listType && !selectedIds.has(list.id))
+		surface.lists.filter((list) => list.type === listType && !selectedIds.has(list.id))
 	);
 
 	function entityLabel(count: number): string {
@@ -160,7 +158,7 @@
 	/** Moves every member of the selected lists into `target` — or, with no
 	 * target, just out of the selected lists (they stay under "All"). */
 	function moveMembersTo(target: ContactList | null) {
-		const pool = listType === 'company' ? db.companies : db.contacts;
+		const pool = listType === 'company' ? surface.companies : surface.contacts;
 		const members = pool.filter((member) => member.listIds.some((id) => selectedIds.has(id)));
 		for (const member of members) {
 			for (const id of selectedIds) removeFromList(member, id);
@@ -170,7 +168,7 @@
 		const label = `${members.length} ${entityLabel(members.length)}`;
 		if (target) {
 			toast.success(`Moved ${label} to “${target.name}”`, {
-				action: { label: 'View list', onClick: () => goto(listPath(target)) }
+				action: { label: 'View list', onClick: () => goto(surface.listPath(target)) }
 			});
 		} else {
 			toast.success(`Moved ${label} out of their lists`);
@@ -186,18 +184,18 @@
 		const wasActive = lists.some((list) => list.id === page.params.listId);
 		for (const list of lists) {
 			selectedIds.delete(list.id);
-			deleteList(list.id);
+			surface.deleteList(list.id);
 		}
 		pendingDelete = [];
 		toast.success(
 			lists.length === 1 ? `Deleted “${lists[0].name}”` : `Deleted ${lists.length} lists`
 		);
-		if (wasActive) goto(basePath(listType));
+		if (wasActive) goto(surface.basePath(listType));
 	}
 
 	// --- Edit popover (name and color) --------------------------------------
 	let editingId = $state<string | null>(null);
-	const editingList = $derived(db.lists.find((list) => list.id === editingId));
+	const editingList = $derived(surface.lists.find((list) => list.id === editingId));
 	const colors = Object.keys(LIST_COLORS) as ListColor[];
 
 	function commitName(list: ContactList, value: string) {
@@ -374,7 +372,7 @@
 		<nav class="flex flex-col gap-0.5 p-3 pb-0">
 			<!-- "All" is the section root (no list selected) — the default view. -->
 			<a
-				href={basePath(listType)}
+				href={surface.basePath(listType)}
 				aria-current={allActive ? 'page' : undefined}
 				class={cn(
 					'flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
@@ -390,10 +388,12 @@
 				</span>
 				<span class="flex min-w-0 flex-1 flex-col">
 					<span class="truncate text-sm font-medium text-grey-950">
-						{listType === 'company' ? 'All companies' : 'All people'}
+						{listType === 'company' ? surface.labels.allCompanies : surface.labels.allPeople}
 					</span>
 					<span class="truncate text-xs text-grey-600">
-						{listType === 'company' ? 'Every company' : 'Everyone'} in your workspace
+						{listType === 'company'
+							? surface.labels.allCompaniesDescription
+							: surface.labels.allPeopleDescription}
 					</span>
 				</span>
 				<span
@@ -404,7 +404,9 @@
 						class="text-[14px] text-grey-600 opacity-60"
 					/>
 					<span class="text-xs font-medium text-grey-700 tabular-nums">
-						{formatCount(listType === 'company' ? db.companies.length : db.contacts.length)}
+						{formatCount(
+							listType === 'company' ? surface.companies.length : surface.contacts.length
+						)}
 					</span>
 				</span>
 			</a>
@@ -435,7 +437,7 @@
 						{#snippet child({ props })}
 							<a
 								{...props}
-								href={active ? basePath(list.type) : listPath(list)}
+								href={active ? surface.basePath(list.type) : surface.listPath(list)}
 								data-list-id={list.id}
 								class={cn(
 									'group flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 transition-colors',
@@ -444,7 +446,10 @@
 								)}
 								onclick={(event) => {
 									// A click on the checkbox toggles selection, not navigation.
-									if (event.target instanceof Element && event.target.closest('[data-slot=checkbox]')) {
+									if (
+										event.target instanceof Element &&
+										event.target.closest('[data-slot=checkbox]')
+									) {
 										event.preventDefault();
 										event.stopPropagation();
 									}
@@ -501,15 +506,23 @@
 							<Icon name="check_box" class="text-grey-600" />
 							{checked ? 'Deselect' : 'Select'}
 						</ContextMenu.Item>
-						<ContextMenu.Item onclick={() => (editingId = list.id)}>
-							<Icon name="edit" class="text-grey-600" />
-							Edit
-						</ContextMenu.Item>
-						<ContextMenu.Separator />
-						<ContextMenu.Item variant="destructive" onclick={() => (pendingDelete = [list])}>
-							<Icon name="delete" />
-							Delete
-						</ContextMenu.Item>
+						{#if surface.id === 'crm'}
+							<!-- HubSpot lists are edited, renamed and deleted in HubSpot. -->
+							<ContextMenu.Item>
+								<Icon name="custom-hubspot" />
+								View in HubSpot
+							</ContextMenu.Item>
+						{:else}
+							<ContextMenu.Item onclick={() => (editingId = list.id)}>
+								<Icon name="edit" class="text-grey-600" />
+								Edit
+							</ContextMenu.Item>
+							<ContextMenu.Separator />
+							<ContextMenu.Item variant="destructive" onclick={() => (pendingDelete = [list])}>
+								<Icon name="delete" />
+								Delete
+							</ContextMenu.Item>
+						{/if}
 					</ContextMenu.Content>
 				</ContextMenu.Root>
 			{/each}
@@ -562,21 +575,28 @@
 									<DropdownMenu.Separator />
 									{#each moveTargets as target (target.id)}
 										<DropdownMenu.Item onclick={() => moveMembersTo(target)}>
-											<ListIcon icon={target.icon} color={target.color} class="size-5 rounded-[4px]" />
+											<ListIcon
+												icon={target.icon}
+												color={target.color}
+												class="size-5 rounded-[4px]"
+											/>
 											<span class="truncate">{target.name}</span>
 										</DropdownMenu.Item>
 									{/each}
 								{/if}
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
-						<Button
-							variant="destructive"
-							size="sm"
-							onclick={() => (pendingDelete = db.lists.filter((list) => selectedIds.has(list.id)))}
-						>
-							<Icon name="delete" class="text-[16px]" />
-							Delete
-						</Button>
+						{#if surface.id !== 'crm'}
+							<Button
+								variant="destructive"
+								size="sm"
+								onclick={() =>
+									(pendingDelete = surface.lists.filter((list) => selectedIds.has(list.id)))}
+							>
+								<Icon name="delete" class="text-[16px]" />
+								Delete
+							</Button>
+						{/if}
 					</div>
 				</div>
 			{:else}
