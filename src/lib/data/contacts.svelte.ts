@@ -1731,6 +1731,60 @@ export function startCrmEnrichmentJob(
 	});
 }
 
+/**
+ * The simple CRM flow: imports a HubSpot list's contacts into the workspace
+ * as leads (reusing the lead when a record was imported before) and enriches
+ * them there. The job is a regular contact enrichment named after the list,
+ * so it opens in the Leads views ("All people" + job filter) — unlike
+ * {@link startCrmEnrichmentJob}, which runs on the CRM mirror.
+ */
+export function startCrmListEnrichment(
+	list: ContactList,
+	targets: EnrichmentTarget[]
+): EnrichmentJob {
+	const members = crmDb.contacts.filter((contact) => contact.listIds.includes(list.id));
+	const leads = members.map((mirror) => {
+		const existing = db.contacts.find((lead) => lead.id === mirror.id);
+		if (existing) return existing;
+		// Fresh copy without CRM list/job memberships — those belong to the
+		// mirror. Reading it back from the db keeps mutations reactive.
+		db.contacts.push({ ...mirror, listIds: [], enrichmentIds: [] });
+		return db.contacts[db.contacts.length - 1];
+	});
+	// No listId: HubSpot lists aren't leads lists, so the job's people open
+	// in the all-people view.
+	return startJob('contact-info', leads, targets, 'HubSpot', undefined, { name: list.name });
+}
+
+/**
+ * The simple CRM variant treats every HubSpot run as a lead import — also
+ * the mirror-style runs seeded for (or started from) the full variant.
+ * Adopting one moves its members from the CRM mirror into the workspace as
+ * leads and retypes the job to a regular contact enrichment, so its row
+ * opens in the Leads views like runs from {@link startCrmListEnrichment}.
+ */
+export function adoptCrmJobsAsLeadImports() {
+	for (const job of db.enrichments) {
+		if (job.type !== 'crm') continue;
+		for (const mirror of crmDb.contacts) {
+			const membership = mirror.enrichmentIds.indexOf(job.id);
+			if (membership === -1) continue;
+			let lead = db.contacts.find((candidate) => candidate.id === mirror.id);
+			if (!lead) {
+				db.contacts.push({ ...mirror, listIds: [], enrichmentIds: [] });
+				lead = db.contacts[db.contacts.length - 1];
+			}
+			if (!lead.enrichmentIds.includes(job.id)) lead.enrichmentIds.push(job.id);
+			// Moved, not copied — the membership must count once.
+			mirror.enrichmentIds.splice(membership, 1);
+		}
+		job.type = 'contact-info';
+		// The HubSpot list isn't a leads list; without it the job opens in
+		// the all-people view.
+		job.listId = undefined;
+	}
+}
+
 /** Minimal person input from the manual/CSV enrichment flow. */
 export interface EnrichmentPersonInput {
 	name: string;

@@ -1,8 +1,16 @@
 <script lang="ts">
 	import * as Command from '$lib/components/ui/command';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { CRM_SYNC_STATUSES, crmSync } from './crm-sync.svelte';
-	import { ENRICHMENT_DESIGNS, NAV_DESIGNS, prototypeSettings } from './prototype-settings.svelte';
+	import { CRM_SYNC_STATUSES, crmSync, type CrmSyncStatus } from './crm-sync.svelte';
+	import {
+		CRM_DESIGNS,
+		ENRICHMENT_DESIGNS,
+		NAV_DESIGNS,
+		prototypeSettings,
+		type CrmDesign,
+		type EnrichmentDesign,
+		type NavDesign
+	} from './prototype-settings.svelte';
 
 	let open = $state(false);
 
@@ -17,6 +25,53 @@
 		action();
 		open = false;
 	}
+
+	/**
+	 * One radio group of settings. `section` is the top-level group; `subgroup`
+	 * (when present) renders after it in the heading, breadcrumb-style. Real
+	 * cmdk group nesting would break search filtering — items only register
+	 * with their closest group, so a parent group with no direct items hides
+	 * (with everything in it) as soon as a search starts. The groups therefore
+	 * stay flat and only the heading is layered; section and subgroup names
+	 * double as search keywords for the items they contain.
+	 */
+	interface SettingsGroup {
+		section: string;
+		subgroup?: string;
+		options: ReadonlyArray<{ id: string; label: string }>;
+		active: () => string;
+		select: (id: string) => void;
+	}
+
+	const GROUPS: SettingsGroup[] = [
+		{
+			section: 'Navigation',
+			options: NAV_DESIGNS,
+			active: () => prototypeSettings.navDesign,
+			select: (id) => prototypeSettings.setNavDesign(id as NavDesign)
+		},
+		{
+			section: 'Lists',
+			subgroup: 'Enrichment details',
+			options: ENRICHMENT_DESIGNS,
+			active: () => prototypeSettings.enrichmentDesign,
+			select: (id) => prototypeSettings.setEnrichmentDesign(id as EnrichmentDesign)
+		},
+		{
+			section: 'CRM',
+			subgroup: 'Page variant',
+			options: CRM_DESIGNS,
+			active: () => prototypeSettings.crmDesign,
+			select: (id) => prototypeSettings.setCrmDesign(id as CrmDesign)
+		},
+		{
+			section: 'CRM',
+			subgroup: 'Sync state',
+			options: CRM_SYNC_STATUSES,
+			active: () => crmSync.status,
+			select: (id) => (crmSync.status = id as CrmSyncStatus)
+		}
+	];
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -26,44 +81,34 @@
 	title="Prototype settings"
 	description="Tweak prototype settings, like the navigation design."
 >
-	<Command.Input placeholder="Type a command or search..." />
+	<Command.Input placeholder="Search prototype settings..." />
 	<Command.List>
 		<Command.Empty>No results found.</Command.Empty>
-		<Command.Group heading="Navigation">
-			{#each NAV_DESIGNS as design (design.id)}
-				{@const active = design.id === prototypeSettings.navDesign}
-				<Command.Item onSelect={() => run(() => prototypeSettings.setNavDesign(design.id))}>
-					<Icon
-						name={active ? 'radio_button_checked' : 'radio_button_unchecked'}
-						class={['text-[16px]', active ? 'text-primary' : 'opacity-60']}
-					/>
-					{design.label}
-				</Command.Item>
-			{/each}
-		</Command.Group>
-		<Command.Group heading="Enrichment details">
-			{#each ENRICHMENT_DESIGNS as design (design.id)}
-				{@const active = design.id === prototypeSettings.enrichmentDesign}
-				<Command.Item onSelect={() => run(() => prototypeSettings.setEnrichmentDesign(design.id))}>
-					<Icon
-						name={active ? 'radio_button_checked' : 'radio_button_unchecked'}
-						class={['text-[16px]', active ? 'text-primary' : 'opacity-60']}
-					/>
-					{design.label}
-				</Command.Item>
-			{/each}
-		</Command.Group>
-		<Command.Group heading="CRM sync state">
-			{#each CRM_SYNC_STATUSES as status (status.id)}
-				{@const active = status.id === crmSync.status}
-				<Command.Item onSelect={() => run(() => (crmSync.status = status.id))}>
-					<Icon
-						name={active ? 'radio_button_checked' : 'radio_button_unchecked'}
-						class={['text-[16px]', active ? 'text-primary' : 'opacity-60']}
-					/>
-					{status.label}
-				</Command.Item>
-			{/each}
-		</Command.Group>
+		{#each GROUPS as group (group.section + '/' + (group.subgroup ?? ''))}
+			<Command.Group value={[group.section, group.subgroup].filter(Boolean).join(' ')}>
+				<div class="flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-muted-foreground">
+					{#if group.subgroup}
+						<span class="opacity-60">{group.section}</span>
+						<Icon name="chevron_right" class="text-[14px] opacity-40" />
+						<span>{group.subgroup}</span>
+					{:else}
+						{group.section}
+					{/if}
+				</div>
+				{#each group.options as option (option.id)}
+					{@const active = option.id === group.active()}
+					<Command.Item
+						keywords={[group.section, ...(group.subgroup ? [group.subgroup] : [])]}
+						onSelect={() => run(() => group.select(option.id))}
+					>
+						<Icon
+							name={active ? 'radio_button_checked' : 'radio_button_unchecked'}
+							class={['text-[16px]', active ? 'text-primary' : 'opacity-60']}
+						/>
+						{option.label}
+					</Command.Item>
+				{/each}
+			</Command.Group>
+		{/each}
 	</Command.List>
 </Command.Dialog>
