@@ -8,7 +8,6 @@
 	import {
 		addToList,
 		db,
-		jobLeadsPath,
 		leadForSearchPerson,
 		listPath,
 		saveCompanyLead,
@@ -31,7 +30,7 @@
 		type SearchTab
 	} from '$lib/data/search';
 	import type { EnrichField } from '../(components)/enrich-fields';
-	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
+	import { gotoJobLeads } from '../(components)/enrichments-state.svelte';
 	import CrmPushDialog from '../leads/(components)/crm-push-dialog.svelte';
 	import BulkActions from './(components)/bulk-actions.svelte';
 	import SearchFiltersSidebar from './(components)/search-filters-sidebar.svelte';
@@ -209,11 +208,7 @@
 			{
 				action: {
 					label: 'View in lists',
-					onClick: () => {
-						// Land on the people view already filtered by this job.
-						enrichmentUi.selectedJobId = job.id;
-						goto(jobLeadsPath(job));
-					}
+					onClick: () => gotoJobLeads(job)
 				}
 			}
 		);

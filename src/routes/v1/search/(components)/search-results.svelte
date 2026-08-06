@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { SvelteSet } from 'svelte/reactivity';
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
@@ -14,7 +13,6 @@
 		createList,
 		db,
 		fieldAttempted,
-		jobLeadsPath,
 		fieldPending,
 		fieldValues,
 		leadForSearchPerson,
@@ -34,7 +32,7 @@
 	import { cn } from '$lib/utils';
 	import EnrichDropdown from '../../(components)/enrich-dropdown.svelte';
 	import type { EnrichField } from '../../(components)/enrich-fields';
-	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { gotoJobLeads } from '../../(components)/enrichments-state.svelte';
 	import FieldValues from '../../(components)/field-values.svelte';
 	import ListIcon from '../../(components)/list-icon.svelte';
 	import ListPicker from '../../(components)/list-picker.svelte';
@@ -147,11 +145,7 @@
 		toast.success(`Enrichment started on ${person.name}`, {
 			action: {
 				label: 'View in lists',
-				onClick: () => {
-					// Land on the people view already filtered by this job.
-					enrichmentUi.selectedJobId = job.id;
-					goto(jobLeadsPath(job));
-				}
+				onClick: () => gotoJobLeads(job)
 			}
 		});
 	}

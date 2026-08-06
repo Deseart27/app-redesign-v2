@@ -16,7 +16,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { goto } from '$app/navigation';
 	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
 	import Button from '$lib/components/ui/button/button.svelte';
@@ -24,7 +23,6 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import Input from '$lib/components/ui/input/input.svelte';
 	import {
-		jobLeadsPath,
 		createList,
 		saveEnrichmentLead,
 		startContactsEnrichment,
@@ -33,7 +31,7 @@
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
 	import { ENRICH_FIELDS, type EnrichField } from '../../(components)/enrich-fields';
-	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { gotoJobLeads } from '../../(components)/enrichments-state.svelte';
 	import { newListDraft } from '../../(components)/new-list-form.svelte';
 	import { guessColumn, parseCsv, type ParsedCsv } from './csv';
 	import ListSelect, { NEW_LIST_ID } from './list-select.svelte';
@@ -47,6 +45,7 @@
 	let {
 		initialKind = null,
 		initialInputMode = 'manual',
+		framed = false,
 		onExit,
 		onStarted
 	}: {
@@ -54,6 +53,12 @@
 		initialKind?: WizardKind | null;
 		/** Input tab preselected when the wizard opens. */
 		initialInputMode?: 'manual' | 'csv';
+		/**
+		 * Bordered fixed header/footer bars with a scrollable middle — used by
+		 * the dialog. Off by default: flat rows on the host's card (inline
+		 * pages).
+		 */
+		framed?: boolean;
 		/** Called when backing out of the first visible step. */
 		onExit?: () => void;
 		/** Called once the job is running (after the toast fires). */
@@ -260,10 +265,7 @@
 			description: 'It can take a few minutes to complete.',
 			action: {
 				label: 'View in lists',
-				onClick: () => {
-					enrichmentUi.selectedJobId = job.id;
-					goto(jobLeadsPath(job));
-				}
+				onClick: () => gotoJobLeads(job)
 			}
 		});
 		onStarted?.(job);
@@ -280,9 +282,17 @@
 	});
 </script>
 
-<div class="flex w-full flex-col gap-5">
-	<!-- Step breadcrumb + cancel, laid directly on the page. -->
-	<header class="flex shrink-0 items-center justify-between gap-2">
+<div class="flex h-full w-full flex-col">
+	<!-- Steps row — a fixed bordered bar when framed (dialog), otherwise flat
+	     on the same card as the content. The host's close button (e.g. the
+	     dialog's) sits over its right side; ours only shows when onExit is
+	     passed. -->
+	<header
+		class={cn(
+			'flex shrink-0 items-center justify-between gap-2 px-5',
+			framed ? 'h-12 border-b border-border' : 'pt-5'
+		)}
+	>
 		<Breadcrumb.Root>
 			<Breadcrumb.List>
 				{#each steps as candidate, index (candidate)}
@@ -316,7 +326,7 @@
 		{/if}
 	</header>
 
-	<div class="flex flex-col gap-6">
+	<div class="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
 		{#if step === 'type'}
 			<div class="flex flex-col gap-3">
 				<h2 class="text-sm font-medium text-grey-900">What do you want to enrich?</h2>
@@ -393,7 +403,7 @@
 										disabled={emails.length === 1}
 										onclick={() => emails.splice(index, 1)}
 									>
-										<Icon name="close" class="text-[16px] text-grey-600" />
+										<Icon name="remove" class="text-[16px] text-grey-600" />
 									</Button>
 								</div>
 							{/each}
@@ -420,7 +430,7 @@
 										disabled={people.length === 1}
 										onclick={() => people.splice(index, 1)}
 									>
-										<Icon name="close" class="text-[16px] text-grey-600" />
+										<Icon name="remove" class="text-[16px] text-grey-600" />
 									</Button>
 								</div>
 							{/each}
@@ -549,8 +559,9 @@
 									<Icon name="custom-work_email" class="text-[14px]" />
 								</span>
 								<span class="text-sm text-grey-950">Work email &amp; identity</span>
+								<!-- No per-row cost on input fields — the lookup's base credit
+								     is folded into the footer total. -->
 								<Badge size="sm" variant="muted" class="ml-auto">Input</Badge>
-								<span class="text-xs text-grey-600 tabular-nums">1 credit</span>
 							</div>
 						{/if}
 						{#each toggleableFields as field (field.key)}
@@ -595,10 +606,16 @@
 		{/if}
 	</div>
 
-	<!-- Continue / start actions, laid directly on the page. Going back
-	     happens through the breadcrumb in the header. -->
+	<!-- Actions row with continue / start and the credits cost — a fixed
+	     bordered bar when framed, flat otherwise. Going back happens through
+	     the breadcrumb up top. -->
 	{#if step !== 'type'}
-		<footer class="flex items-center gap-2">
+		<footer
+			class={cn(
+				'flex shrink-0 items-center gap-2 px-5',
+				framed ? 'border-t border-border py-3' : 'pb-5'
+			)}
+		>
 			{#if step === 'configure'}
 				<span class="text-sm text-grey-900">
 					{inputCount}

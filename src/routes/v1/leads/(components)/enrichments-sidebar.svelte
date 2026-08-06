@@ -5,12 +5,20 @@
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { jobUpdatedAt } from '$lib/data/contacts.svelte';
 	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
+	import EnrichmentFilterButton from '../../(components)/enrichment-filter-button.svelte';
+	import { EnrichmentFilters } from '../../(components)/enrichment-filters.svelte';
 	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import { getSurface } from './surface';
 
 	const surface = getSurface();
+
+	// In the "Stats in table header" design the sidebar is narrower-feeling
+	// (history only), so the filters collapse into one header button instead
+	// of the inline pill row.
+	const filters = new EnrichmentFilters();
+	const filtersInHeader = $derived(prototypeSettings.enrichmentDesign === 'header');
 
 	// Newest first. Jobs and lists are only related through their people:
 	// the all-people page shows every job, a list page shows the jobs at
@@ -45,6 +53,9 @@
 	<!-- Fixed h-14 keeps the bottom border flush with the leads header's. -->
 	<div class="flex h-14 shrink-0 items-center gap-1 border-b border-border px-3">
 		<h2 class="min-w-0 flex-1 text-sm font-medium text-grey-900">Enrichments</h2>
+		{#if filtersInHeader}
+			<EnrichmentFilterButton {jobs} {filters} />
+		{/if}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}
@@ -70,6 +81,6 @@
 			<EnrichmentAnalytics />
 		{/if}
 
-		<EnrichmentTimeline {jobs} />
+		<EnrichmentTimeline {jobs} {filters} showFilterBar={!filtersInHeader} />
 	</div>
 </aside>

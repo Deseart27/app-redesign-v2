@@ -11,12 +11,31 @@ export const NAV_DESIGNS = [
 export type NavDesign = (typeof NAV_DESIGNS)[number]['id'];
 
 export const ENRICHMENT_DESIGNS = [
-	{ id: 'sidebar', label: 'Stats in sidebar' },
-	{ id: 'header', label: 'Stats in table header' }
+	{ id: 'sidebar', label: 'Show stats in sidebar' },
+	{ id: 'header', label: 'Show stats in table header' }
 ] as const;
 
 export type EnrichmentDesign = (typeof ENRICHMENT_DESIGNS)[number]['id'];
 
+/**
+ * How the new-enrichment wizard opens: inline pages under
+ * /v1/enrichments/new/[kind] (entry points land on the Enrichments home),
+ * or the layout-level dialog driven by ?kind on any page.
+ */
+export const ENRICHMENT_FLOWS = [
+	{ id: 'inline', label: 'Inline' },
+	{ id: 'dialog', label: 'Dialog' }
+] as const;
+
+export type EnrichmentFlow = (typeof ENRICHMENT_FLOWS)[number]['id'];
+
+/**
+ * DRAFT — hidden from the command palette. The CRM tab always uses the
+ * advanced design (full CRM table + lists); CRM enrichments start from the
+ * Enrichments tab and show up in the Enrichments and Lists tabs like any
+ * other run. The simple page variant is kept as an unrouted draft in
+ * `src/routes/v1/crm/(components)/crm-simple-page.svelte`.
+ */
 export const CRM_DESIGNS = [
 	{ id: 'full', label: 'Advanced' },
 	{ id: 'simple', label: 'Simple' }
@@ -30,8 +49,8 @@ const DEFAULT_NAV_DESIGN: NavDesign = 'navbar';
 const ENRICHMENT_STORAGE_KEY = 'fe-prototype:enrichment-design';
 const DEFAULT_ENRICHMENT_DESIGN: EnrichmentDesign = 'header';
 
-const CRM_STORAGE_KEY = 'fe-prototype:crm-design';
-const DEFAULT_CRM_DESIGN: CrmDesign = 'full';
+const ENRICHMENT_FLOW_STORAGE_KEY = 'fe-prototype:enrichment-flow';
+const DEFAULT_ENRICHMENT_FLOW: EnrichmentFlow = 'inline';
 
 function isNavDesign(value: string): value is NavDesign {
 	return NAV_DESIGNS.some((design) => design.id === value);
@@ -41,14 +60,14 @@ function isEnrichmentDesign(value: string): value is EnrichmentDesign {
 	return ENRICHMENT_DESIGNS.some((design) => design.id === value);
 }
 
-function isCrmDesign(value: string): value is CrmDesign {
-	return CRM_DESIGNS.some((design) => design.id === value);
+function isEnrichmentFlow(value: string): value is EnrichmentFlow {
+	return ENRICHMENT_FLOWS.some((flow) => flow.id === value);
 }
 
 class PrototypeSettings {
 	navDesign = $state<NavDesign>(DEFAULT_NAV_DESIGN);
 	enrichmentDesign = $state<EnrichmentDesign>(DEFAULT_ENRICHMENT_DESIGN);
-	crmDesign = $state<CrmDesign>(DEFAULT_CRM_DESIGN);
+	enrichmentFlow = $state<EnrichmentFlow>(DEFAULT_ENRICHMENT_FLOW);
 
 	constructor() {
 		// Module state is created on the server too, where localStorage doesn't exist.
@@ -59,8 +78,10 @@ class PrototypeSettings {
 		if (storedEnrichment !== null && isEnrichmentDesign(storedEnrichment)) {
 			this.enrichmentDesign = storedEnrichment;
 		}
-		const storedCrm = localStorage.getItem(CRM_STORAGE_KEY);
-		if (storedCrm !== null && isCrmDesign(storedCrm)) this.crmDesign = storedCrm;
+		const storedFlow = localStorage.getItem(ENRICHMENT_FLOW_STORAGE_KEY);
+		if (storedFlow !== null && isEnrichmentFlow(storedFlow)) {
+			this.enrichmentFlow = storedFlow;
+		}
 	}
 
 	setNavDesign(design: NavDesign) {
@@ -79,9 +100,9 @@ class PrototypeSettings {
 		localStorage.setItem(ENRICHMENT_STORAGE_KEY, design);
 	}
 
-	setCrmDesign(design: CrmDesign) {
-		this.crmDesign = design;
-		localStorage.setItem(CRM_STORAGE_KEY, design);
+	setEnrichmentFlow(flow: EnrichmentFlow) {
+		this.enrichmentFlow = flow;
+		localStorage.setItem(ENRICHMENT_FLOW_STORAGE_KEY, flow);
 	}
 }
 

@@ -10,6 +10,12 @@
 	import EnrichmentJobRow from '../../enrichments/(components)/enrichment-job-row.svelte';
 	import CrmEnrichmentWizard from './crm-enrichment-wizard.svelte';
 
+	// DRAFT — unrouted. This simple CRM home (history + wizard) was the
+	// 'simple' page variant; the CRM tab now always shows the advanced
+	// design, and CRM enrichments start from the Enrichments tab instead.
+	// Kept around to revisit later — see CRM_DESIGNS in
+	// prototype-settings.svelte.ts.
+
 	// In this variant every run is a lead import: adopt any mirror-style CRM
 	// runs (the full variant's kind) so all rows open in the Lists views.
 	adoptCrmJobsAsLeadImports();

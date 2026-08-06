@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { cubicOut } from 'svelte/easing';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { fly, scale } from 'svelte/transition';
+	import { scale } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
@@ -11,7 +11,6 @@
 	import {
 		CURRENT_USER,
 		db,
-		jobLeadsPath,
 		jobUpdatedAt,
 		type EnrichmentStatus,
 		type EnrichmentType
@@ -20,67 +19,29 @@
 	import { sourceGroupsFor, sourceLabel } from '../../(components)/enrichment-sources';
 	import { TYPE_OPTIONS } from '../../(components)/enrichment-types';
 	import ListIcon from '../../(components)/list-icon.svelte';
+	import {
+		ENRICHMENT_CARDS,
+		enrichmentHref
+	} from '../../(components)/new-enrichment-dialog.svelte';
+	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import EnrichmentJobRow from './enrichment-job-row.svelte';
-	import EnrichmentWizard, { type WizardKind } from './enrichment-wizard.svelte';
 
 	// --- New enrichment CTAs -------------------------------------------------
-	// Same starter cards as the Search home. Clicking a card selects it and
-	// swaps the history below for the inline wizard ("Upload file" badge
-	// preselects the CSV tab). The selection lives in the URL (?kind=…) so
-	// deep links and the back button both work.
-	const ENRICHMENT_CARDS = [
-		{
-			kind: 'contact-info',
-			icon: 'auto_awesome',
-			chip: 'bg-brand-100 text-brand-600',
-			// Eyebrow: the same type vocabulary as the Type filter and wizard.
-			type: 'Contact enrichment',
-			title: 'Find mobile numbers & emails',
-			description:
-				'Enter names, companies or social URLs, get verified phone numbers, emails and complete B2B profile.',
-			// action: { icon: 'upload', label: 'Upload file' },
-			isNew: false
-		},
-		{
-			kind: 'reverse-lookup',
-			icon: 'person_search',
-			chip: 'bg-pink-100 text-pink-500',
-			type: 'Reverse email lookup',
-			title: 'Lookup people behind emails',
-			description:
-				'Get the full B2B contact and company profile behind any email — work or personal.',
-			// action: { icon: 'upload', label: 'Upload file' },
-			isNew: false
-		},
-		{
-			kind: 'crm',
-			icon: 'folder_shared',
-			chip: 'bg-orange-100 text-orange-500',
-			type: 'CRM enrichment',
-			title: 'Refresh CRM data',
-			description:
-				'Enrich stale records in your CRM with the latest contact information and B2B profile data.',
-			// action: { icon: 'power', label: 'Connect HubSpot or Salesforce' },
-			isNew: true
-		}
-	];
+	// Same starter cards as the dialog's sidebar. In the dialog flow, clicking
+	// a card opens the layout-level wizard dialog by setting ?kind=… in the
+	// URL, so deep links and the back button both work; the card mirrors the
+	// selection while the dialog is open. In the inline flow, cards navigate
+	// to the per-type wizard pages instead (via the shared enrichmentHref).
+	const selectedKind = $derived(page.url.searchParams.get('kind'));
 
-	function enrichmentHref(kind: string, input: 'manual' | 'csv'): string {
-		return `/v1/enrichments?kind=${kind}${input === 'csv' ? '&input=csv' : ''}`;
-	}
-
-	// --- Inline wizard, driven by the URL --------------------------------------
-
-	const selectedKind = $derived.by<WizardKind | null>(() => {
-		const kind = page.url.searchParams.get('kind');
-		return kind === 'contact-info' || kind === 'reverse-lookup' ? kind : null;
+	// Inline flow: old ?kind deep links (dialog-style) forward to the
+	// per-type wizard page instead of opening a dialog.
+	$effect(() => {
+		if (prototypeSettings.enrichmentFlow !== 'inline' || !selectedKind) return;
+		if (!ENRICHMENT_CARDS.some((card) => card.kind === selectedKind)) return;
+		const csv = page.url.searchParams.get('input') === 'csv';
+		goto(`/v1/enrichments/new/${selectedKind}${csv ? '?input=csv' : ''}`, { replaceState: true });
 	});
-	const selectedInputMode = $derived(
-		page.url.searchParams.get('input') === 'csv' ? 'csv' : 'manual'
-	);
-	function closeWizard() {
-		goto('/v1/enrichments', { noScroll: true, keepFocus: true });
-	}
 
 	// --- Filters — same pills as the history timeline. -------------------------
 
@@ -169,14 +130,10 @@
 						)}
 					>
 						{#if card.kind}
-							<!-- Stretched link: selects the card (or deselects when already
-							     active). CRM enrichments live on their own page. -->
+							<!-- Stretched link: opens the wizard dialog on this type (or
+							     deselects when already active). -->
 							<a
-								href={card.kind === 'crm'
-									? '/v1/crm'
-									: selected
-										? '/v1/enrichments'
-										: enrichmentHref(card.kind, 'manual')}
+								href={selected ? '/v1/enrichments' : enrichmentHref(card.kind, 'manual')}
 								data-sveltekit-noscroll
 								aria-current={selected ? 'true' : undefined}
 								class="absolute inset-0 rounded-xl"
@@ -221,295 +178,276 @@
 			</div>
 		</section>
 
-		{#if selectedKind}
-		<!-- Inline wizard, replacing the history while a card is selected.
-		     Not keyed on purpose: switching cards (or the Upload chip) updates
-		     the props in place, so everything entered so far is kept. A single
-		     evenly-padded card — the wizard's steps and actions render as plain
-		     rows inside it, without header/footer bars. -->
-			<section
-				class="rounded-xl border border-border bg-white p-5 shadow-xs"
-				in:fly={{ y: 8, duration: 250, easing: cubicOut }}
-			>
-				<EnrichmentWizard
-					initialKind={selectedKind}
-					initialInputMode={selectedInputMode}
-					onExit={closeWizard}
-					onStarted={(job) => goto(jobLeadsPath(job))}
-				/>
-			</section>
-		{:else}
-			<!-- Job history -->
-			<section class="flex flex-col gap-4" in:fly={{ y: 8, duration: 250, easing: cubicOut }}>
-				<header class="flex items-center justify-between gap-2">
-					<h2 class="text-base font-medium text-grey-950">Enrichment history</h2>
+		<!-- Job history -->
+		<section class="flex flex-col gap-4">
+			<header class="flex items-center justify-between gap-2">
+				<h2 class="text-base font-medium text-grey-950">Enrichment history</h2>
 
-					<div class="flex flex-wrap items-center gap-1.5">
-						<span class="mr-1 text-sm text-muted-foreground">Filter by</span>
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										variant="outline"
-										size="xs"
-										class={cn(
-											'max-w-36 rounded-full',
-											ownerFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
-										)}
-									>
-										<span class="truncate">{pillLabel('Owner', [...ownerFilter])}</span>
-										<Icon name="expand_more" class="text-[14px] opacity-60" />
-									</Button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-48">
-								{#each owners as owner (owner)}
-									<DropdownMenu.CheckboxItem
-										checked={ownerFilter.has(owner)}
-										closeOnSelect={false}
-										onCheckedChange={(checked) => {
-											if (checked) ownerFilter.add(owner);
-											else ownerFilter.delete(owner);
-										}}
-									>
-										{owner}
-									</DropdownMenu.CheckboxItem>
-								{/each}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										variant="outline"
-										size="xs"
-										class={cn(
-											'max-w-36 rounded-full',
-											listFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
-										)}
-									>
-										<span class="truncate">
-											{pillLabel('List', [
-												...jobLists
-													.filter((list) => listFilter.has(list.id))
-													.map((list) => list.name),
-												...(listFilter.has(NO_LIST) ? [NO_LIST_LABEL] : [])
-											])}
-										</span>
-										<Icon name="expand_more" class="text-[14px] opacity-60" />
-									</Button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-56">
-								{#each jobLists as list (list.id)}
-									<DropdownMenu.CheckboxItem
-										checked={listFilter.has(list.id)}
-										closeOnSelect={false}
-										onCheckedChange={(checked) => {
-											if (checked) listFilter.add(list.id);
-											else listFilter.delete(list.id);
-										}}
-									>
-										<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
-										<span class="truncate">{list.name}</span>
-									</DropdownMenu.CheckboxItem>
-								{/each}
-								{#if hasUnlistedJobs}
-									{#if jobLists.length > 0}
-										<DropdownMenu.Separator />
-									{/if}
-									<DropdownMenu.CheckboxItem
-										checked={listFilter.has(NO_LIST)}
-										closeOnSelect={false}
-										onCheckedChange={(checked) => {
-											if (checked) listFilter.add(NO_LIST);
-											else listFilter.delete(NO_LIST);
-										}}
-									>
-										<ListIcon
-											icon="folder"
-											class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
-										/>
-										{NO_LIST_LABEL}
-									</DropdownMenu.CheckboxItem>
-								{/if}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										variant="outline"
-										size="xs"
-										class={cn(
-											'max-w-36 rounded-full',
-											sourceFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
-										)}
-									>
-										<span class="truncate">
-											{pillLabel('Source', [...sourceFilter].map(sourceLabel))}
-										</span>
-										<Icon name="expand_more" class="text-[14px] opacity-60" />
-									</Button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-48">
-								{#each sourceGroups as group, index (group.label ?? index)}
-									{#if index > 0}
-										<DropdownMenu.Separator />
-									{/if}
-									{#if group.label}
-										<DropdownMenu.Label>{group.label}</DropdownMenu.Label>
-									{/if}
-									{#each group.options as option (option.value)}
-										<DropdownMenu.CheckboxItem
-											checked={sourceFilter.has(option.value)}
-											closeOnSelect={false}
-											onCheckedChange={(checked) => {
-												if (checked) sourceFilter.add(option.value);
-												else sourceFilter.delete(option.value);
-											}}
-										>
-											{option.label}
-										</DropdownMenu.CheckboxItem>
-									{/each}
-								{/each}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										variant="outline"
-										size="xs"
-										class={cn(
-											'max-w-40 rounded-full',
-											typeFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
-										)}
-									>
-										<span class="truncate">
-											{pillLabel(
-												'Type',
-												TYPE_OPTIONS.filter((option) => typeFilter.has(option.value)).map(
-													(option) => option.label
-												)
-											)}
-										</span>
-										<Icon name="expand_more" class="text-[14px] opacity-60" />
-									</Button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-54">
-								{#each TYPE_OPTIONS as option (option.value)}
-									<DropdownMenu.CheckboxItem
-										checked={typeFilter.has(option.value)}
-										closeOnSelect={false}
-										onCheckedChange={(checked) => {
-											if (checked) typeFilter.add(option.value);
-											else typeFilter.delete(option.value);
-										}}
-									>
-										<!-- data-color-lock keeps the item's focus style from recoloring the chip. -->
-										<span
-											data-color-lock
-											class={cn(
-												'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
-												option.chip
-											)}
-										>
-											<Icon name={option.icon} class="text-[14px]" />
-										</span>
-										{option.label}
-									</DropdownMenu.CheckboxItem>
-								{/each}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										variant="outline"
-										size="xs"
-										class={cn(
-											'max-w-36 rounded-full',
-											statusFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
-										)}
-									>
-										<span class="truncate">
-											{pillLabel(
-												'Status',
-												STATUS_OPTIONS.filter((option) => statusFilter.has(option.value)).map(
-													(option) => option.label
-												)
-											)}
-										</span>
-										<Icon name="expand_more" class="text-[14px] opacity-60" />
-									</Button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-40">
-								{#each STATUS_OPTIONS as option (option.value)}
-									<DropdownMenu.CheckboxItem
-										checked={statusFilter.has(option.value)}
-										closeOnSelect={false}
-										onCheckedChange={(checked) => {
-											if (checked) statusFilter.add(option.value);
-											else statusFilter.delete(option.value);
-										}}
-									>
-										{option.label}
-									</DropdownMenu.CheckboxItem>
-								{/each}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					</div>
-				</header>
-
-				{#if filteredJobs.length === 0}
-					<Empty.Root class="rounded-xl border border-border">
-						<Empty.Header>
-							<Empty.Title class="text-base">
-								{db.enrichments.length === 0 ? 'No enrichments yet' : 'No enrichments found'}
-							</Empty.Title>
-							<Empty.Description class="text-sm">
-								{db.enrichments.length === 0
-									? 'Start one with the cards above.'
-									: 'Adjust your filters to see enrichment jobs.'}
-							</Empty.Description>
-						</Empty.Header>
-						{#if activeFilterCount > 0}
-							<Empty.Content>
-								<Button variant="outline" size="xs" onclick={clearFilters}>
-									<Icon name="filter_list_off" class="text-[16px] opacity-60" />
-									Clear filters
+				<div class="flex flex-wrap items-center gap-1.5">
+					<span class="mr-1 text-sm text-muted-foreground">Filter by</span>
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="outline"
+									size="xs"
+									class={cn(
+										'max-w-36 rounded-full',
+										ownerFilter.size > 0 &&
+											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									)}
+								>
+									<span class="truncate">{pillLabel('Owner', [...ownerFilter])}</span>
+									<Icon name="expand_more" class="text-[14px] opacity-60" />
 								</Button>
-							</Empty.Content>
-						{/if}
-					</Empty.Root>
-				{:else}
-					<div
-						class="flex flex-col divide-y divide-grey-100 rounded-xl border border-border bg-white shadow-xs"
-					>
-						{#each filteredJobs as job (job.id)}
-							<EnrichmentJobRow {job} />
-						{/each}
-					</div>
-				{/if}
-			</section>
-		{/if}
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-48">
+							{#each owners as owner (owner)}
+								<DropdownMenu.CheckboxItem
+									checked={ownerFilter.has(owner)}
+									closeOnSelect={false}
+									onCheckedChange={(checked) => {
+										if (checked) ownerFilter.add(owner);
+										else ownerFilter.delete(owner);
+									}}
+								>
+									{owner}
+								</DropdownMenu.CheckboxItem>
+							{/each}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="outline"
+									size="xs"
+									class={cn(
+										'max-w-36 rounded-full',
+										listFilter.size > 0 &&
+											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									)}
+								>
+									<span class="truncate">
+										{pillLabel('List', [
+											...jobLists
+												.filter((list) => listFilter.has(list.id))
+												.map((list) => list.name),
+											...(listFilter.has(NO_LIST) ? [NO_LIST_LABEL] : [])
+										])}
+									</span>
+									<Icon name="expand_more" class="text-[14px] opacity-60" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-56">
+							{#each jobLists as list (list.id)}
+								<DropdownMenu.CheckboxItem
+									checked={listFilter.has(list.id)}
+									closeOnSelect={false}
+									onCheckedChange={(checked) => {
+										if (checked) listFilter.add(list.id);
+										else listFilter.delete(list.id);
+									}}
+								>
+									<ListIcon icon={list.icon} color={list.color} class="size-5 rounded-[4px]" />
+									<span class="truncate">{list.name}</span>
+								</DropdownMenu.CheckboxItem>
+							{/each}
+							{#if hasUnlistedJobs}
+								{#if jobLists.length > 0}
+									<DropdownMenu.Separator />
+								{/if}
+								<DropdownMenu.CheckboxItem
+									checked={listFilter.has(NO_LIST)}
+									closeOnSelect={false}
+									onCheckedChange={(checked) => {
+										if (checked) listFilter.add(NO_LIST);
+										else listFilter.delete(NO_LIST);
+									}}
+								>
+									<ListIcon
+										icon="folder"
+										class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+									/>
+									{NO_LIST_LABEL}
+								</DropdownMenu.CheckboxItem>
+							{/if}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="outline"
+									size="xs"
+									class={cn(
+										'max-w-36 rounded-full',
+										sourceFilter.size > 0 &&
+											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									)}
+								>
+									<span class="truncate">
+										{pillLabel('Source', [...sourceFilter].map(sourceLabel))}
+									</span>
+									<Icon name="expand_more" class="text-[14px] opacity-60" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-48">
+							{#each sourceGroups as group, index (group.label ?? index)}
+								{#if index > 0}
+									<DropdownMenu.Separator />
+								{/if}
+								{#if group.label}
+									<DropdownMenu.Label>{group.label}</DropdownMenu.Label>
+								{/if}
+								{#each group.options as option (option.value)}
+									<DropdownMenu.CheckboxItem
+										checked={sourceFilter.has(option.value)}
+										closeOnSelect={false}
+										onCheckedChange={(checked) => {
+											if (checked) sourceFilter.add(option.value);
+											else sourceFilter.delete(option.value);
+										}}
+									>
+										{option.label}
+									</DropdownMenu.CheckboxItem>
+								{/each}
+							{/each}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="outline"
+									size="xs"
+									class={cn(
+										'max-w-40 rounded-full',
+										typeFilter.size > 0 &&
+											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									)}
+								>
+									<span class="truncate">
+										{pillLabel(
+											'Type',
+											TYPE_OPTIONS.filter((option) => typeFilter.has(option.value)).map(
+												(option) => option.label
+											)
+										)}
+									</span>
+									<Icon name="expand_more" class="text-[14px] opacity-60" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-54">
+							{#each TYPE_OPTIONS as option (option.value)}
+								<DropdownMenu.CheckboxItem
+									checked={typeFilter.has(option.value)}
+									closeOnSelect={false}
+									onCheckedChange={(checked) => {
+										if (checked) typeFilter.add(option.value);
+										else typeFilter.delete(option.value);
+									}}
+								>
+									<!-- data-color-lock keeps the item's focus style from recoloring the chip. -->
+									<span
+										data-color-lock
+										class={cn(
+											'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
+											option.chip
+										)}
+									>
+										<Icon name={option.icon} class="text-[14px]" />
+									</span>
+									{option.label}
+								</DropdownMenu.CheckboxItem>
+							{/each}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="outline"
+									size="xs"
+									class={cn(
+										'max-w-36 rounded-full',
+										statusFilter.size > 0 &&
+											'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									)}
+								>
+									<span class="truncate">
+										{pillLabel(
+											'Status',
+											STATUS_OPTIONS.filter((option) => statusFilter.has(option.value)).map(
+												(option) => option.label
+											)
+										)}
+									</span>
+									<Icon name="expand_more" class="text-[14px] opacity-60" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-40">
+							{#each STATUS_OPTIONS as option (option.value)}
+								<DropdownMenu.CheckboxItem
+									checked={statusFilter.has(option.value)}
+									closeOnSelect={false}
+									onCheckedChange={(checked) => {
+										if (checked) statusFilter.add(option.value);
+										else statusFilter.delete(option.value);
+									}}
+								>
+									{option.label}
+								</DropdownMenu.CheckboxItem>
+							{/each}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				</div>
+			</header>
+
+			{#if filteredJobs.length === 0}
+				<Empty.Root class="rounded-xl border border-border">
+					<Empty.Header>
+						<Empty.Title class="text-base">
+							{db.enrichments.length === 0 ? 'No enrichments yet' : 'No enrichments found'}
+						</Empty.Title>
+						<Empty.Description class="text-sm">
+							{db.enrichments.length === 0
+								? 'Start one with the cards above.'
+								: 'Adjust your filters to see enrichment jobs.'}
+						</Empty.Description>
+					</Empty.Header>
+					{#if activeFilterCount > 0}
+						<Empty.Content>
+							<Button variant="outline" size="xs" onclick={clearFilters}>
+								<Icon name="filter_list_off" class="text-[16px] opacity-60" />
+								Clear filters
+							</Button>
+						</Empty.Content>
+					{/if}
+				</Empty.Root>
+			{:else}
+				<div
+					class="flex flex-col divide-y divide-grey-100 rounded-xl border border-border bg-white shadow-xs"
+				>
+					{#each filteredJobs as job (job.id)}
+						<EnrichmentJobRow {job} />
+					{/each}
+				</div>
+			{/if}
+		</section>
 	</div>
 </div>

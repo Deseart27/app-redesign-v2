@@ -8,7 +8,8 @@
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { cn } from '$lib/utils';
 	import { crmSync, crmSyncMeta } from './crm-sync.svelte';
-	import { BASE_PATH, INTEGRATION_NAV_ITEMS, NAV_ITEMS, type NavItem } from './nav';
+	import { INTEGRATION_NAV_ITEMS, NAV_ITEMS, type NavItem } from './nav';
+	import { newEnrichmentEntryHref } from './new-enrichment-dialog.svelte';
 	import RunningEnrichments from './running-enrichments.svelte';
 </script>
 
@@ -90,8 +91,9 @@
 	<div class="inline-flex items-center gap-2">
 		<!-- Live indicator for in-progress enrichments — hidden while idle. -->
 		<RunningEnrichments />
-		<!-- Lands on the enrichments home with the contact-info card preselected. -->
-		<Button variant="outline" size="sm" href="{BASE_PATH}/enrichments?kind=contact-info">
+		<!-- Opens the wizard dialog in place, or the Enrichments home in the
+		     inline flow — per the prototype's enrichment-flow setting. -->
+		<Button variant="outline" size="sm" href={newEnrichmentEntryHref()}>
 			<Icon name="add" class="text-[16px] opacity-60" />
 			New enrichment
 		</Button>

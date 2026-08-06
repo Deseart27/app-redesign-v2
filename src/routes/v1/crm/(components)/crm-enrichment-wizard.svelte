@@ -11,7 +11,6 @@
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { toast } from 'svelte-sonner';
-	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
@@ -35,9 +34,16 @@
 	 * list's contacts as leads and enriches them there.
 	 */
 	let {
+		framed = false,
 		onExit,
 		onStarted
 	}: {
+		/**
+		 * Bordered fixed header/footer bars with a scrollable middle — used by
+		 * the dialog. Off by default: flat rows on the host's card (inline
+		 * pages).
+		 */
+		framed?: boolean;
 		/** Called when backing out of the wizard. */
 		onExit?: () => void;
 		/** Called once the jobs are running (after the toast fires). */
@@ -109,10 +115,16 @@
 	}
 </script>
 
-<div class="flex w-full flex-col">
-	<!-- Step breadcrumb + cancel, styled as the card's header bar. -->
+<div class="flex h-full w-full flex-col">
+	<!-- Steps row — a fixed bordered bar when framed (dialog), otherwise flat
+	     on the same card as the content, like the contacts wizard. The host's
+	     close button (e.g. the dialog's) sits over its right side; ours only
+	     shows when onExit is passed. -->
 	<header
-		class="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-grey-50 px-4"
+		class={cn(
+			'flex shrink-0 items-center justify-between gap-2 px-5',
+			framed ? 'h-12 border-b border-border' : 'pt-5'
+		)}
 	>
 		<Breadcrumb.Root>
 			<Breadcrumb.List>
@@ -149,22 +161,7 @@
 		{/if}
 	</header>
 
-	<div class="flex flex-col gap-4 p-4">
-		<!-- Connection status — the prototype assumes HubSpot is connected. -->
-		<div class="flex items-center gap-2 text-sm text-grey-700">
-			<span class="flex size-5 items-center justify-center rounded-[4px] bg-orange-100">
-				<Icon name="custom-hubspot" class="text-[13px]" />
-			</span>
-			<span class="font-medium text-grey-900">HubSpot</span>
-			<Badge size="sm" variant="green" class="gap-1">
-				<span class="size-1.5 rounded-full bg-green-500"></span>
-				Connected
-			</Badge>
-			<span class="text-xs text-grey-600">
-				{formatCount(crmDb.contacts.length)} contacts synced
-			</span>
-		</div>
-
+	<div class="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
 		{#if step === 'lists'}
 			{#if listsLoading}
 				<div
@@ -255,9 +252,15 @@
 		{/if}
 	</div>
 
-	<!-- Continue / start actions, styled as the card's footer bar. Going back
-	     happens through the breadcrumb in the header. -->
-	<footer class="flex items-center gap-2 border-t border-border bg-grey-50 px-4 py-3">
+	<!-- Actions row with continue / start and the credits cost — a fixed
+	     bordered bar when framed, flat otherwise. Going back happens through
+	     the breadcrumb up top. -->
+	<footer
+		class={cn(
+			'flex shrink-0 items-center gap-2 px-5',
+			framed ? 'border-t border-border py-3' : 'pb-5'
+		)}
+	>
 		{#if step !== 'lists'}
 			<span class="text-sm text-grey-900 tabular-nums">
 				{selectedListIds.size}

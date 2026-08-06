@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
 	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
@@ -22,6 +21,7 @@
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import { integrationMeta } from '../../(components)/enrichment-sources';
+	import { gotoJobLeads } from '../../(components)/enrichments-state.svelte';
 	import ListIcon from '../../(components)/list-icon.svelte';
 
 	/**
@@ -76,7 +76,7 @@
 
 	function retry(job: EnrichmentJob) {
 		const next = retryEnrichment(job);
-		goto(jobLeadsPath(next));
+		gotoJobLeads(next);
 		toast.success('Enrichment restarted', {
 			description: 'The job is running again on the same people.'
 		});
@@ -102,8 +102,18 @@
 </script>
 
 <article class="relative flex h-14 items-center gap-3 px-4 hover:bg-muted/50">
-	<!-- Stretched link: the whole row opens the job. -->
-	<a href={rowHref} class="absolute inset-0">
+	<!-- Stretched link: the whole row opens the job. Plain clicks go through
+	     gotoJobLeads (job filter + lists collapse); modified clicks keep the
+	     browser's default (new tab etc.) via the href. -->
+	<a
+		href={rowHref}
+		class="absolute inset-0"
+		onclick={(event) => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			gotoJobLeads(job);
+		}}
+	>
 		<span class="sr-only">Open {enrichmentJobName(job)}</span>
 	</a>
 
@@ -197,7 +207,7 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="w-44">
-			<DropdownMenu.Item onclick={() => goto(rowHref)}>
+			<DropdownMenu.Item onclick={() => gotoJobLeads(job)}>
 				<Icon name="table_view" class="text-grey-600" />
 				View enrichment
 			</DropdownMenu.Item>

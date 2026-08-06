@@ -1,14 +1,13 @@
 <script lang="ts">
 	import * as Command from '$lib/components/ui/command';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { CRM_SYNC_STATUSES, crmSync, type CrmSyncStatus } from './crm-sync.svelte';
 	import {
-		CRM_DESIGNS,
 		ENRICHMENT_DESIGNS,
+		ENRICHMENT_FLOWS,
 		NAV_DESIGNS,
 		prototypeSettings,
-		type CrmDesign,
 		type EnrichmentDesign,
+		type EnrichmentFlow,
 		type NavDesign
 	} from './prototype-settings.svelte';
 
@@ -51,26 +50,21 @@
 			select: (id) => prototypeSettings.setNavDesign(id as NavDesign)
 		},
 		{
+			section: 'Enrichments',
+			subgroup: 'New enrichment flow',
+			options: ENRICHMENT_FLOWS,
+			active: () => prototypeSettings.enrichmentFlow,
+			select: (id) => prototypeSettings.setEnrichmentFlow(id as EnrichmentFlow)
+		},
+		{
 			section: 'Lists',
 			subgroup: 'Enrichment details',
 			options: ENRICHMENT_DESIGNS,
 			active: () => prototypeSettings.enrichmentDesign,
 			select: (id) => prototypeSettings.setEnrichmentDesign(id as EnrichmentDesign)
-		},
-		{
-			section: 'CRM',
-			subgroup: 'Page variant',
-			options: CRM_DESIGNS,
-			active: () => prototypeSettings.crmDesign,
-			select: (id) => prototypeSettings.setCrmDesign(id as CrmDesign)
-		},
-		{
-			section: 'CRM',
-			subgroup: 'Sync state',
-			options: CRM_SYNC_STATUSES,
-			active: () => crmSync.status,
-			select: (id) => (crmSync.status = id as CrmSyncStatus)
 		}
+		// The CRM groups (page variant, sync state) are drafts, hidden for now —
+		// see CRM_DESIGNS in prototype-settings.svelte.ts.
 	];
 </script>
 

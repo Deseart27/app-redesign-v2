@@ -8,6 +8,7 @@
 	import { cn } from '$lib/utils';
 	import { crmSync, crmSyncMeta } from './crm-sync.svelte';
 	import { INTEGRATION_NAV_ITEMS, NAV_ITEMS } from './nav';
+	import { newEnrichmentEntryHref } from './new-enrichment-dialog.svelte';
 </script>
 
 <Sidebar.Root collapsible="icon" class="border-none! **:data-[slot=sidebar-inner]:bg-transparent">
@@ -32,10 +33,11 @@
 		</div>
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>
-				<!-- Lands on the enrichments home with the contact-info card preselected. -->
+				<!-- Opens the wizard dialog in place, or the Enrichments home in
+				     the inline flow — per the prototype's enrichment-flow setting. -->
 				<Sidebar.MenuButton variant="outline" tooltipContent="New enrichment">
 					{#snippet child({ props })}
-						<a href="{resolve('/v1/enrichments')}?kind=contact-info" {...props}>
+						<a href={newEnrichmentEntryHref()} {...props}>
 							<Icon name="add" class="text-[16px] opacity-60" />
 							<span>New enrichment</span>
 						</a>

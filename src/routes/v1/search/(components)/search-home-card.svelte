@@ -1,54 +1,25 @@
 <script lang="ts">
 	import logo from '$lib/assets/logo.svg';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import {
+		ENRICHMENT_CARDS,
+		enrichmentHref
+	} from '../../(components)/new-enrichment-dialog.svelte';
 
 	let { onSearch }: { onSearch?: (query: string) => void } = $props();
 
 	let query = $state('');
 
-	// The startable enrichment cards link to the enrichments home with the
-	// card preselected (whole card → manual input, "Upload file" badge → CSV).
-	const ENRICHMENT_CARDS = [
-		{
-			kind: 'contact-info',
-			icon: 'auto_awesome',
-			chip: 'bg-brand-100 text-brand-600',
-			// Eyebrow: the same type vocabulary as the Type filter and wizard.
-			type: 'Contact enrichment',
-			title: 'Find mobile numbers & emails',
-			description:
-				'Enter names, companies or social URLs, get verified phone numbers, emails and complete B2B profile.',
-			action: { icon: 'upload', label: 'Upload file' },
-			isNew: false
-		},
-		{
-			kind: 'reverse-lookup',
-			icon: 'person_search',
-			chip: 'bg-pink-100 text-pink-500',
-			type: 'Reverse email lookup',
-			title: 'Lookup people behind emails',
-			description:
-				'Get the full B2B contact and company profile behind any email — work or personal.',
-			action: { icon: 'upload', label: 'Upload file' },
-			isNew: false
-		},
-		{
-			// CRM is a teaser everywhere — never clickable.
-			kind: null,
-			icon: 'folder_shared',
-			chip: 'bg-orange-100 text-orange-500',
-			type: 'CRM enrichment',
-			title: 'Refresh CRM data',
-			description:
-				'Enrich stale records in your CRM with the latest contact information and B2B profile data.',
-			action: { icon: 'power', label: 'Connect HubSpot or Salesforce' },
-			isNew: true
-		}
-	];
-
-	function enrichmentHref(kind: string, input: 'manual' | 'csv'): string {
-		return `/v1/enrichments?kind=${kind}${input === 'csv' ? '&input=csv' : ''}`;
-	}
+	// Footer chip per card. The contact cards jump straight to the CSV flow;
+	// the CRM chip opens the same wizard as the card itself (connect step).
+	const CARD_ACTIONS: Record<
+		(typeof ENRICHMENT_CARDS)[number]['kind'],
+		{ icon: string; label: string; input: 'manual' | 'csv' }
+	> = {
+		'contact-info': { icon: 'upload', label: 'Upload file', input: 'csv' },
+		'reverse-lookup': { icon: 'upload', label: 'Upload file', input: 'csv' },
+		crm: { icon: 'power', label: 'Connect HubSpot or Salesforce', input: 'manual' }
+	};
 
 	function submit() {
 		const trimmed = query.trim();
@@ -129,26 +100,25 @@
 				<span class="h-px min-w-0 flex-1 bg-grey-200"></span>
 			</div>
 
-			<!-- Enrichment starters, linking into the new-enrichment wizard -->
+			<!-- Enrichment starters — open the new-enrichment dialog in place. -->
 			<div class="grid w-full grid-cols-3 gap-3">
 				{#each ENRICHMENT_CARDS as card (card.title)}
+					{@const action = CARD_ACTIONS[card.kind]}
 					<article
 						class="group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-border bg-white p-4 shadow-xs hover:bg-muted"
 					>
-						{#if card.kind}
-							<!-- Stretched link: the whole card starts the manual flow. -->
-							<a href={enrichmentHref(card.kind, 'manual')} class="absolute inset-0 rounded-xl">
-								<span class="sr-only">{card.title}</span>
-							</a>
-						{/if}
+						<!-- Stretched link: the whole card opens the wizard dialog. -->
+						<a
+							href={enrichmentHref(card.kind, 'manual')}
+							data-sveltekit-noscroll
+							class="absolute inset-0 rounded-xl"
+						>
+							<span class="sr-only">{card.title}</span>
+						</a>
 						<span class={`flex size-6 items-center justify-center rounded-sm ${card.chip}`}>
-							{#if card.kind}
-								<!-- Hovering a startable card hints at the action. -->
-								<Icon name={card.icon} class="text-[18px] group-hover:hidden" />
-								<Icon name="add" class="hidden text-[18px] group-hover:block" />
-							{:else}
-								<Icon name={card.icon} class="text-[18px]" />
-							{/if}
+							<!-- Hovering the card hints at the action. -->
+							<Icon name={card.icon} class="text-[18px] group-hover:hidden" />
+							<Icon name="add" class="hidden text-[18px] group-hover:block" />
 						</span>
 						{#if card.isNew}
 							<span
@@ -165,27 +135,16 @@
 							<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
 							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
 						</div>
-						{#if card.kind}
-							<a
-								href={enrichmentHref(card.kind, 'csv')}
-								class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
-							>
-								<span class="flex size-5 items-center justify-center">
-									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
-								</span>
-								<span class="text-xs font-medium text-grey-950">{card.action.label}</span>
-							</a>
-						{:else}
-							<button
-								type="button"
-								class="mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
-							>
-								<span class="flex size-5 items-center justify-center">
-									<Icon name={card.action.icon} class="text-[14px] text-grey-600" />
-								</span>
-								<span class="text-xs font-medium text-grey-950">{card.action.label}</span>
-							</button>
-						{/if}
+						<a
+							href={enrichmentHref(card.kind, action.input)}
+							data-sveltekit-noscroll
+							class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+						>
+							<span class="flex size-5 items-center justify-center">
+								<Icon name={action.icon} class="text-[14px] text-grey-600" />
+							</span>
+							<span class="text-xs font-medium text-grey-950">{action.label}</span>
+						</a>
 					</article>
 				{/each}
 			</div>

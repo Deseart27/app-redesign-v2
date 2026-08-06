@@ -1,13 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
-	import {
-		db,
-		enrichmentJobName,
-		enrichmentStats,
-		jobLeadsPath
-	} from '$lib/data/contacts.svelte';
-	import { enrichmentUi } from './enrichments-state.svelte';
+	import { db, enrichmentJobName, enrichmentStats } from '$lib/data/contacts.svelte';
+	import { gotoJobLeads } from './enrichments-state.svelte';
 
 	/**
 	 * Global watcher (mounted once in the v1 layout, renders nothing):
@@ -30,12 +24,7 @@
 					description: `${stats.withResults} of ${stats.total} ${stats.total === 1 ? 'person' : 'people'} got results.`,
 					action: {
 						label: 'View enrichment',
-						onClick: () => {
-							// Set the filter state directly — the leads/CRM layouts
-							// only adopt the URL's ?job= param when mounting fresh.
-							enrichmentUi.selectedJobId = job.id;
-							goto(jobLeadsPath(job));
-						}
+						onClick: () => gotoJobLeads(job)
 					}
 				});
 			}

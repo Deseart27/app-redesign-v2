@@ -1,19 +1,11 @@
 <script lang="ts">
 	import { LinkPreview } from 'bits-ui';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
-	import {
-		db,
-		enrichmentJobName,
-		enrichmentStats,
-		jobLeadsPath,
-		jobUpdatedAt,
-		type EnrichmentJob
-	} from '$lib/data/contacts.svelte';
-	import { enrichmentUi } from './enrichments-state.svelte';
+	import { db, enrichmentJobName, enrichmentStats, jobUpdatedAt } from '$lib/data/contacts.svelte';
+	import { gotoJobLeads } from './enrichments-state.svelte';
 
 	/**
 	 * Navbar indicator for enrichments currently running: a spinner badge
@@ -26,13 +18,6 @@
 			.filter((job) => job.status === 'in-progress')
 			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
 	);
-
-	function openJob(job: EnrichmentJob) {
-		// Set the filter state directly — the leads/CRM layouts only adopt
-		// the URL's ?job= param when they mount fresh.
-		enrichmentUi.selectedJobId = job.id;
-		goto(jobLeadsPath(job));
-	}
 </script>
 
 {#if runningJobs.length > 0}
@@ -67,7 +52,7 @@
 					<Button
 						variant="ghost"
 						class="h-9 justify-start gap-2.5 text-start font-medium"
-						onclick={() => openJob(job)}
+						onclick={() => gotoJobLeads(job)}
 					>
 						<Spinner class="size-3.5 shrink-0 text-primary" />
 						<span class="min-w-0 flex-1 truncate text-sm text-grey-950">

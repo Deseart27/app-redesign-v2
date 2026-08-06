@@ -1,12 +1,19 @@
 <script lang="ts">
 	import * as Sidebar from '$lib/components/ui/sidebar';
+	import { adoptCrmJobsAsLeadImports } from '$lib/data/contacts.svelte';
 	import AppNavbar from './(components)/app-navbar.svelte';
 	import AppSidebar from './(components)/app-sidebar.svelte';
 	import EnrichmentCompletionToasts from './(components)/enrichment-completion-toasts.svelte';
+	import NewEnrichmentDialog from './(components)/new-enrichment-dialog.svelte';
 	import PrototypeCommand from './(components)/prototype-command.svelte';
 	import { prototypeSettings } from './(components)/prototype-settings.svelte';
 
 	let { children } = $props();
+
+	// Default design: every CRM run is a lead import, so seeded mirror-style
+	// runs show in the Enrichments and Lists tabs like any other enrichment.
+	// The CRM tab keeps just the mirrored tables and lists.
+	adoptCrmJobsAsLeadImports();
 </script>
 
 {#if prototypeSettings.navDesign === 'sidebar'}
@@ -28,6 +35,9 @@
 
 <!-- Cmd+K palette for tweaking prototype settings, available in every design. -->
 <PrototypeCommand />
+
+<!-- New-enrichment wizard dialog, opened by ?kind=… from any page. -->
+<NewEnrichmentDialog />
 
 <!-- Toasts finished enrichments, whatever page (and nav design) is active. -->
 <EnrichmentCompletionToasts />

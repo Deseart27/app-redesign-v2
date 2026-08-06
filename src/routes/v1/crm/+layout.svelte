@@ -3,19 +3,11 @@
 	import { page } from '$app/state';
 	import * as Resizable from '$lib/components/ui/resizable';
 	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
-	import { prototypeSettings } from '../(components)/prototype-settings.svelte';
 	import EnrichmentsSidebar from '../leads/(components)/enrichments-sidebar.svelte';
 	import ListsSidebar from '../leads/(components)/lists-sidebar.svelte';
 	import { CRM_SURFACE, provideSurface } from '../leads/(components)/surface';
 
 	let { children } = $props();
-
-	// The simple CRM variant renders the root page without the sidebars —
-	// deeper CRM views (contacts, lists, job filters) keep the full layout so
-	// existing mirror runs stay explorable.
-	const simpleHome = $derived(
-		prototypeSettings.crmDesign === 'simple' && page.route.id === '/v1/crm'
-	);
 
 	// The CRM section is the Leads experience pointed at the mirrored HubSpot
 	// data — same components, different surface.
@@ -72,35 +64,31 @@
 	bind:clientWidth={containerWidth}
 	class="mb-3 flex h-[calc(100dvh-var(--page-offset,68px))] overflow-clip rounded-xl border border-border bg-white shadow-xs"
 >
-	{#if simpleHome}
-		{@render children()}
-	{:else}
-		<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
+	<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
+		<Resizable.Pane
+			order={1}
+			defaultSize={toPercent(LIST_SIDEBAR.default, FALLBACK.default)}
+			minSize={toPercent(LIST_SIDEBAR.min, FALLBACK.min)}
+			maxSize={toPercent(LIST_SIDEBAR.max, FALLBACK.max)}
+			class="flex"
+		>
+			<ListsSidebar />
+		</Resizable.Pane>
+		<Resizable.Handle />
+		<Resizable.Pane order={2} class="flex min-w-0 flex-col">
+			{@render children()}
+		</Resizable.Pane>
+		{#if isPeopleSection && hasEnrichments && !enrichmentUi.collapsed}
+			<Resizable.Handle />
 			<Resizable.Pane
-				order={1}
-				defaultSize={toPercent(LIST_SIDEBAR.default, FALLBACK.default)}
-				minSize={toPercent(LIST_SIDEBAR.min, FALLBACK.min)}
-				maxSize={toPercent(LIST_SIDEBAR.max, FALLBACK.max)}
+				order={3}
+				defaultSize={toPercent(ENRICHMENT_SIDEBAR.default, FALLBACK.default)}
+				minSize={toPercent(ENRICHMENT_SIDEBAR.min, FALLBACK.min)}
+				maxSize={toPercent(ENRICHMENT_SIDEBAR.max, FALLBACK.max)}
 				class="flex"
 			>
-				<ListsSidebar />
+				<EnrichmentsSidebar />
 			</Resizable.Pane>
-			<Resizable.Handle />
-			<Resizable.Pane order={2} class="flex min-w-0 flex-col">
-				{@render children()}
-			</Resizable.Pane>
-			{#if isPeopleSection && hasEnrichments && !enrichmentUi.collapsed}
-				<Resizable.Handle />
-				<Resizable.Pane
-					order={3}
-					defaultSize={toPercent(ENRICHMENT_SIDEBAR.default, FALLBACK.default)}
-					minSize={toPercent(ENRICHMENT_SIDEBAR.min, FALLBACK.min)}
-					maxSize={toPercent(ENRICHMENT_SIDEBAR.max, FALLBACK.max)}
-					class="flex"
-				>
-					<EnrichmentsSidebar />
-				</Resizable.Pane>
-			{/if}
-		</Resizable.PaneGroup>
-	{/if}
+		{/if}
+	</Resizable.PaneGroup>
 </div>
