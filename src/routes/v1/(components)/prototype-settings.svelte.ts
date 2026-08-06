@@ -10,21 +10,40 @@ export const NAV_DESIGNS = [
 
 export type NavDesign = (typeof NAV_DESIGNS)[number]['id'];
 
+export const ENRICHMENT_DESIGNS = [
+	{ id: 'sidebar', label: 'Stats in sidebar' },
+	{ id: 'header', label: 'Stats in table header' }
+] as const;
+
+export type EnrichmentDesign = (typeof ENRICHMENT_DESIGNS)[number]['id'];
+
 const STORAGE_KEY = 'fe-prototype:nav-design';
 const DEFAULT_NAV_DESIGN: NavDesign = 'navbar';
+
+const ENRICHMENT_STORAGE_KEY = 'fe-prototype:enrichment-design';
+const DEFAULT_ENRICHMENT_DESIGN: EnrichmentDesign = 'header';
 
 function isNavDesign(value: string): value is NavDesign {
 	return NAV_DESIGNS.some((design) => design.id === value);
 }
 
+function isEnrichmentDesign(value: string): value is EnrichmentDesign {
+	return ENRICHMENT_DESIGNS.some((design) => design.id === value);
+}
+
 class PrototypeSettings {
 	navDesign = $state<NavDesign>(DEFAULT_NAV_DESIGN);
+	enrichmentDesign = $state<EnrichmentDesign>(DEFAULT_ENRICHMENT_DESIGN);
 
 	constructor() {
 		// Module state is created on the server too, where localStorage doesn't exist.
 		if (typeof localStorage === 'undefined') return;
 		const stored = localStorage.getItem(STORAGE_KEY);
 		if (stored !== null && isNavDesign(stored)) this.navDesign = stored;
+		const storedEnrichment = localStorage.getItem(ENRICHMENT_STORAGE_KEY);
+		if (storedEnrichment !== null && isEnrichmentDesign(storedEnrichment)) {
+			this.enrichmentDesign = storedEnrichment;
+		}
 	}
 
 	setNavDesign(design: NavDesign) {
@@ -36,6 +55,11 @@ class PrototypeSettings {
 	cycleNavDesign() {
 		const index = NAV_DESIGNS.findIndex((design) => design.id === this.navDesign);
 		this.setNavDesign(NAV_DESIGNS[(index + 1) % NAV_DESIGNS.length].id);
+	}
+
+	setEnrichmentDesign(design: EnrichmentDesign) {
+		this.enrichmentDesign = design;
+		localStorage.setItem(ENRICHMENT_STORAGE_KEY, design);
 	}
 }
 

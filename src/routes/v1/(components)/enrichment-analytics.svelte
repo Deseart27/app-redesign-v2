@@ -1,17 +1,22 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
 		emailStatus,
 		fieldAttempted,
-		formatCount,
 		phoneStatus,
 		type Contact
 	} from '$lib/data/contacts.svelte';
 	import StatDonut from '../leads/(components)/stat-donut.svelte';
 	import { getSurface } from '../leads/(components)/surface';
 	import { enrichmentUi } from './enrichments-state.svelte';
+
+	/**
+	 * Enrichment result donuts for the current scope. `layout` picks between
+	 * the stacked sidebar sections and the horizontal strip rendered under
+	 * the table header in the "Stats in table header" design.
+	 */
+	let { layout = 'sidebar' }: { layout?: 'sidebar' | 'header' } = $props();
 
 	const surface = getSurface();
 
@@ -21,14 +26,12 @@
 		color: string;
 	}
 
-	interface MetricBar {
+	interface Metric {
 		key: string;
 		label: string;
 		icon: string;
 		iconBg: string;
 		total: number;
-		/** Count treated as a "hit" for the rate label (valid/mobile). */
-		found: number;
 		segments: Segment[];
 	}
 
@@ -60,8 +63,14 @@
 		return results;
 	}
 
-	const workEmailResults = $derived(emailResultsFor(scopeContacts, 'workEmail'));
-	const personalEmailResults = $derived(emailResultsFor(scopeContacts, 'personalEmail'));
+	function emailSegments(results: ReturnType<typeof emailResultsFor>): Segment[] {
+		return [
+			{ label: 'Valid', count: results.valid, color: 'var(--color-green-500)' },
+			{ label: 'Catch-all', count: results.catchAll, color: 'var(--color-yellow-500)' },
+			{ label: 'Invalid', count: results.invalid, color: 'var(--color-red-400)' },
+			{ label: 'Not found', count: results.notFound, color: 'var(--grey-300)' }
+		];
+	}
 
 	const phoneResults = $derived.by(() => {
 		const results = { total: 0, mobile: 0, landline: 0, notFound: 0 };
@@ -76,8 +85,8 @@
 		return results;
 	});
 
-	const bars = $derived.by(() => {
-		const result: MetricBar[] = [];
+	const metrics = $derived.by(() => {
+		const result: Metric[] = [];
 
 		if (phoneResults.total > 0) {
 			result.push({
@@ -86,15 +95,15 @@
 				icon: 'custom-phone',
 				iconBg: 'bg-brand-100',
 				total: phoneResults.total,
-				found: phoneResults.mobile,
 				segments: [
-					{ label: 'Mobile', count: phoneResults.mobile, color: 'var(--color-green-500)' },
+					{ label: 'Found', count: phoneResults.mobile, color: 'var(--color-green-500)' },
 					{ label: 'Landline', count: phoneResults.landline, color: 'var(--color-yellow-500)' },
 					{ label: 'Not found', count: phoneResults.notFound, color: 'var(--grey-300)' }
 				]
 			});
 		}
 
+		const workEmailResults = emailResultsFor(scopeContacts, 'workEmail');
 		if (workEmailResults.total > 0) {
 			result.push({
 				key: 'work-email',
@@ -102,20 +111,11 @@
 				icon: 'custom-work_email',
 				iconBg: 'bg-pink-100',
 				total: workEmailResults.total,
-				found: workEmailResults.valid,
-				segments: [
-					{ label: 'Valid', count: workEmailResults.valid, color: 'var(--color-green-500)' },
-					{
-						label: 'Catch-all',
-						count: workEmailResults.catchAll,
-						color: 'var(--color-yellow-500)'
-					},
-					{ label: 'Invalid', count: workEmailResults.invalid, color: 'var(--color-red-400)' },
-					{ label: 'Not found', count: workEmailResults.notFound, color: 'var(--grey-300)' }
-				]
+				segments: emailSegments(workEmailResults)
 			});
 		}
 
+		const personalEmailResults = emailResultsFor(scopeContacts, 'personalEmail');
 		if (personalEmailResults.total > 0) {
 			result.push({
 				key: 'personal-email',
@@ -123,228 +123,58 @@
 				icon: 'custom-personal_email',
 				iconBg: 'bg-blue-100',
 				total: personalEmailResults.total,
-				found: personalEmailResults.valid,
-				segments: [
-					{
-						label: 'Valid',
-						count: personalEmailResults.valid,
-						color: 'var(--color-green-500)'
-					},
-					{
-						label: 'Catch-all',
-						count: personalEmailResults.catchAll,
-						color: 'var(--color-yellow-500)'
-					},
-					{
-						label: 'Invalid',
-						count: personalEmailResults.invalid,
-						color: 'var(--color-red-400)'
-					},
-					{
-						label: 'Not found',
-						count: personalEmailResults.notFound,
-						color: 'var(--grey-300)'
-					}
-				]
+				segments: emailSegments(personalEmailResults)
 			});
 		}
 
 		return result;
 	});
-
-	const hasResults = $derived(
-		phoneResults.total > 0 || workEmailResults.total > 0 || personalEmailResults.total > 0
-	);
-
-	function rateLabel(found: number, total: number): string {
-		if (total === 0) return '0%';
-		return `${Math.round((found / total) * 100)}%`;
-	}
 </script>
 
-{#if hasResults}
-	{#if enrichmentUi.metricsView === 'donut'}
-		{#if phoneResults.total > 0}
-			<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
-				<div class="flex flex-col gap-2">
-					<h3
-						class="flex items-center gap-1.5 px-2.5 pb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
-					>
-						<span
-							class="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-brand-100"
-						>
-							<Icon name="custom-phone" class="text-[11px]" />
-						</span>
-						Mobile numbers
-					</h3>
-					<div class="px-2.5">
-						<StatDonut
-							total={phoneResults.total}
-							segments={[
-								{ label: 'Found', count: phoneResults.mobile, color: 'var(--color-green-500)' },
-								{
-									label: 'Landline',
-									count: phoneResults.landline,
-									color: 'var(--color-yellow-500)'
-								},
-								{ label: 'Not found', count: phoneResults.notFound, color: 'var(--grey-300)' }
-							]}
-						/>
-					</div>
-				</div>
-			</section>
-		{/if}
+{#snippet metricTitle(metric: Metric)}
+	<h3
+		class="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
+	>
+		<span
+			class="flex size-4 shrink-0 items-center justify-center rounded-[4px] {metric.iconBg}"
+		>
+			<Icon name={metric.icon} class="text-[11px]" />
+		</span>
+		{metric.label}
+	</h3>
+{/snippet}
 
-		{#if workEmailResults.total > 0}
-			<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
-				<div class="flex flex-col gap-2">
-					<h3
-						class="flex items-center gap-1.5 px-2.5 pb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
-					>
-						<span
-							class="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-pink-100"
-						>
-							<Icon name="custom-work_email" class="text-[11px]" />
-						</span>
-						Work emails
-					</h3>
-					<div class="px-2.5">
-						<StatDonut
-							total={workEmailResults.total}
-							segments={[
-								{ label: 'Valid', count: workEmailResults.valid, color: 'var(--color-green-500)' },
-								{
-									label: 'Catch-all',
-									count: workEmailResults.catchAll,
-									color: 'var(--color-yellow-500)'
-								},
-								{
-									label: 'Invalid',
-									count: workEmailResults.invalid,
-									color: 'var(--color-red-400)'
-								},
-								{ label: 'Not found', count: workEmailResults.notFound, color: 'var(--grey-300)' }
-							]}
-						/>
-					</div>
-				</div>
-			</section>
-		{/if}
-
-		{#if personalEmailResults.total > 0}
-			<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
-				<div class="flex flex-col gap-2">
-					<h3
-						class="flex items-center gap-1.5 px-2.5 pb-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
-					>
-						<span
-							class="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-blue-100"
-						>
-							<Icon name="custom-personal_email" class="text-[11px]" />
-						</span>
-						Personal emails
-					</h3>
-					<div class="px-2.5">
-						<StatDonut
-							total={personalEmailResults.total}
-							segments={[
-								{
-									label: 'Valid',
-									count: personalEmailResults.valid,
-									color: 'var(--color-green-500)'
-								},
-								{
-									label: 'Catch-all',
-									count: personalEmailResults.catchAll,
-									color: 'var(--color-yellow-500)'
-								},
-								{
-									label: 'Invalid',
-									count: personalEmailResults.invalid,
-									color: 'var(--color-red-400)'
-								},
-								{
-									label: 'Not found',
-									count: personalEmailResults.notFound,
-									color: 'var(--grey-300)'
-								}
-							]}
-						/>
-					</div>
-				</div>
-			</section>
-		{/if}
-	{:else}
-		{#each bars as bar (bar.key)}
-			<section class="flex shrink-0 flex-col gap-2 border-b border-border px-2 py-4">
-				<div class="flex items-center gap-1.5 px-2.5">
-					<span class="flex size-4 shrink-0 items-center justify-center rounded-[4px] {bar.iconBg}">
-						<Icon name={bar.icon} class="text-[11px]" />
-					</span>
-					<span
-						class="min-w-0 flex-1 truncate text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
-					>
-						{bar.label}
-					</span>
-
-					<span class="text-xs text-muted-foreground tabular-nums">
-						{formatCount(bar.found)} / {formatCount(bar.total)}
-					</span>
-					<div class="mx-0.5 h-3 w-px bg-grey-400"></div>
-					<span class="text-xs font-normal text-foreground tabular-nums">
-						{rateLabel(bar.found, bar.total)}
-					</span>
-				</div>
-
-				<!-- Stacked bar: each segment is a share of the people enriched for this field. -->
-				<div class="flex flex-col gap-2 px-2.5">
+{#if layout === 'header'}
+	<!-- Floating cards sharing the leads header's container (the header
+	     renders without its divider; this strip draws it instead, so the
+	     line under the title row survives even with no metrics). -->
+	<div class="shrink-0 border-b border-border">
+		{#if metrics.length > 0}
+			<div class="grid grid-cols-3 gap-3 px-3 pb-3">
+				{#each metrics as metric (metric.key)}
+					<!-- justify-between pins the donut to the bottom, so donuts line
+					     up across cards whose legends have fewer rows. -->
 					<div
-						class="flex h-1 w-full overflow-hidden rounded-full bg-grey-100"
-						role="img"
-						aria-label="{bar.label}: {bar.segments
-							.map((segment) => `${segment.label} ${formatCount(segment.count)}`)
-							.join(', ')}"
+						class="flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-white px-4 py-3 shadow-xs"
 					>
-						{#each bar.segments.filter((segment) => segment.count > 0) as segment (segment.label)}
-							<Tooltip.Root>
-								<Tooltip.Trigger>
-									{#snippet child({ props })}
-										<button
-											type="button"
-											{...props}
-											class="h-full min-w-0 border-0 p-0 transition-opacity hover:opacity-80"
-											style:width="{(segment.count / bar.total) * 100}%"
-											style:background-color={segment.color}
-											aria-label="{segment.label}: {formatCount(segment.count)}"
-										></button>
-									{/snippet}
-								</Tooltip.Trigger>
-								<Tooltip.Content side="top" class="flex items-center gap-1.5">
-									<span
-										class="size-1.5 shrink-0 rounded-full"
-										style:background-color={segment.color}
-									></span>
-									<span>{segment.label}</span>
-									<span class="font-medium tabular-nums">{formatCount(segment.count)}</span>
-								</Tooltip.Content>
-							</Tooltip.Root>
-						{/each}
+						{@render metricTitle(metric)}
+						<StatDonut total={metric.total} segments={metric.segments} />
 					</div>
-
-					<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-						{#each bar.segments as segment (segment.label)}
-							<div class="flex items-center gap-1.5 text-xs">
-								<span class="size-1.5 shrink-0 rounded-full" style:background-color={segment.color}
-								></span>
-								<span class="text-grey-600">{segment.label}</span>
-								<span class="font-medium text-foreground tabular-nums">
-									{formatCount(segment.count)}
-								</span>
-							</div>
-						{/each}
-					</div>
+				{/each}
+			</div>
+		{/if}
+	</div>
+{:else}
+	{#each metrics as metric (metric.key)}
+		<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
+			<div class="flex flex-col gap-2">
+				<div class="px-2.5 pb-2">
+					{@render metricTitle(metric)}
 				</div>
-			</section>
-		{/each}
-	{/if}
+				<div class="px-2.5">
+					<StatDonut total={metric.total} segments={metric.segments} />
+				</div>
+			</div>
+		</section>
+	{/each}
 {/if}

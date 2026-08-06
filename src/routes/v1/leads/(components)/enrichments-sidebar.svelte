@@ -6,6 +6,7 @@
 	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
 	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import { getSurface } from './surface';
 
 	const surface = getSurface();
@@ -50,32 +51,6 @@
 						{...props}
 						variant="ghost"
 						size="icon-sm"
-						aria-label={enrichmentUi.metricsView === 'donut'
-							? 'Show metrics as bar charts'
-							: 'Show metrics as donut charts'}
-						onclick={() =>
-							(enrichmentUi.metricsView = enrichmentUi.metricsView === 'donut' ? 'bars' : 'donut')}
-					>
-						<Icon
-							name={enrichmentUi.metricsView === 'donut' ? 'bar_chart' : 'pie_chart'}
-							class="text-base text-grey-600"
-						/>
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content side="bottom">
-				{enrichmentUi.metricsView === 'donut'
-					? 'Show metrics as bar charts'
-					: 'Show metrics as donut charts'}
-			</Tooltip.Content>
-		</Tooltip.Root>
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						variant="ghost"
-						size="icon-sm"
 						aria-label="Hide enrichments"
 						onclick={() => (enrichmentUi.collapsed = true)}
 					>
@@ -88,7 +63,11 @@
 	</div>
 
 	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-		<EnrichmentAnalytics />
+		<!-- In the "Stats in table header" design the stats move under the
+		     leads header, leaving the sidebar to the enrichment history. -->
+		{#if prototypeSettings.enrichmentDesign === 'sidebar'}
+			<EnrichmentAnalytics />
+		{/if}
 
 		<EnrichmentTimeline {jobs} />
 	</div>

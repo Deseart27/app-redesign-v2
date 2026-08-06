@@ -22,6 +22,7 @@
 		selected = new SvelteSet<string>(),
 		pageIds = [],
 		allIds = [],
+		divider = true,
 		left,
 		filter
 	}: {
@@ -32,6 +33,8 @@
 		pageIds?: string[];
 		/** Ids of every row in the current view (after filters). */
 		allIds?: string[];
+		/** Off when the enrichment stats strip below draws the divider itself. */
+		divider?: boolean;
 		left: Snippet;
 		/** Rendered after the title (e.g. the column filters button). */
 		filter?: Snippet;
@@ -89,7 +92,12 @@
 	}
 </script>
 
-<header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+<header
+	class={[
+		'flex h-14 shrink-0 items-center justify-between gap-2 px-3',
+		divider && 'border-b border-border'
+	]}
+>
 	<div class="flex min-w-0 items-center gap-0.5">
 		{@render left()}
 		{@render filter?.()}

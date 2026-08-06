@@ -8,7 +8,9 @@
 	import { touchList, type ListType } from '$lib/data/contacts.svelte';
 	import ColumnFilters from './column-filters.svelte';
 	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
+	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import { activeFilters, matchesFilters } from './filters';
 	import IconPicker from './icon-picker.svelte';
 	import JobBreadcrumb from './job-breadcrumb.svelte';
@@ -71,6 +73,12 @@
 		enrichmentUi.selectedJobId = null;
 	}
 
+	// "Stats in table header" design: the enrichment stats render as cards
+	// under the title/actions row, which hands its divider over to them.
+	const statsInHeader = $derived(
+		list?.type === 'people' && prototypeSettings.enrichmentDesign === 'header'
+	);
+
 	// Bulk-action state shared between the header and the table.
 	const selected = new SvelteSet<string>();
 	let pageIds = $state<string[]>([]);
@@ -101,7 +109,7 @@
 </script>
 
 {#if list}
-	<LeadsHeader {type} {selected} {pageIds} {allIds}>
+	<LeadsHeader {type} {selected} {pageIds} {allIds} divider={!statsInHeader}>
 		{#snippet left()}
 			{#if list.type === 'people' && enrichmentUi.selectedJobId}
 				<!-- Job-filtered view: a breadcrumb back to the unfiltered list. -->
@@ -191,6 +199,12 @@
 			/>
 		{/snippet}
 	</LeadsHeader>
+
+	<!-- "Stats in table header" design: the enrichment stats sit under the
+	     title/actions row on list views instead of in the sidebar. -->
+	{#if statsInHeader}
+		<EnrichmentAnalytics layout="header" />
+	{/if}
 
 	{#if list.type === 'company'}
 		<CompaniesTable

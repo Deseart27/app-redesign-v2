@@ -7,7 +7,9 @@
 	import type { ListType } from '$lib/data/contacts.svelte';
 	import ColumnFilters from './column-filters.svelte';
 	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
+	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import { activeFilters, matchesFilters } from './filters';
 	import JobBreadcrumb from './job-breadcrumb.svelte';
 	import JobStatusBanner from './job-status-banner.svelte';
@@ -53,6 +55,13 @@
 		enrichmentUi.selectedJobId = null;
 	}
 
+	// "Stats in table header" design: on the all-people view the stats only
+	// appear once a job filter narrows the table to one enrichment. The
+	// header then hands its divider over to the stats strip.
+	const statsInHeader = $derived(
+		type === 'people' && jobId !== null && prototypeSettings.enrichmentDesign === 'header'
+	);
+
 	// Bulk-action state shared between the header and the table.
 	const selected = new SvelteSet<string>();
 	let pageIds = $state<string[]>([]);
@@ -61,7 +70,7 @@
 	);
 </script>
 
-<LeadsHeader {type} {selected} {pageIds} {allIds}>
+<LeadsHeader {type} {selected} {pageIds} {allIds} divider={!statsInHeader}>
 	{#snippet left()}
 		{#if type === 'people' && jobId}
 			<!-- Job-filtered view: a breadcrumb back to the unfiltered table. -->
@@ -112,6 +121,12 @@
 		<ColumnFilters columns={type === 'company' ? COMPANY_COLUMNS : PEOPLE_COLUMNS} {filters} />
 	{/snippet}
 </LeadsHeader>
+
+<!-- "Stats in table header" design: on the all-people view the stats only
+     appear once a job filter narrows the table to one enrichment. -->
+{#if statsInHeader}
+	<EnrichmentAnalytics layout="header" />
+{/if}
 
 {#if noRecords}
 	<Empty.Root>
