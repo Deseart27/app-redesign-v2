@@ -4,7 +4,12 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Empty from '$lib/components/ui/empty';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import type { EnrichmentJob, EnrichmentStatus, EnrichmentType } from '$lib/data/contacts.svelte';
+	import {
+		jobUpdatedAt,
+		type EnrichmentJob,
+		type EnrichmentStatus,
+		type EnrichmentType
+	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
 	import EnrichmentJobList from './enrichment-job-list.svelte';
 	import { sourceGroupsFor, sourceLabel } from './enrichment-sources';
@@ -55,7 +60,7 @@
 					(typeFilter.size === 0 || typeFilter.has(job.type)) &&
 					(statusFilter.size === 0 || statusFilter.has(job.status))
 			)
-			.toSorted((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
 	);
 
 	// A job hidden by the pills shouldn't silently keep filtering the table.
@@ -116,7 +121,7 @@
 	const groups = $derived.by(() => {
 		const result: TimelineGroup[] = [];
 		for (const job of filteredJobs) {
-			const { key, label } = groupFor(job.createdAt);
+			const { key, label } = groupFor(jobUpdatedAt(job));
 			const last = result.at(-1);
 			if (last?.key === key) last.jobs.push(job);
 			else result.push({ key, label, jobs: [job] });

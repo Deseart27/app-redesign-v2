@@ -10,6 +10,7 @@
 		enrichmentJobName,
 		enrichmentStats,
 		jobLeadsPath,
+		jobUpdatedAt,
 		type EnrichmentJob
 	} from '$lib/data/contacts.svelte';
 	import { enrichmentUi } from './enrichments-state.svelte';
@@ -23,7 +24,7 @@
 	const runningJobs = $derived(
 		db.enrichments
 			.filter((job) => job.status === 'in-progress')
-			.toSorted((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
 	);
 
 	function openJob(job: EnrichmentJob) {

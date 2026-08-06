@@ -201,8 +201,10 @@
 	</LeadsHeader>
 
 	<!-- "Stats in table header" design: the enrichment stats sit under the
-	     title/actions row on list views instead of in the sidebar. -->
+	     title/actions row on list views instead of in the sidebar. The failed
+	     job banner joins the header section, above the cards. -->
 	{#if statsInHeader}
+		<JobStatusBanner />
 		<EnrichmentAnalytics layout="header" />
 	{/if}
 
@@ -215,7 +217,9 @@
 			bind:pageIds
 		/>
 	{:else}
-		<JobStatusBanner />
+		{#if !statsInHeader}
+			<JobStatusBanner />
+		{/if}
 		<PeopleTable
 			people={visiblePeople}
 			filtered={filtering}

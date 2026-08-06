@@ -15,6 +15,7 @@
 		enrichmentStats,
 		formatCount,
 		jobLeadsPath,
+		jobUpdatedAt,
 		relativeTime,
 		retryEnrichment,
 		type EnrichmentJob,
@@ -135,7 +136,7 @@
 			{title}
 		</span>
 		<span class="ml-0.5 shrink-0 text-xs text-grey-500">
-			{relativeTime(job.createdAt)} · {job.createdBy.split(' ')[0]}
+			{relativeTime(jobUpdatedAt(job))} · {job.createdBy.split(' ')[0]}
 		</span>
 	</span>
 

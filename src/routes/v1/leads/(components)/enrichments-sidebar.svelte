@@ -3,6 +3,7 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
+	import { jobUpdatedAt } from '$lib/data/contacts.svelte';
 	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
 	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
@@ -25,7 +26,7 @@
 			: null;
 		return surface.jobs
 			.filter((job) => !inList || inList.has(job.id))
-			.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+			.sort((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime());
 	});
 
 	// A job filter picked on another page could silently keep filtering the

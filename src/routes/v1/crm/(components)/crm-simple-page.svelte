@@ -6,7 +6,7 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Empty from '$lib/components/ui/empty';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { adoptCrmJobsAsLeadImports, db } from '$lib/data/contacts.svelte';
+	import { adoptCrmJobsAsLeadImports, db, jobUpdatedAt } from '$lib/data/contacts.svelte';
 	import EnrichmentJobRow from '../../enrichments/(components)/enrichment-job-row.svelte';
 	import CrmEnrichmentWizard from './crm-enrichment-wizard.svelte';
 
@@ -32,7 +32,7 @@
 	const crmJobs = $derived(
 		db.enrichments
 			.filter((job) => job.source === 'HubSpot')
-			.toSorted((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
 	);
 </script>
 

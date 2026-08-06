@@ -12,6 +12,7 @@
 		CURRENT_USER,
 		db,
 		jobLeadsPath,
+		jobUpdatedAt,
 		type EnrichmentStatus,
 		type EnrichmentType
 	} from '$lib/data/contacts.svelte';
@@ -140,7 +141,7 @@
 					(typeFilter.size === 0 || typeFilter.has(job.type)) &&
 					(statusFilter.size === 0 || statusFilter.has(job.status))
 			)
-			.toSorted((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
 	);
 </script>
 
@@ -221,13 +222,13 @@
 		</section>
 
 		{#if selectedKind}
-			<!-- Inline wizard, replacing the history while a card is selected.
-			     Not keyed on purpose: switching cards (or the Upload chip) updates
-			     the props in place, so everything entered so far is kept. Same
-			     container look and width as the history table below; the wizard
-			     brings its own header (steps + cancel) and footer bars. -->
+		<!-- Inline wizard, replacing the history while a card is selected.
+		     Not keyed on purpose: switching cards (or the Upload chip) updates
+		     the props in place, so everything entered so far is kept. A single
+		     evenly-padded card — the wizard's steps and actions render as plain
+		     rows inside it, without header/footer bars. -->
 			<section
-				class="overflow-hidden rounded-xl border border-border bg-white shadow-xs"
+				class="rounded-xl border border-border bg-white p-5 shadow-xs"
 				in:fly={{ y: 8, duration: 250, easing: cubicOut }}
 			>
 				<EnrichmentWizard

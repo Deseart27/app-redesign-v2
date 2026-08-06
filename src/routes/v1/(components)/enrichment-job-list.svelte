@@ -10,6 +10,7 @@
 		enrichmentJobName,
 		enrichmentStats,
 		formatCount,
+		jobUpdatedAt,
 		relativeTime,
 		type EnrichmentJob,
 		type EnrichmentTarget
@@ -84,7 +85,7 @@
 								{:else if job.status === 'failed'}
 									Failed — no credits charged
 								{:else}
-									{relativeTime(job.createdAt)} · {job.createdBy}
+									{relativeTime(jobUpdatedAt(job))} · {job.createdBy}
 								{/if}
 							</span>
 						</span>

@@ -123,8 +123,10 @@
 </LeadsHeader>
 
 <!-- "Stats in table header" design: on the all-people view the stats only
-     appear once a job filter narrows the table to one enrichment. -->
+     appear once a job filter narrows the table to one enrichment. The failed
+     job banner joins the header section, above the cards. -->
 {#if statsInHeader}
+	<JobStatusBanner />
 	<EnrichmentAnalytics layout="header" />
 {/if}
 
@@ -155,7 +157,9 @@
 		bind:pageIds
 	/>
 {:else}
-	<JobStatusBanner />
+	{#if !statsInHeader}
+		<JobStatusBanner />
+	{/if}
 	<PeopleTable
 		people={visiblePeople}
 		filtered={filtering}

@@ -280,11 +280,9 @@
 	});
 </script>
 
-<div class="flex w-full flex-col">
-	<!-- Step breadcrumb + cancel, styled as the card's header bar. -->
-	<header
-		class="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-grey-50 px-4"
-	>
+<div class="flex w-full flex-col gap-5">
+	<!-- Step breadcrumb + cancel, laid directly on the page. -->
+	<header class="flex shrink-0 items-center justify-between gap-2">
 		<Breadcrumb.Root>
 			<Breadcrumb.List>
 				{#each steps as candidate, index (candidate)}
@@ -318,7 +316,7 @@
 		{/if}
 	</header>
 
-	<div class="flex flex-col gap-6 p-4">
+	<div class="flex flex-col gap-6">
 		{#if step === 'type'}
 			<div class="flex flex-col gap-3">
 				<h2 class="text-sm font-medium text-grey-900">What do you want to enrich?</h2>
@@ -597,10 +595,10 @@
 		{/if}
 	</div>
 
-	<!-- Continue / start actions, styled as the card's footer bar. Going back
+	<!-- Continue / start actions, laid directly on the page. Going back
 	     happens through the breadcrumb in the header. -->
 	{#if step !== 'type'}
-		<footer class="flex items-center gap-2 border-t border-border bg-grey-50 px-4 py-3">
+		<footer class="flex items-center gap-2">
 			{#if step === 'configure'}
 				<span class="text-sm text-grey-900">
 					{inputCount}

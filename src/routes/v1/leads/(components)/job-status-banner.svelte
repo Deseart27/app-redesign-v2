@@ -25,7 +25,7 @@
 
 {#if job?.status === 'failed'}
 	<div
-		class="mx-3 mb-2 flex items-center gap-2.5 rounded-lg border border-red-200 bg-red-50 py-2 pr-2 pl-3"
+		class="mx-3 mb-3 flex shrink-0 items-center gap-2.5 rounded-lg border border-red-200 bg-red-50 py-2 pr-2 pl-3"
 	>
 		<Icon name="error" class="text-base text-red-400" />
 		<p class="min-w-0 flex-1 truncate text-sm text-red-800">

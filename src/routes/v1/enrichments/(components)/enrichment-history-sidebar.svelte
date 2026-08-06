@@ -1,14 +1,14 @@
 <script lang="ts">
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { db } from '$lib/data/contacts.svelte';
+	import { db, jobUpdatedAt } from '$lib/data/contacts.svelte';
 	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
 
 	// Newest first — the page shows every job in the workspace. Filtering and
 	// date grouping come from the timeline, same as the Leads sidebar.
 	const jobs = $derived(
 		[...db.enrichments].sort(
-			(a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+			(a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime()
 		)
 	);
 </script>

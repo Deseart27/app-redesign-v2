@@ -229,6 +229,13 @@ export interface EnrichmentJob {
 	listId?: string;
 	/** Display name overriding the source-based default (CRM list runs). */
 	name?: string;
+	/** ISO timestamp of the last restart — date-sorted lists use it over createdAt. */
+	updatedAt?: string;
+}
+
+/** A job's last-activity date: the sort (and display) key of job lists. */
+export function jobUpdatedAt(job: EnrichmentJob): string {
+	return job.updatedAt ?? job.createdAt;
 }
 
 /** Short source labels used to build job names. */
@@ -1878,24 +1885,17 @@ export function startReverseLookup(
 	return startJob('reverse-lookup', contacts, targets, source, listId);
 }
 
-/** Re-runs a failed job as a fresh one on the same contacts. */
+/**
+ * Restarts a failed job in place, on the same contacts — no new job is
+ * created. Bumping updatedAt moves it to the top of date-sorted lists.
+ */
 export function retryEnrichment(job: EnrichmentJob): EnrichmentJob {
-	// startJob's listId parameter would re-add every contact to the list —
-	// wrong for a retry, whose people may have deliberately moved lists
-	// since the original run. The association is carried over as provenance
-	// only, without touching memberships.
-	const next = startJob(
-		job.type,
-		contactsInEnrichment(job.id),
-		job.targets,
-		job.source,
-		undefined,
-		{
-			name: job.name
-		}
-	);
-	next.listId = job.listId;
-	return next;
+	job.status = 'in-progress';
+	job.progress = 0;
+	job.completedAt = undefined;
+	job.updatedAt = new Date().toISOString();
+	simulateJobRun(job);
+	return job;
 }
 
 /** Single-contact convenience over {@link startContactsEnrichment}. */
