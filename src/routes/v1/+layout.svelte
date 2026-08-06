@@ -2,6 +2,7 @@
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import AppNavbar from './(components)/app-navbar.svelte';
 	import AppSidebar from './(components)/app-sidebar.svelte';
+	import EnrichmentCompletionToasts from './(components)/enrichment-completion-toasts.svelte';
 	import PrototypeCommand from './(components)/prototype-command.svelte';
 	import { prototypeSettings } from './(components)/prototype-settings.svelte';
 
@@ -27,3 +28,6 @@
 
 <!-- Cmd+K palette for tweaking prototype settings, available in every design. -->
 <PrototypeCommand />
+
+<!-- Toasts finished enrichments, whatever page (and nav design) is active. -->
+<EnrichmentCompletionToasts />

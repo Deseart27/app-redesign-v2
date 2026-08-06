@@ -9,6 +9,7 @@
 	import { cn } from '$lib/utils';
 	import { crmSync, crmSyncMeta } from './crm-sync.svelte';
 	import { BASE_PATH, INTEGRATION_NAV_ITEMS, NAV_ITEMS, type NavItem } from './nav';
+	import RunningEnrichments from './running-enrichments.svelte';
 </script>
 
 {#snippet navTab(item: NavItem, integration: boolean = false)}
@@ -87,6 +88,8 @@
 		</Tooltip.Provider>
 	</div>
 	<div class="inline-flex items-center gap-2">
+		<!-- Live indicator for in-progress enrichments — hidden while idle. -->
+		<RunningEnrichments />
 		<!-- Lands on the enrichments home with the contact-info card preselected. -->
 		<Button variant="outline" size="sm" href="{BASE_PATH}/enrichments?kind=contact-info">
 			<Icon name="add" class="text-[16px] opacity-60" />
