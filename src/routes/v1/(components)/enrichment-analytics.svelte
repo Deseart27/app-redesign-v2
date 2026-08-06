@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { toast } from 'svelte-sonner';
 	import { page } from '$app/state';
+	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
 		emailStatus,
 		fieldAttempted,
+		formatCount,
 		phoneStatus,
 		type Contact
 	} from '$lib/data/contacts.svelte';
 	import StatDonut from '../leads/(components)/stat-donut.svelte';
 	import { getSurface } from '../leads/(components)/surface';
+	import { ENRICH_FIELDS, type EnrichField } from './enrich-fields';
 	import { enrichmentUi } from './enrichments-state.svelte';
 
 	/**
@@ -28,6 +32,7 @@
 
 	interface Metric {
 		key: string;
+		field: EnrichField;
 		label: string;
 		icon: string;
 		iconBg: string;
@@ -86,11 +91,13 @@
 	});
 
 	const metrics = $derived.by(() => {
-		const result: Metric[] = [];
+		const workEmailResults = emailResultsFor(scopeContacts, 'workEmail');
+		const personalEmailResults = emailResultsFor(scopeContacts, 'personalEmail');
 
-		if (phoneResults.total > 0) {
-			result.push({
+		const result: Metric[] = [
+			{
 				key: 'phone',
+				field: 'mobileNumber',
 				label: 'Mobile numbers',
 				icon: 'custom-phone',
 				iconBg: 'bg-brand-100',
@@ -100,35 +107,52 @@
 					{ label: 'Landline', count: phoneResults.landline, color: 'var(--color-yellow-500)' },
 					{ label: 'Not found', count: phoneResults.notFound, color: 'var(--grey-300)' }
 				]
-			});
-		}
-
-		const workEmailResults = emailResultsFor(scopeContacts, 'workEmail');
-		if (workEmailResults.total > 0) {
-			result.push({
+			},
+			{
 				key: 'work-email',
+				field: 'workEmail',
 				label: 'Work emails',
 				icon: 'custom-work_email',
 				iconBg: 'bg-pink-100',
 				total: workEmailResults.total,
 				segments: emailSegments(workEmailResults)
-			});
-		}
-
-		const personalEmailResults = emailResultsFor(scopeContacts, 'personalEmail');
-		if (personalEmailResults.total > 0) {
-			result.push({
+			},
+			{
 				key: 'personal-email',
+				field: 'personalEmail',
 				label: 'Personal emails',
 				icon: 'custom-personal_email',
 				iconBg: 'bg-blue-100',
 				total: personalEmailResults.total,
 				segments: emailSegments(personalEmailResults)
-			});
-		}
+			}
+		];
 
 		return result;
 	});
+
+	// The sidebar only stacks sections with results; the header strip keeps
+	// all three cards, showing a prompt for fields not enriched yet.
+	const visibleMetrics = $derived(
+		layout === 'header' ? metrics : metrics.filter((metric) => metric.total > 0)
+	);
+
+	function fieldMeta(field: EnrichField) {
+		return ENRICH_FIELDS.find((candidate) => candidate.key === field)!;
+	}
+
+	// One-click prompt on an empty card: enrich the people in view for just
+	// that field — same job + toast as the header's bulk Enrich menu.
+	function startFieldEnrichment(metric: Metric) {
+		const contacts = scopeContacts;
+		const job = surface.startEnrichment(contacts, [metric.field], page.params.listId);
+		toast.success(
+			`Enrichment started on ${contacts.length} ${contacts.length === 1 ? 'person' : 'people'}`,
+			{
+				action: { label: 'View job', onClick: () => (enrichmentUi.selectedJobId = job.id) }
+			}
+		);
+	}
 </script>
 
 {#snippet metricTitle(metric: Metric)}
@@ -146,12 +170,12 @@
 
 {#if layout === 'header'}
 	<!-- Floating cards sharing the leads header's container (the header
-	     renders without its divider; this strip draws it instead, so the
-	     line under the title row survives even with no metrics). -->
+	     renders without its divider; this strip draws it instead). All three
+	     fields keep a card — un-enriched ones prompt to enrich. -->
 	<div class="shrink-0 border-b border-border">
-		{#if metrics.length > 0}
-			<div class="grid grid-cols-3 gap-3 px-3 pb-3">
-				{#each metrics as metric (metric.key)}
+		<div class="grid grid-cols-3 gap-3 px-3 pb-3">
+			{#each visibleMetrics as metric (metric.key)}
+				{#if metric.total > 0}
 					<!-- justify-between pins the donut to the bottom, so donuts line
 					     up across cards whose legends have fewer rows. -->
 					<div
@@ -160,12 +184,39 @@
 						{@render metricTitle(metric)}
 						<StatDonut total={metric.total} segments={metric.segments} />
 					</div>
-				{/each}
-			</div>
-		{/if}
+				{:else}
+					{@const meta = fieldMeta(metric.field)}
+					<!-- Not enriched yet: the card stays, prompting the run. -->
+					<div
+						class="flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-dashed border-border bg-white px-4 py-3"
+					>
+						{@render metricTitle(metric)}
+						<div class="flex flex-col items-start gap-2">
+							<p class="text-xs text-grey-600">
+								No {metric.label.toLowerCase()} enriched yet
+								{scopeContacts.length === 1 ? 'for the person' : 'for the people'} in this view.
+							</p>
+							<Button
+								variant="outline"
+								size="xs"
+								disabled={scopeContacts.length === 0}
+								onclick={() => startFieldEnrichment(metric)}
+							>
+								<Icon name={metric.icon} class="text-[13px]" />
+								{meta.cta}
+								<span class="font-normal text-grey-600 tabular-nums">
+									· {formatCount(meta.credits * scopeContacts.length)}
+									{meta.credits * scopeContacts.length === 1 ? 'credit' : 'credits'}
+								</span>
+							</Button>
+						</div>
+					</div>
+				{/if}
+			{/each}
+		</div>
 	</div>
 {:else}
-	{#each metrics as metric (metric.key)}
+	{#each visibleMetrics as metric (metric.key)}
 		<section class="flex shrink-0 flex-col gap-6 border-b border-border px-2 py-4">
 			<div class="flex flex-col gap-2">
 				<div class="px-2.5 pb-2">
