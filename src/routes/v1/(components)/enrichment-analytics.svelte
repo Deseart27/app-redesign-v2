@@ -159,9 +159,7 @@
 	<h3
 		class="flex items-center gap-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
 	>
-		<span
-			class="flex size-4 shrink-0 items-center justify-center rounded-[4px] {metric.iconBg}"
-		>
+		<span class="flex size-4 shrink-0 items-center justify-center rounded-[4px] {metric.iconBg}">
 			<Icon name={metric.icon} class="text-[11px]" />
 		</span>
 		{metric.label}
@@ -202,8 +200,8 @@
 								disabled={scopeContacts.length === 0}
 								onclick={() => startFieldEnrichment(metric)}
 							>
-								<Icon name={metric.icon} class="text-[13px]" />
-								{meta.cta}
+								<!-- <Icon name={metric.icon} class="text-[13px]" /> -->
+								{meta.cta}s
 								<span class="font-normal text-grey-600 tabular-nums">
 									· {formatCount(meta.credits * scopeContacts.length)}
 									{meta.credits * scopeContacts.length === 1 ? 'credit' : 'credits'}
