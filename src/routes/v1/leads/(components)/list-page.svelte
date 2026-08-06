@@ -5,48 +5,46 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import {
-		basePath,
-		db,
-		deleteList,
-		listPath,
-		touchList,
-		type ListType
-	} from '$lib/data/contacts.svelte';
+	import { touchList, type ListType } from '$lib/data/contacts.svelte';
 	import ColumnFilters from './column-filters.svelte';
 	import CompaniesTable, { COMPANY_COLUMNS } from './companies-table.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import { activeFilters, matchesFilters } from './filters';
-	import { filtersUi } from './filters-state.svelte';
 	import IconPicker from './icon-picker.svelte';
 	import JobBreadcrumb from './job-breadcrumb.svelte';
 	import JobStatusBanner from './job-status-banner.svelte';
 	import LeadsHeader from './leads-header.svelte';
+	import ListIcon from '../../(components)/list-icon.svelte';
 	import PeopleTable, { PEOPLE_COLUMNS } from './people-table.svelte';
+	import { getSurface } from './surface';
 
 	let { type }: { type: ListType } = $props();
 
+	const surface = getSurface();
+
 	const list = $derived(
-		db.lists.find((candidate) => candidate.id === page.params.listId && candidate.type === type)
+		surface.lists.find(
+			(candidate) => candidate.id === page.params.listId && candidate.type === type
+		)
 	);
 
 	// A list opened under the wrong section redirects to its canonical URL.
 	$effect(() => {
-		const misplaced = db.lists.find(
+		const misplaced = surface.lists.find(
 			(candidate) => candidate.id === page.params.listId && candidate.type !== type
 		);
-		if (misplaced) goto(listPath(misplaced), { replaceState: true });
+		if (misplaced) goto(surface.listPath(misplaced), { replaceState: true });
 	});
 
 	let renaming = $state(false);
 	// Column filters stack on top of the list scope and job filter — shared
 	// session state, so they survive navigating between lists and views.
-	const filters = $derived(filtersUi[type]);
+	const filters = $derived(surface.filters[type]);
 
 	const visiblePeople = $derived.by(() => {
 		if (!list || list.type !== 'people') return [];
 		const jobId = enrichmentUi.selectedJobId;
-		return db.contacts.filter(
+		return surface.contacts.filter(
 			(contact) =>
 				contact.listIds.includes(list.id) &&
 				(!jobId || contact.enrichmentIds.includes(jobId)) &&
@@ -56,7 +54,7 @@
 
 	const visibleCompanies = $derived.by(() => {
 		if (!list || list.type !== 'company') return [];
-		return db.companies.filter(
+		return surface.companies.filter(
 			(company) => company.listIds.includes(list.id) && matchesFilters(company, filters)
 		);
 	});
@@ -69,7 +67,7 @@
 	);
 
 	function clearAllFilters() {
-		filtersUi[type] = [];
+		surface.filters[type] = [];
 		enrichmentUi.selectedJobId = null;
 	}
 
@@ -97,8 +95,8 @@
 
 	function onDelete() {
 		if (!list) return;
-		deleteList(list.id);
-		goto(basePath(type));
+		surface.deleteList(list.id);
+		goto(surface.basePath(type));
 	}
 </script>
 
@@ -109,8 +107,13 @@
 				<!-- Job-filtered view: a breadcrumb back to the unfiltered list. -->
 				<JobBreadcrumb {list} {count} />
 			{:else}
-				<!-- List icon & color picker -->
-				<IconPicker {list} />
+				{#if surface.id === 'crm'}
+					<!-- HubSpot lists keep their fixed grey folder — nothing to pick. -->
+					<ListIcon icon={list.icon} color={list.color} class="m-px size-6 rounded-sm" />
+				{:else}
+					<!-- List icon & color picker -->
+					<IconPicker {list} />
+				{/if}
 
 				<!-- List name with Rename / Export / Delete -->
 				{#if renaming}
@@ -146,28 +149,36 @@
 							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="start" class="w-54">
-							<DropdownMenu.Item>
-								<Icon name="add" class="text-grey-600" />
-								Import leads
-							</DropdownMenu.Item>
-							<DropdownMenu.Item>
-								<Icon name="search" class="text-grey-600" />
-								Find similar {type === 'company' ? 'companies' : 'people'}
-							</DropdownMenu.Item>
-							<DropdownMenu.Separator />
-							<DropdownMenu.Item>
-								<Icon name="download" class="text-grey-600" />
-								Export
-							</DropdownMenu.Item>
-							<DropdownMenu.Separator />
-							<DropdownMenu.Item onclick={() => (renaming = true)}>
-								<Icon name="edit" class="text-grey-600" />
-								Rename
-							</DropdownMenu.Item>
-							<DropdownMenu.Item variant="destructive" onclick={onDelete}>
-								<Icon name="delete" />
-								Delete
-							</DropdownMenu.Item>
+							{#if surface.id === 'crm'}
+								<!-- HubSpot lists are managed (and renamed/deleted) in HubSpot. -->
+								<DropdownMenu.Item>
+									<Icon name="custom-hubspot" />
+									View in HubSpot
+								</DropdownMenu.Item>
+							{:else}
+								<DropdownMenu.Item>
+									<Icon name="add" class="text-grey-600" />
+									Import leads
+								</DropdownMenu.Item>
+								<DropdownMenu.Item>
+									<Icon name="search" class="text-grey-600" />
+									Find similar {type === 'company' ? 'companies' : 'people'}
+								</DropdownMenu.Item>
+								<DropdownMenu.Separator />
+								<DropdownMenu.Item>
+									<Icon name="download" class="text-grey-600" />
+									Export
+								</DropdownMenu.Item>
+								<DropdownMenu.Separator />
+								<DropdownMenu.Item onclick={() => (renaming = true)}>
+									<Icon name="edit" class="text-grey-600" />
+									Rename
+								</DropdownMenu.Item>
+								<DropdownMenu.Item variant="destructive" onclick={onDelete}>
+									<Icon name="delete" />
+									Delete
+								</DropdownMenu.Item>
+							{/if}
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				{/if}
@@ -203,8 +214,11 @@
 	<div class="flex flex-1 flex-col items-center justify-center gap-2">
 		<Icon name="folder_off" class="text-[28px] text-grey-500" />
 		<p class="text-sm font-medium text-grey-900">This list doesn't exist</p>
-		<Button variant="outline" size="sm" href={basePath(type)}>
-			Back to {type === 'company' ? 'companies' : 'people'}
+		<Button variant="outline" size="sm" href={surface.basePath(type)}>
+			Back to {(type === 'company'
+				? surface.labels.companies
+				: surface.labels.people
+			).toLowerCase()}
 		</Button>
 	</div>
 {/if}

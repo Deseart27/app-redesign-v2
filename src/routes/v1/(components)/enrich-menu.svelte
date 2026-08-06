@@ -4,8 +4,8 @@
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
-	import { createList, db } from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
+	import { getSurface } from '../leads/(components)/surface';
 	import { ENRICH_FIELDS, type EnrichField } from './enrich-fields';
 	import ListIcon from './list-icon.svelte';
 	import ListPicker from './list-picker.svelte';
@@ -29,6 +29,8 @@
 		/** Called on Enrich with the chosen fields and resolved list, if any. */
 		onEnrich: (fields: EnrichField[], listId?: string) => void;
 	} = $props();
+
+	const surface = getSurface();
 
 	// This component is mounted fresh on every dropdown open (closed menu
 	// content is unmounted), so capturing the props' initial values is enough.
@@ -54,12 +56,12 @@
 		// with whatever name/icon/color the user drafted.
 		const listId =
 			selectedListId === NEW_LIST_ID
-				? createList('people', draft).id
+				? surface.createList('people', draft).id
 				: (selectedListId ?? undefined);
 		onEnrich([...checkedFields], listId);
 	}
 
-	const peopleLists = $derived(db.lists.filter((list) => list.type === 'people'));
+	const peopleLists = $derived(surface.lists.filter((list) => list.type === 'people'));
 	const selectedList = $derived(peopleLists.find((list) => list.id === selectedListId));
 	const totalCredits = $derived(
 		ENRICH_FIELDS.filter((candidate) => checkedFields.has(candidate.key)).reduce(
@@ -96,7 +98,8 @@
 <DropdownMenu.Separator />
 <DropdownMenu.Sub>
 	<DropdownMenu.Label
-		>Add to list <span class="text-xs text-grey-600"> • optional</span></DropdownMenu.Label
+		>{surface.labels.addToList}
+		<span class="text-xs text-grey-600"> • optional</span></DropdownMenu.Label
 	>
 	<DropdownMenu.SubTrigger>
 		{#if selectedList}

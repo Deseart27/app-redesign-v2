@@ -227,6 +227,8 @@ export interface EnrichmentJob {
 	progress: number;
 	/** List the job was started in (or its people were added to), if any. */
 	listId?: string;
+	/** Display name overriding the source-based default (CRM list runs). */
+	name?: string;
 }
 
 /** Short source labels used to build job names. */
@@ -239,8 +241,17 @@ const SOURCE_NAME_LABELS: Record<string, string> = {
  * "CSV enrichment", "Manual enrichment", "Search enrichment", "HubSpot
  * enrichment" — and reverse lookups keep their type in the name
  * ("CSV reverse lookup"), since their input is emails, not leads.
+ * Automation runs carry their automation's name instead.
  */
 export function enrichmentJobName(job: EnrichmentJob): string {
+	return job.name || enrichmentSourceJobName(job);
+}
+
+/**
+ * The source-based name a job gets when it has no explicit name — also used
+ * as the title of named CRM jobs when a breadcrumb already shows the list.
+ */
+export function enrichmentSourceJobName(job: EnrichmentJob): string {
 	const source = SOURCE_NAME_LABELS[job.source] ?? job.source;
 	return `${source} ${job.type === 'reverse-lookup' ? 'reverse lookup' : 'enrichment'}`;
 }
@@ -329,7 +340,7 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 1
 	},
 	{
-		// "HubSpot enrichment" — stale CRM records refreshed in place.
+		// "HubSpot enrichment" — a one-shot CRM run on stale records.
 		id: 'enr-hubspot-crm',
 		type: 'crm',
 		status: 'completed',
@@ -340,6 +351,51 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		completedAt: daysAgo(13.8),
 		providersChecked: 12,
 		progress: 1
+	},
+	{
+		// A recent one-shot enrichment of the "Stale SQLs" HubSpot list.
+		id: 'enr-auto-stale-1',
+		type: 'crm',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail'],
+		source: 'HubSpot',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(0.25),
+		completedAt: daysAgo(0.24),
+		providersChecked: 17,
+		progress: 1,
+		listId: 'crm-stale-sqls',
+		name: 'Stale SQLs'
+	},
+	{
+		// The same list re-run the day before.
+		id: 'enr-auto-stale-2',
+		type: 'crm',
+		status: 'completed',
+		targets: ['mobileNumber', 'workEmail'],
+		source: 'HubSpot',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(1.25),
+		completedAt: daysAgo(1.24),
+		providersChecked: 16,
+		progress: 1,
+		listId: 'crm-stale-sqls',
+		name: 'Stale SQLs'
+	},
+	{
+		// A one-shot enrichment of the "New MQLs" HubSpot list.
+		id: 'enr-auto-mql-1',
+		type: 'crm',
+		status: 'completed',
+		targets: ['workEmail'],
+		source: 'HubSpot',
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(0.55),
+		completedAt: daysAgo(0.54),
+		providersChecked: 11,
+		progress: 1,
+		listId: 'crm-new-mqls',
+		name: 'New MQLs'
 	},
 	{
 		// "API enrichment" — programmatic run from the customer's backend.
@@ -853,7 +909,7 @@ function enrichmentMembershipsFor(index: number, listIds: string[]): string[] {
 	if (listIds.includes('favorites') && index % 5 !== 4) ids.push('enr-favorites-full');
 	if (listIds.includes('enzos-list') && index % 3 !== 0) ids.push('enr-q3-outbound');
 	if (index % 7 === 3) ids.push('enr-webinar-emails');
-	if (index % 11 === 7) ids.push('enr-hubspot-crm');
+	// CRM runs' members are CRM contacts, not leads — see crmEnrichmentMembershipsFor.
 	if (index % 8 === 1) ids.push('enr-api-signups');
 	if (index % 10 === 6) ids.push('enr-zapier-inbound');
 	if (index % 13 === 4) ids.push('enr-make-support');
@@ -1013,6 +1069,176 @@ function generateCompanies(contacts: Contact[]): Company[] {
 	});
 }
 
+// --- CRM (HubSpot) seeding --------------------------------------------------
+
+/**
+ * HubSpot lists mirrored into the CRM section's sidebar. HubSpot lists have
+ * no icons or colors — they all get the plain grey folder.
+ */
+const CRM_SEED_LISTS: Array<Omit<ContactList, 'updatedAt'>> = [
+	{
+		id: 'crm-stale-sqls',
+		name: 'Stale SQLs',
+		icon: 'folder',
+		color: 'grey',
+		createdByMe: true,
+		type: 'people',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(40)
+	},
+	{
+		id: 'crm-new-mqls',
+		name: 'New MQLs',
+		icon: 'folder',
+		color: 'grey',
+		createdByMe: true,
+		type: 'people',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(18)
+	},
+	{
+		id: 'crm-missing-mobile',
+		name: 'Missing mobile number',
+		icon: 'folder',
+		color: 'grey',
+		createdByMe: false,
+		type: 'people',
+		owner: 'Benjamin Douablin',
+		createdAt: daysAgo(9)
+	},
+	{
+		id: 'crm-webinar-june',
+		name: 'Webinar attendees — June',
+		icon: 'folder',
+		color: 'grey',
+		createdByMe: false,
+		type: 'people',
+		owner: 'Camille Fontaine',
+		createdAt: daysAgo(55)
+	},
+	{
+		id: 'crm-target-accounts',
+		name: 'Target accounts',
+		icon: 'folder',
+		color: 'grey',
+		createdByMe: true,
+		type: 'company',
+		owner: CURRENT_USER,
+		createdAt: daysAgo(30)
+	},
+	{
+		id: 'crm-tier-1-accounts',
+		name: 'Tier 1 accounts',
+		icon: 'folder',
+		color: 'grey',
+		createdByMe: false,
+		type: 'company',
+		owner: 'Benjamin Douablin',
+		createdAt: daysAgo(75)
+	}
+];
+
+/**
+ * Which seeded CRM enrichment runs each CRM contact went through — correlated
+ * with the HubSpot lists the runs were started on (a subset, since lists keep
+ * moving after a run).
+ */
+function crmEnrichmentMembershipsFor(index: number, listIds: string[]): string[] {
+	const ids: string[] = [];
+	if (listIds.includes('crm-stale-sqls')) {
+		if (index % 3 !== 0) ids.push('enr-auto-stale-1');
+		if (index % 2 === 0) ids.push('enr-auto-stale-2');
+	}
+	if (listIds.includes('crm-new-mqls') && index % 4 !== 2) ids.push('enr-auto-mql-1');
+	if (index % 11 === 7) ids.push('enr-hubspot-crm');
+	return ids;
+}
+
+/**
+ * (Re)builds the mirrored HubSpot data. Unlike leads — where every value is
+ * an enrichment result — CRM records carry patchy native data (whatever reps
+ * typed into HubSpot), topped up with the outcomes of the seeded CRM runs.
+ */
+function seedCrm(enrichments: EnrichmentJob[]) {
+	const random = mulberry32(20260806);
+	const usedNames = new Set<string>();
+	const contacts: Contact[] = [];
+
+	for (let i = 0; i < 180; i++) {
+		let name: string;
+		do {
+			name = `${FIRST_NAMES[Math.floor(random() * FIRST_NAMES.length)]} ${LAST_NAMES[Math.floor(random() * LAST_NAMES.length)]}`;
+		} while (usedNames.has(name));
+		usedNames.add(name);
+		const company = COMPANIES[Math.floor(random() * COMPANIES.length)];
+
+		const listIds: string[] = [];
+		if (i % 6 === 1) listIds.push('crm-stale-sqls');
+		if (i % 7 === 3) listIds.push('crm-new-mqls');
+		if (i % 9 === 4) listIds.push('crm-webinar-june');
+
+		// Native CRM data quality: some mobiles, more work emails.
+		const hasMobile = random() < 0.35;
+		const hasWorkEmail = random() < 0.6;
+		if (!hasMobile) listIds.push('crm-missing-mobile');
+
+		const area = 201 + Math.floor(random() * 700);
+		const contact: Contact = {
+			id: `crm-${i}`,
+			name,
+			company,
+			socialUrl: `linkedin.com/in/${slugify(name)}/`,
+			mobileNumber: hasMobile ? `(${area}) 555-${String(1000 + Math.floor(random() * 9000))}` : '',
+			workEmail: '',
+			personalEmail: '',
+			location: CITIES[Math.floor(random() * CITIES.length)],
+			jobTitle: JOB_TITLES[Math.floor(random() * JOB_TITLES.length)],
+			...companyAttributes(company),
+			listIds,
+			enrichmentIds: enrichments.length > 0 ? crmEnrichmentMembershipsFor(i, listIds) : []
+		};
+		if (hasWorkEmail) contact.workEmail = workEmailFor(contact);
+		contacts.push(contact);
+	}
+
+	// Top native values up with the seeded runs' outcomes — fill blanks only,
+	// using the same deterministic rolls the stats read.
+	const jobById = new Map(enrichments.map((job) => [job.id, job]));
+	for (const contact of contacts) {
+		for (const jobId of contact.enrichmentIds) {
+			const job = jobById.get(jobId);
+			if (job) applyJobOutcome(job, contact);
+		}
+	}
+
+	// HubSpot companies ("accounts") — one per unique contact company, with
+	// memberships in the seeded account lists.
+	const companyNames = [...new Set(contacts.map((contact) => contact.company))];
+	const companies: Company[] = companyNames.map((name) => {
+		const attributes = companyAttributes(name);
+		const slug = slugify(name);
+		const hash = hashString(name);
+		const listIds: string[] = [];
+		if (hash % 3 === 0) listIds.push('crm-target-accounts');
+		if (hash % 4 === 1) listIds.push('crm-tier-1-accounts');
+		return {
+			id: `crm-company-${slug}`,
+			name,
+			website: `${slug}.com`,
+			socialUrl: `linkedin.com/company/${slug}/`,
+			headcount: attributes.companyHeadcount,
+			location: attributes.companyLocation,
+			industry: attributes.companyIndustry,
+			funding: attributes.companyFunding,
+			listIds
+		};
+	});
+
+	crmDb.lists = CRM_SEED_LISTS.map((list) => ({ ...list, updatedAt: list.createdAt }));
+	crmDb.contacts = contacts;
+	crmDb.companies = companies;
+}
+
 export type DataMode = 'mock' | 'scratch';
 
 /**
@@ -1030,6 +1256,19 @@ export const db = $state({
 });
 
 /**
+ * The connected HubSpot's data, mirrored as regular contacts and lists so the
+ * CRM section renders through the same components as Leads. Kept in its own
+ * store: CRM records never mix with workspace leads. Enrichment jobs on CRM
+ * contacts still live in {@link db}.enrichments (type 'crm'), so they show in
+ * the global enrichment history.
+ */
+export const crmDb = $state({
+	lists: [] as ContactList[],
+	contacts: [] as Contact[],
+	companies: [] as Company[]
+});
+
+/**
  * (Re)initializes the in-memory database for a session. Mock data is cloned
  * from the seeds on every call, so coming back to the home page and starting
  * over always yields a pristine dataset.
@@ -1042,6 +1281,9 @@ export function startSession(mode: DataMode) {
 		db.contacts = [];
 		db.companies = [];
 		db.enrichments = [];
+		// The CRM is an external system: a fresh FullEnrich workspace still
+		// sees its HubSpot data — just without any enrichment history.
+		seedCrm([]);
 		return;
 	}
 
@@ -1052,6 +1294,7 @@ export function startSession(mode: DataMode) {
 	db.contacts = contacts;
 	db.companies = generateCompanies(contacts);
 	db.enrichments = enrichments;
+	seedCrm(enrichments);
 }
 
 /** Prototype version prefix (e.g. "/v2") derived from the current URL. */
@@ -1070,6 +1313,16 @@ export function listPath(list: ContactList): string {
 	return `${basePath(list.type)}/${list.id}`;
 }
 
+/** Root URL of a CRM section, within the version currently being viewed. */
+export function crmBasePath(type: ListType): string {
+	return `${versionPrefix()}/crm/${type === 'company' ? 'companies' : 'contacts'}`;
+}
+
+/** Canonical URL of a mirrored HubSpot list. */
+export function crmListPath(list: ContactList): string {
+	return `${crmBasePath(list.type)}/${list.id}`;
+}
+
 /**
  * Leads URL showing a job's people (via the ?job= filter) — scoped to the
  * job's list only while the list still holds every person from the job.
@@ -1079,10 +1332,19 @@ export function listPath(list: ContactList): string {
  * provenance ("started in") and intentionally never updated.
  */
 export function jobLeadsPath(job: EnrichmentJob): string {
+	// CRM jobs ran on mirrored HubSpot contacts — their people live in the
+	// CRM section, not under Leads.
+	if (job.type === 'crm') {
+		const list = crmDb.lists.find((candidate) => candidate.id === job.listId);
+		const target =
+			list && contactsInEnrichment(job.id).every((contact) => contact.listIds.includes(list.id))
+				? crmListPath(list)
+				: crmBasePath('people');
+		return `${target}?job=${job.id}`;
+	}
 	const list = db.lists.find((candidate) => candidate.id === job.listId);
 	const target =
-		list &&
-		contactsInEnrichment(job.id).every((contact) => contact.listIds.includes(list.id))
+		list && contactsInEnrichment(job.id).every((contact) => contact.listIds.includes(list.id))
 			? listPath(list)
 			: basePath('people');
 	return `${target}?job=${job.id}`;
@@ -1092,8 +1354,15 @@ export function contactsInList(listId: string): Contact[] {
 	return db.contacts.filter((contact) => contact.listIds.includes(listId));
 }
 
+/**
+ * A job's members, wherever they live — leads for regular jobs, mirrored CRM
+ * contacts for CRM jobs. Job pages, stats and retries all go through here, so
+ * they work the same for both kinds.
+ */
 export function contactsInEnrichment(jobId: string): Contact[] {
-	return db.contacts.filter((contact) => contact.enrichmentIds.includes(jobId));
+	return [...db.contacts, ...crmDb.contacts].filter((contact) =>
+		contact.enrichmentIds.includes(jobId)
+	);
 }
 
 export type EmailStatus = 'valid' | 'catch-all' | 'invalid';
@@ -1269,7 +1538,9 @@ export function enrichmentStats(
 
 export function createList(
 	type: ListType = 'people',
-	init?: Partial<Pick<ContactList, 'name' | 'icon' | 'color'>>
+	init?: Partial<Pick<ContactList, 'name' | 'icon' | 'color'>>,
+	/** Store the list belongs to — leads by default, or the CRM mirror. */
+	lists: ContactList[] = db.lists
 ): ContactList {
 	const list: ContactList = {
 		id: `list-${Date.now().toString(36)}`,
@@ -1282,7 +1553,7 @@ export function createList(
 		createdAt: new Date().toISOString(),
 		updatedAt: new Date().toISOString()
 	};
-	db.lists.push(list);
+	lists.push(list);
 	return list;
 }
 
@@ -1291,11 +1562,19 @@ export function touchList(list: ContactList) {
 	list.updatedAt = new Date().toISOString();
 }
 
+/** A list by id, wherever it lives — the leads store or the CRM mirror. */
+function findList(listId: string): ContactList | undefined {
+	return (
+		db.lists.find((candidate) => candidate.id === listId) ??
+		crmDb.lists.find((candidate) => candidate.id === listId)
+	);
+}
+
 /** Adds a record to a list (deduped) and bumps the list's updated date. */
 export function addToList(member: Contact | Company, listId: string) {
 	if (member.listIds.includes(listId)) return;
 	member.listIds.push(listId);
-	const list = db.lists.find((candidate) => candidate.id === listId);
+	const list = findList(listId);
 	if (list) touchList(list);
 }
 
@@ -1304,7 +1583,7 @@ export function removeFromList(member: Contact | Company, listId: string) {
 	const index = member.listIds.indexOf(listId);
 	if (index === -1) return;
 	member.listIds.splice(index, 1);
-	const list = db.lists.find((candidate) => candidate.id === listId);
+	const list = findList(listId);
 	if (list) touchList(list);
 }
 
@@ -1394,7 +1673,8 @@ function startJob(
 	contacts: Contact[],
 	targets: EnrichmentTarget[],
 	source: string,
-	listId?: string
+	listId?: string,
+	extras?: Pick<EnrichmentJob, 'name'>
 ): EnrichmentJob {
 	const id = uniqueId('enr');
 	// $state so the ticker's writes (progress, status) are reactive. Pushing
@@ -1410,7 +1690,8 @@ function startJob(
 		createdAt: new Date().toISOString(),
 		providersChecked: 15 + (hashString(id) % 10),
 		progress: 0,
-		listId
+		listId,
+		...extras
 	});
 	db.enrichments.push(job);
 	for (const contact of contacts) {
@@ -1434,6 +1715,20 @@ export function startContactsEnrichment(
 	listId?: string
 ): EnrichmentJob {
 	return startJob('contact-info', contacts, targets, source, listId);
+}
+
+/**
+ * Starts a CRM enrichment run on leads materialized from CRM records — a
+ * one-shot enrichment of a HubSpot list, named after it.
+ */
+export function startCrmEnrichmentJob(
+	contacts: Contact[],
+	targets: EnrichmentTarget[],
+	options?: { listId?: string; name?: string }
+): EnrichmentJob {
+	return startJob('crm', contacts, targets, 'HubSpot', options?.listId, {
+		name: options?.name
+	});
 }
 
 /** Minimal person input from the manual/CSV enrichment flow. */
@@ -1535,7 +1830,16 @@ export function retryEnrichment(job: EnrichmentJob): EnrichmentJob {
 	// wrong for a retry, whose people may have deliberately moved lists
 	// since the original run. The association is carried over as provenance
 	// only, without touching memberships.
-	const next = startJob(job.type, contactsInEnrichment(job.id), job.targets, job.source);
+	const next = startJob(
+		job.type,
+		contactsInEnrichment(job.id),
+		job.targets,
+		job.source,
+		undefined,
+		{
+			name: job.name
+		}
+	);
 	next.listId = job.listId;
 	return next;
 }
@@ -1657,10 +1961,12 @@ function mobileNumberFor(contact: Pick<Contact, 'name'>): string {
 }
 
 export function deleteList(listId: string) {
-	const index = db.lists.findIndex((list) => list.id === listId);
-	if (index !== -1) db.lists.splice(index, 1);
+	for (const lists of [db.lists, crmDb.lists]) {
+		const index = lists.findIndex((list) => list.id === listId);
+		if (index !== -1) lists.splice(index, 1);
+	}
 	// Only memberships go — records and their enrichment history are untouched.
-	for (const member of [...db.contacts, ...db.companies]) {
+	for (const member of [...db.contacts, ...db.companies, ...crmDb.contacts, ...crmDb.companies]) {
 		const memberIndex = member.listIds.indexOf(listId);
 		if (memberIndex !== -1) member.listIds.splice(memberIndex, 1);
 	}

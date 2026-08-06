@@ -15,7 +15,7 @@
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-	import { sourceLabel } from './enrichment-sources';
+	import { sourceLabel, sourceMeta } from './enrichment-sources';
 	import { enrichmentUi, toggleJobFilter } from './enrichments-state.svelte';
 
 	let { jobs }: { jobs: EnrichmentJob[] } = $props();
@@ -26,23 +26,6 @@
 		workEmail: { icon: 'custom-work_email', label: 'Work emails', chip: 'bg-pink-100' },
 		personalEmail: { icon: 'custom-personal_email', label: 'Personal emails', chip: 'bg-blue-100' }
 	};
-
-	/** Leading icon chip per job source — where the enriched people came from. */
-	const SOURCE_META: Record<string, { icon: string; chip: string }> = {
-		Manual: { icon: 'edit', chip: 'bg-pink-100 text-pink-500' },
-		'CSV upload': { icon: 'upload_file', chip: 'bg-green-100 text-green-600' },
-		Search: { icon: 'search', chip: 'bg-blue-100 text-blue-500' },
-		API: { icon: 'code', chip: 'bg-grey-900 text-white' },
-		Zapier: { icon: 'custom-zapier', chip: 'bg-orange-100' },
-		Make: { icon: 'custom-make', chip: 'bg-purple-100' },
-		n8n: { icon: 'custom-n8n', chip: 'bg-pink-100' },
-		MCP: { icon: 'custom-mcp', chip: 'bg-grey-100' },
-		HubSpot: { icon: 'custom-hubspot', chip: 'bg-orange-100' }
-	};
-
-	function sourceMeta(source: string): { icon: string; chip: string } {
-		return SOURCE_META[source] ?? SOURCE_META.Manual;
-	}
 
 	// On a list page, a job's numbers describe its members in that list —
 	// not the whole run — so they match what the table can show.

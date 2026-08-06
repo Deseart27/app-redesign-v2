@@ -40,6 +40,7 @@
 	import CrmPushDialog from './crm-push-dialog.svelte';
 	import EditableCell from './editable-cell.svelte';
 	import ListMembershipMenu from './list-membership-menu.svelte';
+	import { getSurface } from './surface';
 	import FieldValues from '../../(components)/field-values.svelte';
 
 	let {
@@ -82,6 +83,8 @@
 	} = $props();
 
 	// Column keys address arbitrary string fields on the row objects.
+	const surface = getSurface();
+
 	function fields(row: TableRow): Record<string, string> {
 		return row as unknown as Record<string, string>;
 	}
@@ -94,10 +97,10 @@
 		fields(row)[key] = value;
 	}
 
-	// 112px checkbox + row actions column, 220px data columns, trailing
+	// 88px checkbox + row actions column, 220px data columns, trailing
 	// "Add column" filler.
-	const GRID_TEMPLATE = $derived(`112px repeat(${columns.length}, 220px) minmax(130px, 1fr)`);
-	const MIN_WIDTH = $derived(112 + columns.length * 220 + 130);
+	const GRID_TEMPLATE = $derived(`88px repeat(${columns.length}, 220px) minmax(130px, 1fr)`);
+	const MIN_WIDTH = $derived(88 + columns.length * 220 + 130);
 	const ROWS_PER_PAGE_OPTIONS = [25, 50, 100];
 
 	let rowsPerPage = $state(100);
@@ -191,9 +194,9 @@
 	}
 
 	// --- Row actions (revealed on row hover, in the checkbox cell) ---------
-	// Keeps the action strip visible while its list dropdown is open, even
+	// Keeps the action strip visible while its "More" menu is open, even
 	// once the pointer leaves the row.
-	let listMenuRowId = $state<string | null>(null);
+	let actionsMenuRowId = $state<string | null>(null);
 	let crmRow = $state<TableRow | null>(null);
 	let detailsRow = $state<TableRow | null>(null);
 
@@ -236,7 +239,7 @@
 				<div
 					class={cn(
 						'sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3',
-						column.key === 'name' && ['left-28 z-30', STICKY_SHADOW],
+						column.key === 'name' && ['left-22 z-30', STICKY_SHADOW],
 						column.key === 'name' && scrolledX && 'after:opacity-100'
 					)}
 				>
@@ -284,12 +287,12 @@
 							class={cn(
 								'ml-auto flex items-center gap-0.5 opacity-0 transition-opacity',
 								'pointer-events-none group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
-								listMenuRowId === row.id && 'pointer-events-auto opacity-100'
+								actionsMenuRowId === row.id && 'pointer-events-auto opacity-100'
 							)}
 						>
 							<DropdownMenu.Root
-								open={listMenuRowId === row.id}
-								onOpenChange={(open) => (listMenuRowId = open ? row.id : null)}
+								open={actionsMenuRowId === row.id}
+								onOpenChange={(open) => (actionsMenuRowId = open ? row.id : null)}
 							>
 								<Tooltip.Root>
 									<Tooltip.Trigger>
@@ -300,42 +303,39 @@
 														variant="ghost"
 														size="icon-xs"
 														class="size-6"
-														aria-label={`Add ${row.name} to a list`}
+														aria-label={`Actions for ${row.name}`}
 														{...props}
 													>
-														<Icon name="create_new_folder" class="text-base text-grey-600" />
+														<Icon name="more_horiz" class="text-base text-grey-600" />
 													</Button>
 												{/snippet}
 											</DropdownMenu.Trigger>
 										{/snippet}
 									</Tooltip.Trigger>
-									<Tooltip.Content side="top">Add to a list</Tooltip.Content>
+									<Tooltip.Content side="top">Actions</Tooltip.Content>
 								</Tooltip.Root>
-								<DropdownMenu.Content align="start" class="w-64">
-									<ListMembershipMenu
-										type={listType}
-										members={[row as unknown as Contact | Company]}
-										onCreated={() => (listMenuRowId = null)}
-									/>
+								<DropdownMenu.Content align="start" class="w-56">
+									<DropdownMenu.Sub>
+										<DropdownMenu.SubTrigger>
+											<Icon name="create_new_folder" class="text-grey-600" />
+											{surface.labels.addToList}
+										</DropdownMenu.SubTrigger>
+										<DropdownMenu.SubContent class="w-64">
+											<ListMembershipMenu
+												type={listType}
+												members={[row as unknown as Contact | Company]}
+												onCreated={() => (actionsMenuRowId = null)}
+											/>
+										</DropdownMenu.SubContent>
+									</DropdownMenu.Sub>
+									{#if surface.canPushToCrm}
+										<DropdownMenu.Item onclick={() => (crmRow = row)}>
+											<Icon name="custom-hubspot" />
+											Push to HubSpot
+										</DropdownMenu.Item>
+									{/if}
 								</DropdownMenu.Content>
 							</DropdownMenu.Root>
-							<Tooltip.Root>
-								<Tooltip.Trigger>
-									{#snippet child({ props })}
-										<Button
-											{...props}
-											variant="ghost"
-											size="icon-xs"
-											class="size-6"
-											aria-label={`Push ${row.name} to HubSpot`}
-											onclick={() => (crmRow = row)}
-										>
-											<Icon name="custom-hubspot" class="text-sm" />
-										</Button>
-									{/snippet}
-								</Tooltip.Trigger>
-								<Tooltip.Content side="top">Push to HubSpot</Tooltip.Content>
-							</Tooltip.Root>
 							<Tooltip.Root>
 								<Tooltip.Trigger>
 									{#snippet child({ props })}
@@ -391,7 +391,7 @@
 									: undefined}
 								class={cn(
 									'bg-white group-hover/row:bg-grey-50',
-									column.key === 'name' && ['sticky left-28 z-10', STICKY_SHADOW],
+									column.key === 'name' && ['sticky left-22 z-10', STICKY_SHADOW],
 									column.key === 'name' && scrolledX && 'after:opacity-100'
 								)}
 							/>

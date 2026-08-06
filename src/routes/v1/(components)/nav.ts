@@ -8,6 +8,8 @@ export interface NavItem {
 	/** Material Icons Round ligature name, used by the sidebar design. */
 	icon: string;
 	description: string;
+	/** Chip background behind the icon — integration tabs show their logo on it. */
+	chip?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -33,6 +35,70 @@ export const NAV_ITEMS: NavItem[] = [
 		label: 'API & Integrations',
 		href: `${BASE_PATH}/integrations`,
 		icon: 'extension',
-		description: 'Connect FullEnrich to your'
+		description: 'Get the best emails and phone numbers of prospects, straight into your tools.'
+	}
+];
+
+/**
+ * Tabs for the workspace's connected integrations — one per connection,
+ * rendered after a divider at the end of the main nav.
+ */
+export const INTEGRATION_NAV_ITEMS: NavItem[] = [
+	{
+		label: 'CRM',
+		href: `${BASE_PATH}/crm`,
+		icon: 'custom-hubspot',
+		// Same chip as HubSpot-sourced jobs in the enrichments history.
+		chip: 'bg-orange-100',
+		description:
+			'Refresh stale records in your CRM with verified numbers, emails and B2B profile data.'
+	}
+];
+
+export const NAV_SECTIONS = [
+	{
+		label: 'Search',
+		items: [
+			{
+				label: 'People',
+				href: `${BASE_PATH}/search/people`,
+				icon: 'person'
+			},
+			{
+				label: 'Companies',
+				href: `${BASE_PATH}/search/companies`,
+				icon: 'domain'
+			}
+		]
+	},
+	{
+		label: 'Leads',
+		items: [
+			{
+				label: 'All contacts',
+				href: `${BASE_PATH}/leads`,
+				icon: 'person'
+			},
+			{
+				label: 'Lists',
+				href: `${BASE_PATH}/leads`,
+				icon: 'folder'
+			}
+		]
+	},
+	{
+		label: 'Enrich',
+		items: [
+			{
+				label: 'Phon',
+				href: `${BASE_PATH}/leads`,
+				icon: 'person'
+			},
+			{
+				label: 'Lists',
+				href: `${BASE_PATH}/leads`,
+				icon: 'folder'
+			}
+		]
 	}
 ];

@@ -4,16 +4,20 @@
 	import { db, enrichmentJobName, type ContactList } from '$lib/data/contacts.svelte';
 	import ListIcon from '../../(components)/list-icon.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { getSurface } from './surface';
 
 	let {
 		list,
 		count
 	}: {
-		/** Scope the view was filtered from — no list means "All people". */
+		/** Scope the view was filtered from — no list means the "All" view. */
 		list?: ContactList;
 		/** Rows currently visible under the job filter. */
 		count: number;
 	} = $props();
+
+	// "All people" in Leads, "CRM contacts" in the CRM section.
+	const surface = getSurface();
 
 	const job = $derived(
 		db.enrichments.find((candidate) => candidate.id === enrichmentUi.selectedJobId)
@@ -26,13 +30,13 @@
 	size="sm"
 	class="gap-2.5 pr-2 pl-0 text-lg font-medium text-grey-600 hover:text-grey-900"
 	onclick={() => (enrichmentUi.selectedJobId = null)}
-	aria-label="Back to {list ? list.name : 'all people'}"
+	aria-label="Back to {list ? list.name : surface.labels.allPeople}"
 >
 	{#if list}
 		<ListIcon icon={list.icon} color={list.color} class="size-6 -translate-x-px rounded-[6px]" />
 		<span class="max-w-40 truncate">{list.name}</span>
 	{:else}
-		All people
+		{surface.labels.allPeople}
 	{/if}
 </Button>
 

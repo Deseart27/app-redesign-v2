@@ -8,19 +8,14 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import {
-		db,
-		startContactsEnrichment,
-		type Company,
-		type Contact,
-		type ListType
-	} from '$lib/data/contacts.svelte';
+	import type { Company, Contact, ListType } from '$lib/data/contacts.svelte';
 	import type { EnrichField } from '../../(components)/enrich-fields';
 	import EnrichMenu from '../../(components)/enrich-menu.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import ScopeStep, { type BulkScope } from '../../(components)/scope-step.svelte';
 	import CrmPushDialog from './crm-push-dialog.svelte';
 	import ListMembershipMenu from './list-membership-menu.svelte';
+	import { getSurface } from './surface';
 
 	let {
 		type = 'people',
@@ -41,6 +36,8 @@
 		/** Rendered after the title (e.g. the column filters button). */
 		filter?: Snippet;
 	} = $props();
+
+	const surface = getSurface();
 
 	const entityPlural = $derived(type === 'company' ? 'companies' : 'people');
 
@@ -64,7 +61,8 @@
 	}
 
 	function membersFor(ids: string[]): Array<Contact | Company> {
-		const pool: Array<Contact | Company> = type === 'company' ? db.companies : db.contacts;
+		const pool: Array<Contact | Company> =
+			type === 'company' ? surface.companies : surface.contacts;
 		const byId = new Map(pool.map((member) => [member.id, member]));
 		return ids.map((id) => byId.get(id)).filter((member) => member !== undefined);
 	}
@@ -73,7 +71,7 @@
 
 	function bulkEnrich(fields: EnrichField[], listId?: string) {
 		const contacts = membersFor(idsFor(enrichScope)) as Contact[];
-		const job = startContactsEnrichment(contacts, fields, 'Manual', listId);
+		const job = surface.startEnrichment(contacts, fields, listId);
 		enrichOpen = false;
 		selected.clear();
 		toast.success(`Enrichment started on ${contacts.length} ${entityLabel(contacts.length)}`, {
@@ -154,7 +152,8 @@
 
 		<ButtonGroup.Root>
 			<Button size="sm" variant="outline">Export as...</Button>
-			{#if selected.size > 0}
+			<!-- The CRM section's data already lives in HubSpot — no push there. -->
+			{#if surface.canPushToCrm && selected.size > 0}
 				<Tooltip.Root>
 					<Tooltip.Trigger>
 						{#snippet child({ props })}
@@ -173,7 +172,7 @@
 						Push {selected.size} selected to HubSpot
 					</Tooltip.Content>
 				</Tooltip.Root>
-			{:else}
+			{:else if surface.canPushToCrm}
 				<DropdownMenu.Root bind:open={crmOpen}>
 					<Tooltip.Root>
 						<Tooltip.Trigger>
@@ -248,7 +247,7 @@
 			</DropdownMenu.Root>
 		{/if}
 
-		{#if type === 'people' && db.enrichments.length > 0 && enrichmentUi.collapsed}
+		{#if type === 'people' && surface.jobs.length > 0 && enrichmentUi.collapsed}
 			<Button
 				variant="ghost"
 				size="icon-sm"

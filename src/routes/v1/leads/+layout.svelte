@@ -2,10 +2,11 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import * as Resizable from '$lib/components/ui/resizable';
-	import { basePath, db } from '$lib/data/contacts.svelte';
+	import { basePath } from '$lib/data/contacts.svelte';
 	import EnrichmentsSidebar from './(components)/enrichments-sidebar.svelte';
 	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
 	import ListsSidebar from './(components)/lists-sidebar.svelte';
+	import { LEADS_SURFACE } from './(components)/surface';
 
 	let { children } = $props();
 
@@ -35,7 +36,7 @@
 	// It also stays hidden until the workspace has run at least one enrichment;
 	// it is expanded by default and the header button collapses it.
 	const isPeopleSection = $derived(!page.url.pathname.startsWith(basePath('company')));
-	const hasEnrichments = $derived(db.enrichments.length > 0);
+	const hasEnrichments = $derived(LEADS_SURFACE.jobs.length > 0);
 
 	// PaneForge sizes panes in percentages; measuring the container lets us
 	// express the sidebars' default/min/max widths in pixels instead.

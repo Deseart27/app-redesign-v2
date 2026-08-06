@@ -41,13 +41,13 @@
 		fieldAttempted,
 		fieldPending,
 		fieldValues,
-		startContactEnrichment,
 		type Contact,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import EnrichDropdown from '../../(components)/enrich-dropdown.svelte';
 	import type { EnrichField } from '../../(components)/enrich-fields';
 	import DataTable, { type CellState, type TableRow } from './data-table.svelte';
+	import { getSurface } from './surface';
 
 	let {
 		people,
@@ -62,6 +62,8 @@
 		selected?: SvelteSet<string>;
 		pageIds?: string[];
 	} = $props();
+
+	const surface = getSurface();
 
 	const ENRICHABLE = new Set<string>(['mobileNumber', 'workEmail', 'personalEmail']);
 
@@ -100,7 +102,7 @@
 		field={key as EnrichField}
 		personName={row.name}
 		preselectedListId={page.params.listId ?? null}
-		onEnrich={(fields, listId) => startContactEnrichment(row as Contact, fields, 'Manual', listId)}
+		onEnrich={(fields, listId) => surface.startEnrichment([row as Contact], fields, listId)}
 	/>
 {/snippet}
 

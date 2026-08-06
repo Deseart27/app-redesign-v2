@@ -3,7 +3,6 @@
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
-		db,
 		emailStatus,
 		fieldAttempted,
 		formatCount,
@@ -11,7 +10,10 @@
 		type Contact
 	} from '$lib/data/contacts.svelte';
 	import StatDonut from '../leads/(components)/stat-donut.svelte';
+	import { getSurface } from '../leads/(components)/surface';
 	import { enrichmentUi } from './enrichments-state.svelte';
+
+	const surface = getSurface();
 
 	interface Segment {
 		label: string;
@@ -35,7 +37,7 @@
 	const scopeContacts = $derived.by(() => {
 		const listId = page.params.listId;
 		const jobId = enrichmentUi.selectedJobId;
-		return db.contacts.filter(
+		return surface.contacts.filter(
 			(contact) =>
 				(!listId || contact.listIds.includes(listId)) &&
 				(!jobId || contact.enrichmentIds.includes(jobId))
