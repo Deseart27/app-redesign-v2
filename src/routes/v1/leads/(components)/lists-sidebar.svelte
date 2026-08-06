@@ -11,6 +11,7 @@
 	import * as Empty from '$lib/components/ui/empty';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Popover from '$lib/components/ui/popover';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
 		addToList,
 		CURRENT_USER,
@@ -24,7 +25,11 @@
 		type ListType
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
+	import type { EnrichField } from '../../(components)/enrich-fields';
+	import EnrichMenu from '../../(components)/enrich-menu.svelte';
+	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import ListIcon from '../../(components)/list-icon.svelte';
+	import NewListForm, { newListDraft } from '../../(components)/new-list-form.svelte';
 	import { getSurface } from './surface';
 
 	const surface = getSurface();
@@ -125,8 +130,22 @@
 		return members.filter((member) => member.listIds.includes(list.id)).length;
 	}
 
-	function onNewList() {
-		const list = surface.createList(listType);
+	// --- New list ------------------------------------------------------------
+	// The button opens a small form asking for the name (plus icon/color on
+	// Leads) instead of dropping an "Untitled list" — CRM lists especially
+	// can't be renamed afterwards, they're managed in HubSpot.
+	let newListOpen = $state(false);
+	let newList = $state(newListDraft());
+
+	function onNewListOpenChange(open: boolean) {
+		newListOpen = open;
+		if (open) newList = newListDraft();
+	}
+
+	function createNewList() {
+		if (!newList.name.trim()) return;
+		const list = surface.createList(listType, newList);
+		newListOpen = false;
 		goto(surface.listPath(list));
 	}
 
@@ -173,6 +192,24 @@
 		} else {
 			toast.success(`Moved ${label} out of their lists`);
 		}
+	}
+
+	// People (deduplicated) across every selected list — the bulk Enrich scope.
+	const selectedContacts = $derived(
+		listType === 'people'
+			? surface.contacts.filter((contact) =>
+					contact.listIds.some((id) => selectedIds.has(id))
+				)
+			: []
+	);
+
+	function bulkEnrich(fields: EnrichField[], listId?: string) {
+		const contacts = selectedContacts;
+		const job = surface.startEnrichment(contacts, fields, listId);
+		selectedIds.clear();
+		toast.success(`Enrichment started on ${contacts.length} ${entityLabel(contacts.length)}`, {
+			action: { label: 'View job', onClick: () => (enrichmentUi.selectedJobId = job.id) }
+		});
 	}
 
 	// Deletes go through a confirmation dialog — single (context menu) or
@@ -548,7 +585,10 @@
 							<Icon name="close" class="text-[16px] text-grey-600" />
 						</Button>
 					</div>
-					<div class="flex items-center gap-2">
+				<div class="flex items-center gap-2">
+					<!-- CRM lists (and their memberships) are managed in HubSpot —
+					     Enrich is the only bulk action there. -->
+					{#if surface.id !== 'crm'}
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
@@ -586,29 +626,103 @@
 								{/if}
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
-						{#if surface.id !== 'crm'}
-							<Button
-								variant="destructive"
-								size="sm"
-								onclick={() =>
-									(pendingDelete = surface.lists.filter((list) => selectedIds.has(list.id)))}
-							>
-								<Icon name="delete" class="text-[16px]" />
-								Delete
-							</Button>
-						{/if}
-					</div>
+					{/if}
+
+					<!-- Enrichment runs on people only — company lists get no Enrich. -->
+					{#if listType === 'people'}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<Button
+										size="sm"
+										class={cn(surface.id === 'crm' && 'min-w-0 flex-1')}
+										disabled={selectedContacts.length === 0}
+										{...props}
+									>
+										<Icon name="auto_awesome" class="opacity-75" />
+										Enrich
+									</Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-64">
+								<EnrichMenu
+									count={selectedContacts.length}
+									subjectLabel={`${selectedContacts.length} ${entityLabel(selectedContacts.length)}`}
+									preselectedListId={selectedIds.size === 1 ? [...selectedIds][0] : null}
+									onEnrich={bulkEnrich}
+								/>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					{/if}
+
+					{#if surface.id !== 'crm'}
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										variant="destructive"
+										size="icon-sm"
+										aria-label="Delete selected lists"
+										onclick={() =>
+											(pendingDelete = surface.lists.filter((list) => selectedIds.has(list.id)))}
+									>
+										<Icon name="delete" class="text-[16px]" />
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content side="top">
+								Delete {selectedIds.size === 1 ? 'list' : 'lists'}
+							</Tooltip.Content>
+						</Tooltip.Root>
+					{/if}
+				</div>
 				</div>
 			{:else}
-				<Button
-					variant="secondary"
-					size="sm"
-					class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
-					onclick={onNewList}
-				>
-					<Icon name="add" class="text-[18px] opacity-60" />
-					New list
-				</Button>
+				<Popover.Root open={newListOpen} onOpenChange={onNewListOpenChange}>
+					<Popover.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="secondary"
+								size="sm"
+								class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
+							>
+								<Icon name="add" class="text-[18px] opacity-60" />
+								New list
+							</Button>
+						{/snippet}
+					</Popover.Trigger>
+					<Popover.Content side="top" align="start" sideOffset={8} class="w-64 gap-3 p-3">
+						{#if surface.id === 'crm'}
+							<!-- HubSpot lists keep their fixed grey folder — name only. -->
+							<div class="flex items-center gap-1.5">
+								<ListIcon icon="folder" class="size-7 shrink-0 rounded-md" />
+								<input
+									bind:value={newList.name}
+									type="text"
+									placeholder="List name..."
+									aria-label="New list name"
+									class="h-7 w-full rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+									{@attach (node: HTMLInputElement) => node.focus()}
+									onkeydown={(event) => {
+										if (event.key === 'Enter') createNewList();
+									}}
+								/>
+							</div>
+						{:else}
+							<NewListForm bind:draft={newList} />
+						{/if}
+						<Button
+							size="sm"
+							class="w-full"
+							disabled={!newList.name.trim()}
+							onclick={createNewList}
+						>
+							Create list
+						</Button>
+					</Popover.Content>
+				</Popover.Root>
 			{/if}
 		</footer>
 	</section>

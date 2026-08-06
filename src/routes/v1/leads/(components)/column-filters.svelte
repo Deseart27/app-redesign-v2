@@ -66,6 +66,8 @@
 	}
 </script>
 
+<div class="h-4 w-px bg-grey-400"></div>
+
 <Popover.Root
 	onOpenChange={(open) => {
 		// Opening on an empty state starts a first filter row right away.
@@ -74,7 +76,7 @@
 >
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button variant="outline" size="sm" class="text-grey-700" {...props}>
+			<Button variant="ghost" size="sm" class="text-grey-700" {...props}>
 				<Icon name="filter_list" class="text-base text-grey-600" />
 				Filter by
 				{#if activeCount > 0}
@@ -84,7 +86,7 @@
 						{activeCount}
 					</span>
 				{/if}
-				<Icon name="expand_more" class="text-base text-grey-600" />
+				<!-- <Icon name="expand_more" class="text-base text-grey-600" /> -->
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
