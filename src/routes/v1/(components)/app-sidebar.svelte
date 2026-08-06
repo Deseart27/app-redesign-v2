@@ -9,6 +9,7 @@
 	import { crmSync, crmSyncMeta } from './crm-sync.svelte';
 	import { INTEGRATION_NAV_ITEMS, NAV_ITEMS } from './nav';
 	import { newEnrichmentEntryHref } from './new-enrichment-dialog.svelte';
+	import { prototypeSettings } from './prototype-settings.svelte';
 </script>
 
 <Sidebar.Root collapsible="icon" class="border-none! **:data-[slot=sidebar-inner]:bg-transparent">
@@ -70,42 +71,46 @@
 						</Sidebar.MenuItem>
 					{/each}
 
-					<!-- Connected integrations get their own tabs, logo first. -->
-					<Sidebar.Separator class="my-1" />
-					{#each INTEGRATION_NAV_ITEMS as item (item.href)}
-						{@const active = page.url.pathname.startsWith(item.href)}
-						{@const sync = crmSyncMeta(crmSync.status)}
-						<Sidebar.MenuItem>
-							<Sidebar.MenuButton isActive={active} tooltipContent={item.label}>
-								{#snippet child({ props })}
-									<a
-										href={resolve(item.href)}
-										aria-current={active ? 'page' : undefined}
-										{...props}
-									>
-										<!-- Logo chip like enrichment source chips, plus a sync status dot. -->
-										<span
-											class={cn(
-												'relative flex size-5 shrink-0 items-center justify-center rounded-[4px]',
-												item.chip
-											)}
+					<!-- Connected integrations get their own tabs after a separator,
+					     logo first — hidden (separator included) unless the
+					     prototype's CRM tab setting turns them on. -->
+					{#if prototypeSettings.crmTab === 'shown'}
+						<Sidebar.Separator class="my-1" />
+						{#each INTEGRATION_NAV_ITEMS as item (item.href)}
+							{@const active = page.url.pathname.startsWith(item.href)}
+							{@const sync = crmSyncMeta(crmSync.status)}
+							<Sidebar.MenuItem>
+								<Sidebar.MenuButton isActive={active} tooltipContent={item.label}>
+									{#snippet child({ props })}
+										<a
+											href={resolve(item.href)}
+											aria-current={active ? 'page' : undefined}
+											{...props}
 										>
-											<Icon name={item.icon} class="text-[13px]" />
+											<!-- Logo chip like enrichment source chips, plus a sync status dot. -->
 											<span
 												class={cn(
-													'absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-white',
-													sync.dot
+													'relative flex size-5 shrink-0 items-center justify-center rounded-[4px]',
+													item.chip
 												)}
-												role="status"
-												aria-label={sync.label}
-											></span>
-										</span>
-										<span>{item.label}</span>
-									</a>
-								{/snippet}
-							</Sidebar.MenuButton>
-						</Sidebar.MenuItem>
-					{/each}
+											>
+												<Icon name={item.icon} class="text-[13px]" />
+												<span
+													class={cn(
+														'absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-white',
+														sync.dot
+													)}
+													role="status"
+													aria-label={sync.label}
+												></span>
+											</span>
+											<span>{item.label}</span>
+										</a>
+									{/snippet}
+								</Sidebar.MenuButton>
+							</Sidebar.MenuItem>
+						{/each}
+					{/if}
 				</Sidebar.Menu>
 			</Sidebar.GroupContent>
 		</Sidebar.Group>

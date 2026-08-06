@@ -30,6 +30,17 @@ export const ENRICHMENT_FLOWS = [
 export type EnrichmentFlow = (typeof ENRICHMENT_FLOWS)[number]['id'];
 
 /**
+ * Whether the CRM tab (with its divider) shows in the main navigation.
+ * Hidden by default — the CRM section stays reachable by URL.
+ */
+export const CRM_TAB_MODES = [
+	{ id: 'hidden', label: 'Hidden' },
+	{ id: 'shown', label: 'Shown' }
+] as const;
+
+export type CrmTabMode = (typeof CRM_TAB_MODES)[number]['id'];
+
+/**
  * DRAFT — hidden from the command palette. The CRM tab always uses the
  * advanced design (full CRM table + lists); CRM enrichments start from the
  * Enrichments tab and show up in the Enrichments and Lists tabs like any
@@ -52,6 +63,9 @@ const DEFAULT_ENRICHMENT_DESIGN: EnrichmentDesign = 'header';
 const ENRICHMENT_FLOW_STORAGE_KEY = 'fe-prototype:enrichment-flow';
 const DEFAULT_ENRICHMENT_FLOW: EnrichmentFlow = 'inline';
 
+const CRM_TAB_STORAGE_KEY = 'fe-prototype:crm-tab';
+const DEFAULT_CRM_TAB: CrmTabMode = 'hidden';
+
 function isNavDesign(value: string): value is NavDesign {
 	return NAV_DESIGNS.some((design) => design.id === value);
 }
@@ -64,10 +78,15 @@ function isEnrichmentFlow(value: string): value is EnrichmentFlow {
 	return ENRICHMENT_FLOWS.some((flow) => flow.id === value);
 }
 
+function isCrmTabMode(value: string): value is CrmTabMode {
+	return CRM_TAB_MODES.some((mode) => mode.id === value);
+}
+
 class PrototypeSettings {
 	navDesign = $state<NavDesign>(DEFAULT_NAV_DESIGN);
 	enrichmentDesign = $state<EnrichmentDesign>(DEFAULT_ENRICHMENT_DESIGN);
 	enrichmentFlow = $state<EnrichmentFlow>(DEFAULT_ENRICHMENT_FLOW);
+	crmTab = $state<CrmTabMode>(DEFAULT_CRM_TAB);
 
 	constructor() {
 		// Module state is created on the server too, where localStorage doesn't exist.
@@ -81,6 +100,10 @@ class PrototypeSettings {
 		const storedFlow = localStorage.getItem(ENRICHMENT_FLOW_STORAGE_KEY);
 		if (storedFlow !== null && isEnrichmentFlow(storedFlow)) {
 			this.enrichmentFlow = storedFlow;
+		}
+		const storedCrmTab = localStorage.getItem(CRM_TAB_STORAGE_KEY);
+		if (storedCrmTab !== null && isCrmTabMode(storedCrmTab)) {
+			this.crmTab = storedCrmTab;
 		}
 	}
 
@@ -103,6 +126,11 @@ class PrototypeSettings {
 	setEnrichmentFlow(flow: EnrichmentFlow) {
 		this.enrichmentFlow = flow;
 		localStorage.setItem(ENRICHMENT_FLOW_STORAGE_KEY, flow);
+	}
+
+	setCrmTab(mode: CrmTabMode) {
+		this.crmTab = mode;
+		localStorage.setItem(CRM_TAB_STORAGE_KEY, mode);
 	}
 }
 

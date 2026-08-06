@@ -2,10 +2,12 @@
 	import * as Command from '$lib/components/ui/command';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
+		CRM_TAB_MODES,
 		ENRICHMENT_DESIGNS,
 		ENRICHMENT_FLOWS,
 		NAV_DESIGNS,
 		prototypeSettings,
+		type CrmTabMode,
 		type EnrichmentDesign,
 		type EnrichmentFlow,
 		type NavDesign
@@ -48,6 +50,13 @@
 			options: NAV_DESIGNS,
 			active: () => prototypeSettings.navDesign,
 			select: (id) => prototypeSettings.setNavDesign(id as NavDesign)
+		},
+		{
+			section: 'Navigation',
+			subgroup: 'CRM tab',
+			options: CRM_TAB_MODES,
+			active: () => prototypeSettings.crmTab,
+			select: (id) => prototypeSettings.setCrmTab(id as CrmTabMode)
 		},
 		{
 			section: 'Enrichments',

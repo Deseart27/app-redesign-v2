@@ -10,6 +10,7 @@
 	import { crmSync, crmSyncMeta } from './crm-sync.svelte';
 	import { INTEGRATION_NAV_ITEMS, NAV_ITEMS, type NavItem } from './nav';
 	import { newEnrichmentEntryHref } from './new-enrichment-dialog.svelte';
+	import { prototypeSettings } from './prototype-settings.svelte';
 	import RunningEnrichments from './running-enrichments.svelte';
 </script>
 
@@ -81,11 +82,15 @@
 				{@render navTab(item)}
 			{/each}
 
-			<!-- Connected integrations get their own tabs, logo first. -->
-			<div class="mx-2 h-5 w-px shrink-0 bg-grey-400"></div>
-			{#each INTEGRATION_NAV_ITEMS as item (item.href)}
-				{@render navTab(item, true)}
-			{/each}
+			<!-- Connected integrations get their own tabs after a divider, logo
+			     first — hidden (divider included) unless the prototype's CRM
+			     tab setting turns them on. -->
+			{#if prototypeSettings.crmTab === 'shown'}
+				<div class="mx-2 h-5 w-px shrink-0 bg-grey-400"></div>
+				{#each INTEGRATION_NAV_ITEMS as item (item.href)}
+					{@render navTab(item, true)}
+				{/each}
+			{/if}
 		</Tooltip.Provider>
 	</div>
 	<div class="inline-flex items-center gap-2">
