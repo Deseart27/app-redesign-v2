@@ -42,6 +42,8 @@ export interface LeadsSurface {
 		allCompaniesDescription: string;
 		/** The "add to list" action — CRM lists live in HubSpot. */
 		addToList: string;
+		/** The sidebar's create-list button. */
+		newList: string;
 	};
 	readonly lists: ContactList[];
 	readonly contacts: Contact[];
@@ -73,7 +75,8 @@ export const LEADS_SURFACE: LeadsSurface = {
 		allPeopleDescription: 'Everyone in your workspace',
 		allCompanies: 'All companies',
 		allCompaniesDescription: 'Every company in your workspace',
-		addToList: 'Add to list'
+		addToList: 'Add to list',
+		newList: 'New list'
 	},
 	get lists() {
 		return db.lists;
@@ -112,7 +115,8 @@ export const CRM_SURFACE: LeadsSurface = {
 		allPeopleDescription: 'Everyone synced from HubSpot',
 		allCompanies: 'CRM accounts',
 		allCompaniesDescription: 'Every account synced from HubSpot',
-		addToList: 'Add to HubSpot list'
+		addToList: 'Add to HubSpot list',
+		newList: 'New HubSpot list'
 	},
 	get lists() {
 		return crmDb.lists;

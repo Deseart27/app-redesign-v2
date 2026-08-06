@@ -689,7 +689,7 @@
 								class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
 							>
 								<Icon name="add" class="text-[18px] opacity-60" />
-								New list
+								{surface.labels.newList}
 							</Button>
 						{/snippet}
 					</Popover.Trigger>
