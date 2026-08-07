@@ -159,7 +159,10 @@
 		{/if}
 
 		<ButtonGroup.Root>
-			<Button size="sm" variant="outline">Export as...</Button>
+			<Button size="sm" variant="outline">
+				<Icon name="download" class="text-[16px] opacity-60" />
+				Download
+			</Button>
 			<!-- The CRM section's data already lives in HubSpot — no push there. -->
 			{#if surface.canPushToCrm && selected.size > 0}
 				<Tooltip.Root>

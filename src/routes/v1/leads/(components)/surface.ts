@@ -69,8 +69,8 @@ export const LEADS_SURFACE: LeadsSurface = {
 	labels: {
 		people: 'People',
 		companies: 'Companies',
-		peopleTitle: 'People',
-		companiesTitle: 'Companies',
+		peopleTitle: 'All people',
+		companiesTitle: 'All companies',
 		allPeople: 'All people',
 		allPeopleDescription: 'Everyone in your workspace',
 		allCompanies: 'All companies',

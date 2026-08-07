@@ -109,124 +109,143 @@
 </script>
 
 {#if list}
-	<LeadsHeader {type} {selected} {pageIds} {allIds} divider={!statsInHeader}>
-		{#snippet left()}
-			{#if list.type === 'people' && enrichmentUi.selectedJobId}
-				<!-- Job-filtered view: a breadcrumb back to the unfiltered list. -->
-				<JobBreadcrumb {list} {count} />
-			{:else}
-				{#if surface.id === 'crm'}
-					<!-- HubSpot lists keep their fixed grey folder — nothing to pick. -->
-					<ListIcon icon={list.icon} color={list.color} class="m-px size-6 rounded-sm" />
+	<!-- The title/actions row, as a snippet: rendered inline in the classic
+	     layouts, or handed to the table so it lives inside the page scroller
+	     in the "Stats in table header" design. -->
+	{#snippet pageHeader()}
+		<LeadsHeader {type} {selected} {pageIds} {allIds} divider={!statsInHeader}>
+			{#snippet left()}
+				{#if list.type === 'people' && enrichmentUi.selectedJobId}
+					<!-- Job-filtered view: a breadcrumb back to the unfiltered list. -->
+					<JobBreadcrumb {list} {count} />
 				{:else}
-					<!-- List icon & color picker -->
-					<IconPicker {list} />
-				{/if}
+					{#if surface.id === 'crm'}
+						<!-- HubSpot lists keep their fixed grey folder — nothing to pick. -->
+						<ListIcon icon={list.icon} color={list.color} class="m-px size-6 rounded-sm" />
+					{:else}
+						<!-- List icon & color picker -->
+						<IconPicker {list} />
+					{/if}
 
-				<!-- List name with Rename / Export / Delete -->
-				{#if renaming}
-					<input
-						value={list.name}
-						type="text"
-						aria-label="List name"
-						class="ml-0.5 h-8 w-48 rounded-md border border-border bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
-						{@attach (node) => {
-							node.focus();
-							node.select();
-						}}
-						onblur={(event) => commitRename(event.currentTarget.value)}
-						onkeydown={(event) => {
-							if (event.key === 'Enter') event.currentTarget.blur();
-							if (event.key === 'Escape') renaming = false;
-						}}
-					/>
-				{:else}
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger>
-							{#snippet child({ props })}
-								<Button
-									variant="ghost"
-									size="sm"
-									class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
-									{...props}
-								>
-									{list.name}
-									<span class="font-normal text-grey-600 tabular-nums">{count}</span>
-									<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
-								</Button>
-							{/snippet}
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="start" class="w-54">
-							{#if surface.id === 'crm'}
-								<!-- HubSpot lists are managed (and renamed/deleted) in HubSpot. -->
-								<DropdownMenu.Item>
-									<Icon name="custom-hubspot" />
-									View in HubSpot
-								</DropdownMenu.Item>
-							{:else}
-								<DropdownMenu.Item>
-									<Icon name="add" class="text-grey-600" />
-									Import leads
-								</DropdownMenu.Item>
-								<DropdownMenu.Item>
-									<Icon name="search" class="text-grey-600" />
-									Find similar {type === 'company' ? 'companies' : 'people'}
-								</DropdownMenu.Item>
-								<DropdownMenu.Separator />
-								<DropdownMenu.Item>
-									<Icon name="download" class="text-grey-600" />
-									Export
-								</DropdownMenu.Item>
-								<DropdownMenu.Separator />
-								<DropdownMenu.Item onclick={() => (renaming = true)}>
-									<Icon name="edit" class="text-grey-600" />
-									Rename
-								</DropdownMenu.Item>
-								<DropdownMenu.Item variant="destructive" onclick={onDelete}>
-									<Icon name="delete" />
-									Delete
-								</DropdownMenu.Item>
-							{/if}
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
+					<!-- List name with Rename / Export / Delete -->
+					{#if renaming}
+						<input
+							value={list.name}
+							type="text"
+							aria-label="List name"
+							class="ml-0.5 h-8 w-48 rounded-md border border-border bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+							{@attach (node) => {
+								node.focus();
+								node.select();
+							}}
+							onblur={(event) => commitRename(event.currentTarget.value)}
+							onkeydown={(event) => {
+								if (event.key === 'Enter') event.currentTarget.blur();
+								if (event.key === 'Escape') renaming = false;
+							}}
+						/>
+					{:else}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<Button
+										variant="ghost"
+										size="sm"
+										class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
+										{...props}
+									>
+										{list.name}
+										<span class="font-normal text-grey-600 tabular-nums">{count}</span>
+										<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
+									</Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-54">
+								{#if surface.id === 'crm'}
+									<!-- HubSpot lists are managed (and renamed/deleted) in HubSpot. -->
+									<DropdownMenu.Item>
+										<Icon name="custom-hubspot" />
+										View in HubSpot
+									</DropdownMenu.Item>
+								{:else}
+									<DropdownMenu.Item>
+										<Icon name="add" class="text-grey-600" />
+										Import leads
+									</DropdownMenu.Item>
+									<DropdownMenu.Item>
+										<Icon name="search" class="text-grey-600" />
+										Find similar {type === 'company' ? 'companies' : 'people'}
+									</DropdownMenu.Item>
+									<DropdownMenu.Separator />
+									<DropdownMenu.Item>
+										<Icon name="download" class="text-grey-600" />
+										Export
+									</DropdownMenu.Item>
+									<DropdownMenu.Separator />
+									<DropdownMenu.Item onclick={() => (renaming = true)}>
+										<Icon name="edit" class="text-grey-600" />
+										Rename
+									</DropdownMenu.Item>
+									<DropdownMenu.Item variant="destructive" onclick={onDelete}>
+										<Icon name="delete" />
+										Delete
+									</DropdownMenu.Item>
+								{/if}
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					{/if}
 				{/if}
-			{/if}
-		{/snippet}
-		{#snippet filter()}
-			<ColumnFilters
-				columns={list.type === 'company' ? COMPANY_COLUMNS : PEOPLE_COLUMNS}
-				{filters}
-			/>
-		{/snippet}
-	</LeadsHeader>
+			{/snippet}
+			{#snippet filter()}
+				<ColumnFilters
+					columns={list.type === 'company' ? COMPANY_COLUMNS : PEOPLE_COLUMNS}
+					{filters}
+				/>
+			{/snippet}
+		</LeadsHeader>
+	{/snippet}
 
 	<!-- "Stats in table header" design: the enrichment stats sit under the
-	     title/actions row on list views instead of in the sidebar. The failed
-	     job banner joins the header section, above the cards. -->
-	{#if statsInHeader}
+	     title/actions row, and scroll away with the page. The failed job
+	     banner joins the header section, above the cards. -->
+	{#snippet pageSubheader()}
 		<JobStatusBanner />
 		<EnrichmentAnalytics layout="header" />
-	{/if}
+	{/snippet}
 
-	{#if list.type === 'company'}
-		<CompaniesTable
-			companies={visibleCompanies}
-			filtered={filtering}
-			onClearFilters={clearAllFilters}
-			{selected}
-			bind:pageIds
-		/>
-	{:else}
-		{#if !statsInHeader}
-			<JobStatusBanner />
-		{/if}
+	{#if statsInHeader}
+		<!-- Page-scroll design: the header and stats live inside the table's
+		     scroller, so the whole view scrolls as one. The header slides back
+		     in pinned once the column header row reaches the top. -->
 		<PeopleTable
 			people={visiblePeople}
 			filtered={filtering}
 			onClearFilters={clearAllFilters}
 			{selected}
 			bind:pageIds
+			{pageHeader}
+			{pageSubheader}
 		/>
+	{:else}
+		{@render pageHeader()}
+		{#if list.type === 'company'}
+			<CompaniesTable
+				companies={visibleCompanies}
+				filtered={filtering}
+				onClearFilters={clearAllFilters}
+				{selected}
+				bind:pageIds
+			/>
+		{:else}
+			<JobStatusBanner />
+			<PeopleTable
+				people={visiblePeople}
+				filtered={filtering}
+				onClearFilters={clearAllFilters}
+				{selected}
+				bind:pageIds
+			/>
+		{/if}
 	{/if}
 {:else}
 	<div class="flex flex-1 flex-col items-center justify-center gap-2">

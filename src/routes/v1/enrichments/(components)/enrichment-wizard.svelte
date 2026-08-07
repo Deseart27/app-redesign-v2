@@ -15,7 +15,9 @@
 
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { cubicOut } from 'svelte/easing';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { fly } from 'svelte/transition';
 	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
 	import Button from '$lib/components/ui/button/button.svelte';
@@ -136,9 +138,51 @@
 		return guesses;
 	});
 
+	// The first manual column takes a full name or a LinkedIn profile URL.
+	// URLs are submitted as the lead's social URL; the profile slug stands in
+	// as the name (in the real product the profile resolves the identity).
+	const LINKEDIN_URL = /(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/([\w%-]+)/i;
+
+	function isLinkedinUrl(value: string): boolean {
+		return LINKEDIN_URL.test(value);
+	}
+
+	function nameFromLinkedinUrl(url: string): string {
+		const slug = url.match(LINKEDIN_URL)?.[1] ?? '';
+		const words = slug
+			.replace(/%[0-9a-f]{2}/gi, ' ')
+			.split(/[-_.\s]+/)
+			.filter((word) => word !== '' && !/^\d+$/.test(word));
+		const name = words.map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+		return name || url;
+	}
+
+	// The name field's placeholder rotates between the two accepted formats.
+	// Native placeholders can't animate, so an overlay stands in while the
+	// field is empty (see the input step's markup).
+	const NAME_PLACEHOLDERS = ['Jane Doe', 'linkedin.com/in/janedoe'];
+	let placeholderIndex = $state(0);
+	$effect(() => {
+		const timer = setInterval(() => {
+			placeholderIndex = (placeholderIndex + 1) % NAME_PLACEHOLDERS.length;
+		}, 2000);
+		return () => clearInterval(timer);
+	});
+
 	const manualPeople = $derived(
 		people
-			.map((row) => ({ name: row.name.trim(), company: row.company.trim() }))
+			.map((row) => {
+				const name = row.name.trim();
+				const company = row.company.trim();
+				if (isLinkedinUrl(name)) {
+					return {
+						name: nameFromLinkedinUrl(name),
+						company,
+						socialUrl: /^https?:\/\//i.test(name) ? name : `https://${name}`
+					};
+				}
+				return { name, company };
+			})
 			.filter((row) => row.name !== '')
 	);
 	const manualEmails = $derived(
@@ -165,7 +209,6 @@
 			{ id: 'firstName', label: 'First name', guess: [/first[\s_-]?name/i] },
 			{ id: 'lastName', label: 'Last name', guess: [/last[\s_-]?name|surname/i] },
 			{ id: 'company', label: 'Company', guess: [/company|organi[sz]ation|account/i] },
-			{ id: 'jobTitle', label: 'Job title', guess: [/job[\s_-]?title|^title$|role|position/i] },
 			{ id: 'socialUrl', label: 'LinkedIn URL', guess: [/linkedin|social|profile/i] }
 		],
 		'reverse-lookup': [{ id: 'email', label: 'Email', guess: [/e-?mail/i] }]
@@ -373,7 +416,7 @@
 
 				<!-- Manual / CSV toggle -->
 				<div class="flex w-fit items-center gap-1 rounded-lg bg-grey-100 p-1">
-					{#each [{ id: 'manual', label: 'Enter manually', icon: 'edit' }, { id: 'csv', label: 'Upload CSV', icon: 'upload_file' }] as mode (mode.id)}
+					{#each [{ id: 'manual', label: 'Enter manually', icon: 'edit' }, { id: 'csv', label: 'CSV or XSLX file', icon: 'upload_file' }] as mode (mode.id)}
 						<button
 							type="button"
 							class={cn(
@@ -415,14 +458,37 @@
 					{:else}
 						<div class="flex flex-col gap-2">
 							<div class="grid grid-cols-[1fr_1fr_32px] gap-2 px-1 text-xs text-grey-600">
-								<span>Full name</span>
-								<span>Company</span>
+								<span> Name or LinkedIn URL </span>
+								<span>
+									Company <span class="text-grey-500">· optional for LinkedIn URLs</span>
+								</span>
 								<span></span>
 							</div>
 							{#each people as _, index (index)}
 								<div class="grid grid-cols-[1fr_1fr_32px] items-center gap-2">
-									<Input placeholder="Jane Doe" bind:value={people[index].name} />
-									<Input placeholder="Acme" bind:value={people[index].company} />
+									<div class="relative min-w-0">
+										<Input aria-label="Full name or LinkedIn URL" bind:value={people[index].name} />
+										{#if people[index].name === ''}
+											<div
+												class="pointer-events-none absolute inset-0 grid items-center overflow-hidden px-2.5"
+												aria-hidden="true"
+											>
+												{#key placeholderIndex}
+													<span
+														class="col-start-1 row-start-1 truncate text-base text-muted-foreground md:text-sm"
+														in:fly={{ y: 12, duration: 250, easing: cubicOut }}
+														out:fly={{ y: -12, duration: 250, easing: cubicOut }}
+													>
+														{NAME_PLACEHOLDERS[placeholderIndex]}
+													</span>
+												{/key}
+											</div>
+										{/if}
+									</div>
+									<Input
+										placeholder={isLinkedinUrl(people[index].name) ? 'Optional' : 'Acme'}
+										bind:value={people[index].company}
+									/>
 									<Button
 										variant="ghost"
 										size="icon-sm"
@@ -453,15 +519,15 @@
 						<span class="text-sm font-medium text-grey-900">
 							{csv ? csv.fileName : 'Choose a CSV or XSLX file'}
 						</span>
-						<span class="text-xs text-grey-600">
-							{#if csv}
+						{#if csv}
+							<span class="text-xs text-grey-600">
 								{csv.rows.length} rows — pick another file to replace it
-							{:else}
-								Your file must contain columns for name and company, and/or LinkedIn URL. First row
-								must be a header, e.g.
-								{kind === 'reverse-lookup' ? '"Email"' : '"Full name, Company"'}
-							{/if}
-						</span>
+							</span>
+						{:else}
+							<span class="text-xs text-grey-600">
+								Your file must contain columns for name and company, and/or LinkedIn URL.
+							</span>
+						{/if}
 						<input
 							type="file"
 							accept=".csv,text/csv"
@@ -475,10 +541,10 @@
 				{/if}
 			</div>
 		{:else if step === 'mapping' && csv}
-			<div class="flex flex-col gap-4">
-				<div>
-					<h2 class="text-sm font-medium text-grey-900">Map your columns</h2>
-					<p class="text-sm text-grey-600">
+			<div class="flex flex-col gap-6">
+				<div class="space-y-0.5">
+					<h2 class="text-base font-medium text-grey-900">Map your columns</h2>
+					<p class="text-sm font-light text-grey-600">
 						Tell us which column of “{csv.fileName}” holds what.
 					</p>
 				</div>
@@ -625,7 +691,7 @@
 			<div class="ml-auto flex items-center gap-3">
 				{#if step === 'input'}
 					{#if inputMode === 'manual'}
-						<Button size="sm" disabled={inputCount === 0} onclick={() => (step = 'configure')}>
+						<Button disabled={inputCount === 0} onclick={() => (step = 'configure')}>
 							Continue
 							{#if inputCount > 0}
 								<span class="font-normal tabular-nums opacity-70"
@@ -634,16 +700,10 @@
 							{/if}
 						</Button>
 					{:else}
-						<Button size="sm" disabled={csv === null} onclick={() => (step = 'mapping')}>
-							Continue
-						</Button>
+						<Button disabled={csv === null} onclick={() => (step = 'mapping')}>Continue</Button>
 					{/if}
 				{:else if step === 'mapping'}
-					<Button
-						size="sm"
-						disabled={!mappingValid || inputCount === 0}
-						onclick={() => (step = 'configure')}
-					>
+					<Button disabled={!mappingValid || inputCount === 0} onclick={() => (step = 'configure')}>
 						Continue
 					</Button>
 				{:else if step === 'configure'}

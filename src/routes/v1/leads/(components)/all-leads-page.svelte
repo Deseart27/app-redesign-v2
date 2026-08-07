@@ -70,67 +70,73 @@
 	);
 </script>
 
-<LeadsHeader {type} {selected} {pageIds} {allIds} divider={!statsInHeader}>
-	{#snippet left()}
-		{#if type === 'people' && jobId}
-			<!-- Job-filtered view: a breadcrumb back to the unfiltered table. -->
-			<JobBreadcrumb {count} />
-		{:else}
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button
-							variant="ghost"
-							size="sm"
-							class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
-							{...props}
-						>
-							{type === 'company' ? surface.labels.companiesTitle : surface.labels.peopleTitle}
-							<span class="font-normal text-grey-600 tabular-nums">{count}</span>
-							<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-54">
-					{#if surface.id === 'crm'}
-						<!-- CRM records are managed in HubSpot — no importing or exporting here. -->
-						<DropdownMenu.Item>
-							<Icon name="custom-hubspot" />
-							View in HubSpot
-						</DropdownMenu.Item>
-					{:else}
-						<DropdownMenu.Item>
-							<Icon name="add" class="text-grey-600" />
-							Import leads
-						</DropdownMenu.Item>
-						<DropdownMenu.Item>
-							<Icon name="search" class="text-grey-600" />
-							Find similar {type === 'company' ? 'companies' : 'people'}
-						</DropdownMenu.Item>
-						<DropdownMenu.Separator />
-						<DropdownMenu.Item>
-							<Icon name="download" class="text-grey-600" />
-							Export
-						</DropdownMenu.Item>
-					{/if}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		{/if}
-	{/snippet}
-	{#snippet filter()}
-		<ColumnFilters columns={type === 'company' ? COMPANY_COLUMNS : PEOPLE_COLUMNS} {filters} />
-	{/snippet}
-</LeadsHeader>
+<!-- The title/actions row, as a snippet: rendered inline in the classic
+     layouts, or handed to the table so it lives inside the page scroller
+     in the "Stats in table header" design. -->
+{#snippet pageHeader()}
+	<LeadsHeader {type} {selected} {pageIds} {allIds} divider={!statsInHeader}>
+		{#snippet left()}
+			{#if type === 'people' && jobId}
+				<!-- Job-filtered view: a breadcrumb back to the unfiltered table. -->
+				<JobBreadcrumb {count} />
+			{:else}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button
+								variant="ghost"
+								size="sm"
+								class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
+								{...props}
+							>
+								{type === 'company' ? surface.labels.companiesTitle : surface.labels.peopleTitle}
+								<span class="font-normal text-grey-600 tabular-nums">{count}</span>
+								<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start" class="w-54">
+						{#if surface.id === 'crm'}
+							<!-- CRM records are managed in HubSpot — no importing or exporting here. -->
+							<DropdownMenu.Item>
+								<Icon name="custom-hubspot" />
+								View in HubSpot
+							</DropdownMenu.Item>
+						{:else}
+							<DropdownMenu.Item>
+								<Icon name="add" class="text-grey-600" />
+								Import leads
+							</DropdownMenu.Item>
+							<DropdownMenu.Item>
+								<Icon name="search" class="text-grey-600" />
+								Find similar {type === 'company' ? 'companies' : 'people'}
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item>
+								<Icon name="download" class="text-grey-600" />
+								Export
+							</DropdownMenu.Item>
+						{/if}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			{/if}
+		{/snippet}
+		{#snippet filter()}
+			<ColumnFilters columns={type === 'company' ? COMPANY_COLUMNS : PEOPLE_COLUMNS} {filters} />
+		{/snippet}
+	</LeadsHeader>
+{/snippet}
 
 <!-- "Stats in table header" design: on the all-people view the stats only
      appear once a job filter narrows the table to one enrichment. The failed
      job banner joins the header section, above the cards. -->
-{#if statsInHeader}
+{#snippet pageSubheader()}
 	<JobStatusBanner />
 	<EnrichmentAnalytics layout="header" />
-{/if}
+{/snippet}
 
 {#if noRecords}
+	{@render pageHeader()}
 	<Empty.Root>
 		<Empty.Header>
 			<!-- <Empty.Media variant="icon">
@@ -149,6 +155,7 @@
 		</Empty.Content>
 	</Empty.Root>
 {:else if type === 'company'}
+	{@render pageHeader()}
 	<CompaniesTable
 		companies={visibleCompanies}
 		filtered={filtering}
@@ -156,10 +163,22 @@
 		{selected}
 		bind:pageIds
 	/>
+{:else if statsInHeader}
+	<!-- Page-scroll design: the header and stats live inside the table's
+	     scroller, so the whole view scrolls as one. The header slides back
+	     in pinned once the column header row reaches the top. -->
+	<PeopleTable
+		people={visiblePeople}
+		filtered={filtering}
+		onClearFilters={clearAllFilters}
+		{selected}
+		bind:pageIds
+		{pageHeader}
+		{pageSubheader}
+	/>
 {:else}
-	{#if !statsInHeader}
-		<JobStatusBanner />
-	{/if}
+	{@render pageHeader()}
+	<JobStatusBanner />
 	<PeopleTable
 		people={visiblePeople}
 		filtered={filtering}

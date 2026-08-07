@@ -27,6 +27,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { page } from '$app/state';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
@@ -56,7 +57,9 @@
 		pageIds = $bindable([]),
 		cellState,
 		cellLogo,
-		findCell
+		findCell,
+		pageHeader,
+		pageSubheader
 	}: {
 		rows: TableRow[];
 		columns: TableColumn[];
@@ -80,6 +83,14 @@
 		cellLogo?: (row: TableRow, key: string) => string | undefined;
 		/** Rendered in 'find' cells (the enrich button + dropdown). */
 		findCell?: Snippet<[TableRow, string]>;
+		/** Page-scroll design: the page's title/actions row, rendered inside
+		 * the table's scroll container so the whole view scrolls as one. It
+		 * scrolls away with the page, then slides back in pinned once the
+		 * column header row reaches the top. */
+		pageHeader?: Snippet;
+		/** Rendered between the page header and the grid (status banner,
+		 * stats cards…) — scrolls away with the page. */
+		pageSubheader?: Snippet;
 	} = $props();
 
 	// Column keys address arbitrary string fields on the row objects.
@@ -134,10 +145,39 @@
 	// would otherwise cover the "Add column" header cell.
 	let scrolledToEnd = $state(false);
 
+	// --- Page-scroll design -------------------------------------------------
+	// With a pageHeader the scroller owns the whole view: header and subheader
+	// scroll away with the content, and the column header row pins one
+	// header-height (56px) below the top instead of at it.
+	const pageScroll = $derived(pageHeader !== undefined);
+	// The header and subheader span the scrollport, not the (wider) grid —
+	// pinned on the X axis via sticky left-0 + an explicit width.
+	let scrollerWidth = $state(0);
+	let subheaderHeight = $state(0);
+	let scrollTop = $state(0);
+	// The column header row reaches its pinned spot exactly when the
+	// subheader has fully scrolled past — leaving just the header-height gap
+	// above it. That's the trigger for the header to slide back in.
+	const headerPinned = $derived(pageScroll && scrollTop >= subheaderHeight);
+	const headerStickyTop = $derived(pageScroll ? 'top-14' : 'top-0');
+
 	function updateScrollState(node: HTMLElement) {
 		scrolledX = node.scrollLeft > 0;
 		scrolledToEnd = node.scrollLeft + node.clientWidth >= node.scrollWidth - 1;
+		scrollTop = node.scrollTop;
 	}
+
+	// The component survives navigating between lists — snap the scroll back
+	// to the top (instantly, no smooth scrolling) so each list opens at its
+	// header instead of inheriting the previous list's position.
+	let scroller = $state<HTMLElement | null>(null);
+	$effect(() => {
+		void page.url.pathname;
+		if (scroller) {
+			scroller.scrollTo(0, 0);
+			updateScrollState(scroller);
+		}
+	});
 	// Note: no `relative` here — the cells are `sticky` (also a containing
 	// block), and tailwind-merge would drop `sticky` in favor of `relative`.
 	const STICKY_SHADOW =
@@ -209,6 +249,8 @@
 <div class="relative flex min-h-0 flex-1 flex-col">
 	<div
 		class="min-h-0 flex-1 overflow-auto"
+		bind:this={scroller}
+		bind:clientWidth={scrollerWidth}
 		onscroll={(event) => updateScrollState(event.currentTarget)}
 		{@attach (node) => {
 			// Initial state, plus tables that fit without scrolling or get
@@ -218,6 +260,31 @@
 			return () => observer.disconnect();
 		}}
 	>
+		{#if pageHeader}
+			<!-- Sticky one header-height *above* the scrollport: the header
+			     scrolls away naturally, stays parked out of sight, then
+			     `headerPinned` slides it back down into the gap left above the
+			     pinned column header row. -->
+			<div
+				class={cn(
+					'sticky -top-14 left-0 z-40 bg-white transition-transform duration-300 ease-in-out',
+					'after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border after:opacity-0 after:transition-opacity',
+					headerPinned && 'translate-y-14 after:opacity-100'
+				)}
+				style:width={scrollerWidth > 0 ? `${scrollerWidth}px` : '100%'}
+			>
+				{@render pageHeader()}
+			</div>
+		{/if}
+		{#if pageSubheader}
+			<div
+				class="sticky left-0"
+				style:width={scrollerWidth > 0 ? `${scrollerWidth}px` : '100%'}
+				bind:clientHeight={subheaderHeight}
+			>
+				{@render pageSubheader()}
+			</div>
+		{/if}
 		<div
 			class="grid"
 			style:grid-template-columns={GRID_TEMPLATE}
@@ -225,7 +292,10 @@
 		>
 			<!-- Header row -->
 			<div
-				class="sticky top-0 left-0 z-30 flex h-10 items-center border-r border-b border-border bg-grey-50 pl-3"
+				class={cn(
+					'sticky left-0 z-30 flex h-10 items-center border-r border-b border-border bg-grey-50 pl-3',
+					headerStickyTop
+				)}
 			>
 				<Checkbox
 					class="size-3.5 bg-white"
@@ -238,7 +308,8 @@
 			{#each columns as column (column.key)}
 				<div
 					class={cn(
-						'sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3',
+						'sticky z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3',
+						headerStickyTop,
 						column.key === 'name' && ['left-22 z-30', STICKY_SHADOW],
 						column.key === 'name' && scrolledX && 'after:opacity-100'
 					)}
@@ -264,7 +335,12 @@
 					{/if}
 				</div>
 			{/each}
-			<div class="sticky top-0 z-20 flex h-10 items-center border-b border-border bg-white p-1">
+			<div
+				class={cn(
+					'sticky z-20 flex h-10 items-center border-b border-border bg-white p-1',
+					headerStickyTop
+				)}
+			>
 				<Button variant="ghost" size="sm" class="px-2">
 					<Icon name="edit" class="text-base text-grey-600" />
 					Edit columns
@@ -369,14 +445,22 @@
 						{/snippet}
 						{#if state.kind === 'pending'}
 							<div
-								class="flex h-10 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50"
+								class={cn(
+									'flex h-10 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50',
+									column.key === 'name' && ['sticky left-22 z-10', STICKY_SHADOW],
+									column.key === 'name' && scrolledX && 'after:opacity-100'
+								)}
 							>
 								<Spinner class="size-3.5 shrink-0 text-primary" />
 								<span class="truncate text-sm text-grey-600">Enriching…</span>
 							</div>
 						{:else if state.kind === 'find'}
 							<div
-								class="flex h-10 min-w-0 items-center border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50"
+								class={cn(
+									'flex h-10 min-w-0 items-center border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50',
+									column.key === 'name' && ['sticky left-22 z-10', STICKY_SHADOW],
+									column.key === 'name' && scrolledX && 'after:opacity-100'
+								)}
 							>
 								{@render findCell?.(row, column.key)}
 							</div>
@@ -427,13 +511,25 @@
 		{/if}
 	</div>
 
+	{#if headerPinned}
+		<!-- Clips whatever scrolls above the pinned column header row (rows,
+		     the stats tail) while the page header is still sliding in — the
+		     header (z-40) then covers this strip. -->
+		<div
+			class="pointer-events-none absolute inset-x-0 top-0 z-30 h-14 border-b border-border bg-white"
+		></div>
+	{/if}
+
 	<!-- Column settings, pinned over the header's right edge. Hidden at the
-	     end of the horizontal scroll so the "Add column" cell stays usable. -->
+	     end of the horizontal scroll so the "Add column" cell stays usable.
+	     In page-scroll mode it follows the column header row until that row
+	     pins 56px below the top. -->
 	<div
 		class={cn(
 			'absolute top-0 right-0 z-30 flex h-10 items-center justify-center border-b border-l border-border bg-background px-1 transition-opacity',
 			scrolledToEnd && 'pointer-events-none opacity-0'
 		)}
+		style:top={pageScroll ? `${Math.max(56, 56 + subheaderHeight - scrollTop)}px` : undefined}
 	>
 		<Button variant="ghost" size="icon-sm" aria-label="Column settings">
 			<Icon name="view_column" class="text-base text-grey-600" />

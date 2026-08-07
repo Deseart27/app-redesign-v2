@@ -28,6 +28,8 @@
 	const job = $derived(db.enrichments.find(({ id }) => id === page.params.jobId) ?? null);
 	const members = $derived(job ? contactsInEnrichment(job.id) : []);
 
+	let addToListOpen = $state(false);
+
 	// The URL owns the selection here, but the timeline and details sidebar
 	// read the shared state — adopt the param (before effects, so the
 	// state→URL effect below sees them equal on mount) and on navigation.
@@ -183,7 +185,7 @@
 							View in lists
 						</Button>
 
-						<DropdownMenu.Root>
+						<DropdownMenu.Root bind:open={addToListOpen}>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
 									<Button size="sm" variant="outline" {...props}>
@@ -193,7 +195,11 @@
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="end" class="w-64">
-								<ListMembershipMenu type="people" {members} />
+								<ListMembershipMenu
+									type="people"
+									{members}
+									onCreated={() => (addToListOpen = false)}
+								/>
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
 

@@ -17,12 +17,12 @@
 	}> = [
 		{
 			kind: 'contact-info',
-			icon: 'auto_awesome',
+			icon: 'send',
 			chip: 'bg-brand-100 text-brand-600',
 			type: 'Contact enrichment',
-			title: 'Find mobile numbers & emails',
+			title: 'Enrich emails and phone numbers',
 			description:
-				'Enter names, companies or social URLs, get verified phone numbers, emails and complete B2B profile.',
+				'Enrich your leads with verified phone numbers, emails and complete B2B profile.',
 			isNew: false
 		},
 		{
@@ -30,7 +30,7 @@
 			icon: 'person_search',
 			chip: 'bg-pink-100 text-pink-500',
 			type: 'Reverse email lookup',
-			title: 'Lookup people behind emails',
+			title: 'Enrich B2B profiles behind emails',
 			description:
 				'Get the full B2B contact and company profile behind any email — work or personal.',
 			isNew: false
@@ -121,7 +121,11 @@
 		if (!open) closeDialog();
 	}}
 >
+	<!-- The dialog's built-in close button floats at a fixed top-4 right-4,
+	     which misaligns with the wizards' h-12 steps bar — the wizards render
+	     their own close button (via onExit), centered in that bar instead. -->
 	<Dialog.Content
+		showCloseButton={false}
 		class="max-h-[85svh] gap-0 overflow-hidden p-0 sm:max-w-4xl md:grid-cols-[320px_1fr] md:grid-rows-[minmax(0,1fr)]"
 	>
 		<!-- Sidebar: switch the enrichment type without leaving the dialog. -->
@@ -140,7 +144,7 @@
 						class={cn(
 							'relative flex flex-col items-start gap-3 rounded-xl border bg-white p-4 shadow-xs transition-[border-color,box-shadow]',
 							selected
-								? 'border-brand-300 shadow-[0px_0px_0px_3px_var(--color-brand-100)]'
+								? 'border-brand-400 shadow-[0px_0px_0px_3px_var(--color-brand-100)]'
 								: 'border-border hover:bg-muted'
 						)}
 					>
@@ -167,17 +171,20 @@
 		<!-- The wizards bring their own steps header and actions footer (flat
 		     rows on the card); only their middle section scrolls. -->
 		<div class="flex flex-col overflow-hidden">
-			<!-- No onExit on either wizard: closing is handled by the dialog
-			     itself (built-in close button, Esc, or the overlay). -->
 			{#if selectedKind === 'crm'}
 				<!-- Opens the first started job's people — navigating away drops
 				     ?kind, which closes the dialog. -->
-				<CrmEnrichmentWizard framed onStarted={(jobs) => gotoJobLeads(jobs[0])} />
+				<CrmEnrichmentWizard
+					framed
+					onExit={closeDialog}
+					onStarted={(jobs) => gotoJobLeads(jobs[0])}
+				/>
 			{:else if selectedKind}
 				<EnrichmentWizard
 					framed
 					initialKind={selectedKind}
 					initialInputMode={selectedInputMode}
+					onExit={closeDialog}
 					onStarted={gotoJobLeads}
 				/>
 			{/if}

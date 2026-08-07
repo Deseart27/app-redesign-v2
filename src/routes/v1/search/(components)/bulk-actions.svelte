@@ -129,7 +129,10 @@
      the checked rows directly; with no selection a scope step picks between
      the current page and the whole search. -->
 <ButtonGroup.Root>
-	<Button size="sm" variant="outline">Export as...</Button>
+	<Button size="sm" variant="outline">
+		Download
+		<Icon name="download" class="text-[16px] opacity-60" />
+	</Button>
 	{#if selected.size > 0}
 		<Tooltip.Root>
 			<Tooltip.Trigger>

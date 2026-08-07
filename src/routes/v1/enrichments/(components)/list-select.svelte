@@ -22,12 +22,20 @@
 	} = $props();
 
 	let creating = $state(false);
+	let open = $state(false);
 
 	const peopleLists = $derived(db.lists.filter((list) => list.type === 'people'));
 	const selectedList = $derived(peopleLists.find((list) => list.id === selectedListId));
+
+	/** Confirms the draft as the chosen list and dismisses the dropdown. */
+	function confirmDraft() {
+		selectedListId = NEW_LIST_ID;
+		creating = false;
+		open = false;
+	}
 </script>
 
-<DropdownMenu.Root>
+<DropdownMenu.Root bind:open>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
 			<Button variant="outline" size="sm" class="w-64 justify-between" {...props}>
@@ -85,6 +93,11 @@
 						New list
 					{/if}
 				</DropdownMenu.CheckboxItem>
+			{/snippet}
+			{#snippet formFooter()}
+				<div class="flex justify-end p-1">
+					<Button size="sm" onclick={confirmDraft}>Create list</Button>
+				</div>
 			{/snippet}
 		</ListPicker>
 	</DropdownMenu.Content>

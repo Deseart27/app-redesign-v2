@@ -50,6 +50,14 @@
 	// "New list" navigates the submenu to a focused draft form, mirroring the
 	// bulk "Add to list" dropdown.
 	let creatingList = $state(false);
+	let listSubOpen = $state(false);
+
+	/** Confirms the draft as the chosen list and dismisses the submenu. */
+	function confirmDraft() {
+		selectedListId = NEW_LIST_ID;
+		creatingList = false;
+		listSubOpen = false;
+	}
 
 	function startEnrichment() {
 		// The list picked in the submenu — deferred "New list" gets created now,
@@ -96,7 +104,7 @@
 {/each}
 
 <DropdownMenu.Separator />
-<DropdownMenu.Sub>
+<DropdownMenu.Sub bind:open={listSubOpen}>
 	<DropdownMenu.Label
 		>{surface.labels.addToList}
 		<span class="text-xs text-grey-600"> • optional</span></DropdownMenu.Label
@@ -149,6 +157,11 @@
 						New list
 					{/if}
 				</DropdownMenu.CheckboxItem>
+			{/snippet}
+			{#snippet formFooter()}
+				<div class="flex justify-end p-1">
+					<Button size="sm" onclick={confirmDraft}>Create list</Button>
+				</div>
 			{/snippet}
 		</ListPicker>
 	</DropdownMenu.SubContent>

@@ -33,6 +33,7 @@
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import {
@@ -54,13 +55,18 @@
 		filtered = false,
 		onClearFilters,
 		selected,
-		pageIds = $bindable([])
+		pageIds = $bindable([]),
+		pageHeader,
+		pageSubheader
 	}: {
 		people: Contact[];
 		filtered?: boolean;
 		onClearFilters?: () => void;
 		selected?: SvelteSet<string>;
 		pageIds?: string[];
+		/** Page-scroll design — see data-table.svelte. */
+		pageHeader?: Snippet;
+		pageSubheader?: Snippet;
 	} = $props();
 
 	const surface = getSurface();
@@ -116,4 +122,6 @@
 	{cellState}
 	{cellLogo}
 	{findCell}
+	{pageHeader}
+	{pageSubheader}
 />

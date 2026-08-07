@@ -39,6 +39,12 @@
 	const filtered = $derived(
 		lists.filter((list) => list.name.toLowerCase().includes(search.trim().toLowerCase()))
 	);
+
+	/** Opens the draft form, carrying the search text over as the name. */
+	function openForm() {
+		if (!draft.name.trim() && search.trim()) draft.name = search.trim();
+		creating = true;
+	}
 </script>
 
 {#if creating}
@@ -81,9 +87,9 @@
 	</div>
 	<DropdownMenu.Separator />
 	{#if newListRow}
-		{@render newListRow(() => (creating = true))}
+		{@render newListRow(openForm)}
 	{:else}
-		<DropdownMenu.Item closeOnSelect={false} onclick={() => (creating = true)}>
+		<DropdownMenu.Item closeOnSelect={false} onclick={openForm}>
 			<ListIcon icon="add" color="grey" class="size-5 rounded-[4px]" />
 			New list
 		</DropdownMenu.Item>

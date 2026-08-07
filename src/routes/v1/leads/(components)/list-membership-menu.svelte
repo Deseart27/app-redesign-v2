@@ -76,12 +76,12 @@
 	}
 </script>
 
-{#if !creating}
+<!-- {#if !creating}
 	<DropdownMenu.Label>
 		Lists for {members.length}
 		{entityLabel(members.length)}
 	</DropdownMenu.Label>
-{/if}
+{/if} -->
 <ListPicker {lists} bind:draft bind:creating>
 	{#snippet item(list)}
 		{@const state = membership(list)}
