@@ -2,6 +2,7 @@
 	import logo from '$lib/assets/logo.svg';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
+		CARD_ACTIONS,
 		ENRICHMENT_CARDS,
 		enrichmentHref
 	} from '../../(components)/new-enrichment-dialog.svelte';
@@ -9,17 +10,6 @@
 	let { onSearch }: { onSearch?: (query: string) => void } = $props();
 
 	let query = $state('');
-
-	// Footer chip per card. The contact cards jump straight to the CSV flow;
-	// the CRM chip opens the same wizard as the card itself (connect step).
-	const CARD_ACTIONS: Record<
-		(typeof ENRICHMENT_CARDS)[number]['kind'],
-		{ icon: string; label: string; input: 'manual' | 'csv' }
-	> = {
-		'contact-info': { icon: 'upload', label: 'Upload file', input: 'csv' },
-		'reverse-lookup': { icon: 'upload', label: 'Upload file', input: 'csv' },
-		crm: { icon: 'power', label: 'Connect HubSpot or Salesforce', input: 'manual' }
-	};
 
 	function submit() {
 		const trimmed = query.trim();

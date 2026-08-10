@@ -48,6 +48,20 @@
 	];
 
 	/**
+	 * Footer action chip per starter card — shared by the Search home and
+	 * Enrichments home grids. The contact cards jump straight to the CSV
+	 * flow; the CRM chip opens the same wizard as the card itself.
+	 */
+	export const CARD_ACTIONS: Record<
+		(typeof ENRICHMENT_CARDS)[number]['kind'],
+		{ icon: string; label: string; input: 'manual' | 'csv' }
+	> = {
+		'contact-info': { icon: 'upload', label: 'Upload file', input: 'csv' },
+		'reverse-lookup': { icon: 'upload', label: 'Upload file', input: 'csv' },
+		crm: { icon: 'power', label: 'Connect HubSpot or Salesforce', input: 'manual' }
+	};
+
+	/**
 	 * Href that starts an enrichment of the given kind, following the
 	 * prototype's "New enrichment flow" setting:
 	 * - inline: navigates to the per-type wizard page.

@@ -20,6 +20,7 @@
 	import { TYPE_OPTIONS } from '../../(components)/enrichment-types';
 	import ListIcon from '../../(components)/list-icon.svelte';
 	import {
+		CARD_ACTIONS,
 		ENRICHMENT_CARDS,
 		enrichmentHref
 	} from '../../(components)/new-enrichment-dialog.svelte';
@@ -121,6 +122,7 @@
 			<div class="grid grid-cols-3 gap-3">
 				{#each ENRICHMENT_CARDS as card (card.title)}
 					{@const selected = card.kind !== null && card.kind === selectedKind}
+					{@const action = CARD_ACTIONS[card.kind]}
 					<article
 						class={cn(
 							'group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border bg-white p-4 shadow-xs transition-[border-color,box-shadow] hover:bg-muted',
@@ -173,6 +175,18 @@
 							<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
 							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
 						</div>
+						<!-- Footer action chip, same as the Search home cards — above
+						     the stretched link so it stays clickable on its own. -->
+						<a
+							href={enrichmentHref(card.kind, action.input)}
+							data-sveltekit-noscroll
+							class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+						>
+							<span class="flex size-5 items-center justify-center">
+								<Icon name={action.icon} class="text-[14px] text-grey-600" />
+							</span>
+							<span class="text-xs font-medium text-grey-950">{action.label}</span>
+						</a>
 					</article>
 				{/each}
 			</div>
