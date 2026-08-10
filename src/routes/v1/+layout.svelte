@@ -3,6 +3,7 @@
 	import { adoptCrmJobsAsLeadImports } from '$lib/data/contacts.svelte';
 	import AppNavbar from './(components)/app-navbar.svelte';
 	import AppSidebar from './(components)/app-sidebar.svelte';
+	import CrmAutomationSheet from './(components)/crm-automation-sheet.svelte';
 	import EnrichmentCompletionToasts from './(components)/enrichment-completion-toasts.svelte';
 	import NewEnrichmentDialog from './(components)/new-enrichment-dialog.svelte';
 	import PrototypeCommand from './(components)/prototype-command.svelte';
@@ -38,6 +39,10 @@
 
 <!-- New-enrichment wizard dialog, opened by ?kind=… from any page. -->
 <NewEnrichmentDialog />
+
+<!-- CRM automation edit sheet — opens from any run of an automation
+     (history rows, timeline cards, the leads header's job breadcrumb). -->
+<CrmAutomationSheet />
 
 <!-- Toasts finished enrichments, whatever page (and nav design) is active. -->
 <EnrichmentCompletionToasts />

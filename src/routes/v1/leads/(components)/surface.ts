@@ -7,6 +7,7 @@ import {
 	crmListPath,
 	db,
 	deleteList,
+	jobUpdatedAt,
 	listPath,
 	startContactsEnrichment,
 	startCrmEnrichmentJob,
@@ -145,6 +146,27 @@ export const CRM_SURFACE: LeadsSurface = {
 	},
 	canPushToCrm: false
 };
+
+/**
+ * The enrichment jobs shown for the current scope, newest first. Jobs and
+ * lists are only related through their people: the all-people view shows
+ * every job, a list page shows the jobs at least one of its members went
+ * through.
+ */
+export function scopedJobs(surface: LeadsSurface, listId: string | undefined): EnrichmentJob[] {
+	const inList = listId
+		? new Set(
+				surface.contacts.flatMap((contact) =>
+					contact.listIds.includes(listId) ? contact.enrichmentIds : []
+				)
+			)
+		: null;
+	return surface.jobs
+		.filter((job) => !inList || inList.has(job.id))
+		.toSorted(
+			(a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime()
+		);
+}
 
 const SURFACE_CONTEXT_KEY = Symbol('leads-surface');
 

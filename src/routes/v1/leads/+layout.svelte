@@ -5,6 +5,7 @@
 	import { basePath } from '$lib/data/contacts.svelte';
 	import EnrichmentsSidebar from './(components)/enrichments-sidebar.svelte';
 	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
+	import { prototypeSettings } from '../(components)/prototype-settings.svelte';
 	import ListsSidebar from './(components)/lists-sidebar.svelte';
 	import { LEADS_SURFACE } from './(components)/surface';
 
@@ -37,6 +38,9 @@
 	// it is expanded by default and the header button collapses it.
 	const isPeopleSection = $derived(!page.url.pathname.startsWith(basePath('company')));
 	const hasEnrichments = $derived(LEADS_SURFACE.jobs.length > 0);
+	// "Stats & history in table header" design: no sidebar at all — the job
+	// history moves behind a button in the leads header.
+	const sidebarDesign = $derived(prototypeSettings.enrichmentDesign !== 'header-full');
 
 	// PaneForge sizes panes in percentages; measuring the container lets us
 	// express the sidebars' default/min/max widths in pixels instead.
@@ -72,7 +76,7 @@
 		<Resizable.Pane order={2} class="flex min-w-0 flex-col">
 			{@render children()}
 		</Resizable.Pane>
-		{#if isPeopleSection && hasEnrichments && !enrichmentUi.collapsed}
+		{#if isPeopleSection && hasEnrichments && sidebarDesign && !enrichmentUi.collapsed}
 			<Resizable.Handle />
 			<Resizable.Pane
 				order={3}

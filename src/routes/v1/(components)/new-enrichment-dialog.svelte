@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import { page } from '$app/state';
+	import { CRM_ENRICHMENT_KINDS, type CrmEnrichmentKind } from './crm-enrichment-kinds';
 	import { prototypeSettings } from './prototype-settings.svelte';
 
 	/**
@@ -77,6 +78,26 @@
 		params.set('kind', kind);
 		if (input === 'csv') params.set('input', 'csv');
 		else params.delete('input');
+		// The CRM kind preset only means something on the CRM wizard.
+		if (kind !== 'crm') params.delete('crm');
+		return `?${params}`;
+	}
+
+	/**
+	 * Href that starts a CRM enrichment of the given kind (one-shot /
+	 * scheduled / automatic), following the same "New enrichment flow"
+	 * setting: the per-kind wizard page under /v1/crm/new, or the wizard
+	 * dialog preset to the kind via ?kind=crm&crm=….
+	 */
+	export function crmEnrichmentHref(kind: CrmEnrichmentKind): string {
+		if (prototypeSettings.enrichmentFlow === 'inline') {
+			return `/v1/crm/new/${kind}`;
+		}
+		const params = new URLSearchParams(page.url.search);
+		params.set('kind', 'crm');
+		if (kind === 'one-shot') params.delete('crm');
+		else params.set('crm', kind);
+		params.delete('input');
 		return `?${params}`;
 	}
 
@@ -114,12 +135,50 @@
 	const selectedInputMode = $derived(
 		page.url.searchParams.get('input') === 'csv' ? 'csv' : 'manual'
 	);
+	// CRM wizard preset (?crm=scheduled…), set by the CRM page's starter cards.
+	const selectedCrmKind = $derived.by<CrmEnrichmentKind>(() => {
+		const value = page.url.searchParams.get('crm');
+		return CRM_ENRICHMENT_KINDS.some((card) => card.kind === value)
+			? (value as CrmEnrichmentKind)
+			: 'one-shot';
+	});
+
+	// Opened from the CRM page's starter cards, the sidebar switches between
+	// the three CRM kinds instead of the enrichment types — the vocabulary
+	// the user just clicked. Elsewhere (navbar, leads pages) the generic
+	// type cards stay, so "Enrich CRM" remains reachable and escapable.
+	const crmSidebar = $derived(selectedKind === 'crm' && page.url.pathname.startsWith('/v1/crm'));
+
+	/** One card shape for both sidebar variants — same anatomy either way. */
+	const sidebarCards = $derived.by(() => {
+		if (crmSidebar) {
+			return CRM_ENRICHMENT_KINDS.map((card) => ({
+				key: `crm-${card.kind}`,
+				href: crmEnrichmentHref(card.kind),
+				selected: card.kind === selectedCrmKind,
+				icon: card.icon,
+				chip: card.chip,
+				title: card.title,
+				description: card.description
+			}));
+		}
+		return ENRICHMENT_CARDS.map((card) => ({
+			key: card.kind,
+			href: enrichmentHref(card.kind, 'manual'),
+			selected: card.kind === selectedKind,
+			icon: card.icon,
+			chip: card.chip,
+			title: card.title,
+			description: card.description
+		}));
+	});
 
 	/** Closes by dropping the wizard params — stays on the current page. */
 	function closeDialog() {
 		const url = new URL(page.url);
 		url.searchParams.delete('kind');
 		url.searchParams.delete('input');
+		url.searchParams.delete('crm');
 		goto(`${url.pathname}${url.search}`, { noScroll: true, keepFocus: true });
 	}
 </script>
@@ -145,14 +204,18 @@
 		<!-- Sidebar: switch the enrichment type without leaving the dialog. -->
 		<aside class="flex flex-col gap-4 overflow-y-auto border-r border-border bg-grey-50 p-5">
 			<div class="flex flex-col gap-1">
-				<span class="text-sm text-grey-600">New enrichment</span>
-				<Dialog.Title class="text-lg">What do you want to do?</Dialog.Title>
+				<span class="text-sm text-grey-600">
+					{crmSidebar ? 'New CRM enrichment' : 'New enrichment'}
+				</span>
+				<Dialog.Title class="text-lg">
+					{crmSidebar ? 'How should it run?' : 'What do you want to do?'}
+				</Dialog.Title>
 			</div>
 			<nav class="flex flex-col gap-3">
-				{#each ENRICHMENT_CARDS as card (card.title)}
-					{@const selected = card.kind === selectedKind}
+				{#each sidebarCards as card (card.key)}
+					{@const selected = card.selected}
 					<a
-						href={enrichmentHref(card.kind, 'manual')}
+						href={card.href}
 						data-sveltekit-noscroll
 						aria-current={selected ? 'true' : undefined}
 						class={cn(
@@ -190,8 +253,9 @@
 				     ?kind, which closes the dialog. -->
 				<CrmEnrichmentWizard
 					framed
+					kind={selectedCrmKind}
 					onExit={closeDialog}
-					onStarted={(jobs) => gotoJobLeads(jobs[0])}
+					onStarted={(jobs) => (jobs[0] ? gotoJobLeads(jobs[0]) : closeDialog())}
 				/>
 			{:else if selectedKind}
 				<EnrichmentWizard

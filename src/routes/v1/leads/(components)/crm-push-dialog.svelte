@@ -29,6 +29,12 @@
 	 * Account fields — while contact rows only reference their Account.
 	 * Unchecking a company keeps the contact→Account association but skips
 	 * the Account field writes.
+	 *
+	 * The dedup scan can also be *unsure* about a match. Those records go
+	 * through a manual review step before the preview: the user compares
+	 * candidate HubSpot records and either picks the match (update) or
+	 * creates a new record. Unresolved records are skipped from the push —
+	 * never silently merged or duplicated — and the preview calls them out.
 	 */
 	let {
 		records,
@@ -159,11 +165,35 @@
 		return value;
 	}
 
-	const existsInCrm = (record: Contact | Company) => hash(record.id) % 100 < 72;
+	// The dedup scan has three outcomes: a confident match (update), no match
+	// (create), or an ambiguous match the algorithm can't settle on its own —
+	// those need the user to review candidate HubSpot records and decide.
+	type ScanState = 'exists' | 'ambiguous' | 'new';
+	function scanState(record: Contact | Company): ScanState {
+		const roll = hash(record.id) % 100;
+		if (roll < 58) return 'exists';
+		if (roll < 76) return 'ambiguous';
+		return 'new';
+	}
 
-	const matches = $derived(records.map((record) => ({ record, exists: existsInCrm(record) })));
+	/** What the row will do once the user's review decisions are applied. */
+	type RowStatus = 'update' | 'create' | 'review';
+
+	/** The user's decision per ambiguous record: a candidate id, or 'create'. */
+	const resolutions = new SvelteMap<string, string>();
+
+	function statusOf(record: Contact | Company): RowStatus {
+		const state = scanState(record);
+		if (state === 'exists') return 'update';
+		if (state === 'new') return 'create';
+		const resolution = resolutions.get(record.id);
+		if (resolution === undefined) return 'review';
+		return resolution === 'create' ? 'create' : 'update';
+	}
+
+	const matches = $derived(records.map((record) => ({ record, status: statusOf(record) })));
 	const companyMatches = $derived(
-		companies.map((record) => ({ record, exists: existsInCrm(record) }))
+		companies.map((record) => ({ record, status: statusOf(record) }))
 	);
 	const activeMatches = $derived(onCompaniesTab ? companyMatches : matches);
 
@@ -203,6 +233,125 @@
 		if (key === 'socialUrl') return `${value.replace(/\/$/, '')}-${(seed % 90) + 10}`;
 		const pool = CRM_POOLS[key];
 		return pool ? pool[seed % pool.length] : value;
+	}
+
+	// --- Manual review of ambiguous matches ----------------------------------
+	/** A HubSpot record the dedup scan thinks *might* be the same entity. */
+	interface CrmCandidate {
+		id: string;
+		name: string;
+		/** The identifying field: email for contacts, website for companies. */
+		detail: string;
+		secondary: string;
+		/** Why the algorithm flagged it instead of matching outright. */
+		reason: string;
+	}
+
+	function contactCandidates(contact: Contact): CrmCandidate[] {
+		const seed = hash(`${contact.id}|candidates`);
+		const [first, ...rest] = contact.name.split(' ');
+		const last = rest.join(' ') || first;
+		const email = contact.workEmail || contact.personalEmail;
+		const localPart = email
+			? email.split('@')[0]
+			: `${first}.${last}`.toLowerCase().replace(/\s+/g, '');
+		const candidates: CrmCandidate[] = [
+			{
+				id: `${contact.id}|match-1`,
+				name: contact.name,
+				detail: `${localPart}@${WORK_DOMAINS[seed % WORK_DOMAINS.length]}`,
+				secondary: [CRM_POOLS.jobTitle[seed % CRM_POOLS.jobTitle.length], contact.company]
+					.filter(Boolean)
+					.join(' · '),
+				reason: 'Same name, different email'
+			},
+			{
+				id: `${contact.id}|match-2`,
+				name: `${first.charAt(0)}. ${last}`,
+				detail: 'No email on record',
+				secondary: [contact.jobTitle, contact.company].filter(Boolean).join(' · '),
+				reason: contact.company ? `Similar name at ${contact.company}` : 'Similar name'
+			}
+		];
+		if (seed % 2 === 1) {
+			candidates.push({
+				id: `${contact.id}|match-3`,
+				name: contact.name,
+				detail: `${first.toLowerCase()}${(seed % 90) + 10}@${FREE_DOMAINS[seed % FREE_DOMAINS.length]}`,
+				secondary: CRM_POOLS.location[seed % CRM_POOLS.location.length],
+				reason: 'Same name, personal email only'
+			});
+		}
+		return candidates;
+	}
+
+	function companyCandidates(company: Company): CrmCandidate[] {
+		const seed = hash(`${company.id}|candidates`);
+		const slug = (company.website || company.name)
+			.toLowerCase()
+			.replace(/^www\./, '')
+			.split('.')[0]
+			.replace(/[^a-z0-9]+/g, '');
+		const tlds = ['io', 'net', 'org'];
+		const suffixes = ['Inc', 'Group', 'Ltd'];
+		return [
+			{
+				id: `${company.id}|match-1`,
+				name: company.name,
+				detail: `${slug}.${tlds[seed % tlds.length]}`,
+				secondary: CRM_POOLS.location[seed % CRM_POOLS.location.length],
+				reason: 'Same name, different website'
+			},
+			{
+				id: `${company.id}|match-2`,
+				name: `${company.name} ${suffixes[seed % suffixes.length]}`,
+				detail: 'No website on record',
+				secondary: company.location,
+				reason: company.location ? `Similar name in ${company.location}` : 'Similar name'
+			}
+		];
+	}
+
+	type ReviewKind = 'contact' | 'company';
+
+	/** Every ambiguous record across both tabs, in review-step order. */
+	const reviewItems = $derived.by(() => {
+		const primaryKind: ReviewKind = isPeople ? 'contact' : 'company';
+		return [
+			...records
+				.filter((record) => scanState(record) === 'ambiguous')
+				.map((record) => ({ record, kind: primaryKind })),
+			...companies
+				.filter((record) => scanState(record) === 'ambiguous')
+				.map((record) => ({ record, kind: 'company' as ReviewKind }))
+		];
+	});
+	const reviewCount = $derived(reviewItems.length);
+	const unresolvedCount = $derived(
+		reviewItems.filter(({ record }) => !resolutions.has(record.id)).length
+	);
+
+	function candidatesFor(record: Contact | Company, kind: ReviewKind): CrmCandidate[] {
+		return kind === 'contact'
+			? contactCandidates(record as Contact)
+			: companyCandidates(record as Company);
+	}
+
+	/** One-line summary of the FullEnrich record on its review card. */
+	function reviewSummary(record: Contact | Company, kind: ReviewKind): string {
+		if (kind === 'contact') {
+			const contact = record as Contact;
+			const role = [contact.jobTitle, contact.company].filter(Boolean).join(' at ');
+			return [contact.workEmail || contact.personalEmail, role].filter(Boolean).join(' · ');
+		}
+		const company = record as Company;
+		return [company.website, company.location].filter(Boolean).join(' · ');
+	}
+
+	/** Pick a candidate or 'create' — re-clicking the choice clears it. */
+	function resolve(recordId: string, choice: string) {
+		if (resolutions.get(recordId) === choice) resolutions.delete(recordId);
+		else resolutions.set(recordId, choice);
 	}
 
 	// --- Per-row, per-column and per-cell opt-outs, plus edited push values --
@@ -309,25 +458,34 @@
 		}
 	}
 
-	const includedMatches = $derived(matches.filter(({ record }) => !excludedRows.has(record.id)));
+	const includedMatches = $derived(
+		matches.filter(({ record, status }) => status !== 'review' && !excludedRows.has(record.id))
+	);
 	const pushCount = $derived(includedMatches.length);
 
 	const includedCompanyMatches = $derived(
-		companyMatches.filter(({ record }) => !excludedRows.has(record.id))
+		companyMatches.filter(
+			({ record, status }) => status !== 'review' && !excludedRows.has(record.id)
+		)
 	);
 	const companyPushCount = $derived(includedCompanyMatches.length);
 
 	const activeRecords = $derived(onCompaniesTab ? companies : records);
-	const allIncluded = $derived(
-		activeRecords.length > 0 && activeRecords.every((record) => !excludedRows.has(record.id))
+	// Unresolved reviews are always skipped, so the checkboxes ignore them.
+	const includableRecords = $derived(
+		activeRecords.filter((record) => statusOf(record) !== 'review')
 	);
-	const someIncluded = $derived(activeRecords.some((record) => !excludedRows.has(record.id)));
+	const allIncluded = $derived(
+		includableRecords.length > 0 &&
+			includableRecords.every((record) => !excludedRows.has(record.id))
+	);
+	const someIncluded = $derived(includableRecords.some((record) => !excludedRows.has(record.id)));
 
 	function toggleAll() {
 		if (allIncluded) {
-			for (const record of activeRecords) excludedRows.add(record.id);
+			for (const record of includableRecords) excludedRows.add(record.id);
 		} else {
-			for (const record of activeRecords) excludedRows.delete(record.id);
+			for (const record of includableRecords) excludedRows.delete(record.id);
 		}
 	}
 
@@ -345,23 +503,31 @@
 
 	// --- Simulated CRM search ----------------------------------------------
 	let searching = $state(true);
+	/** 'review' is the manual-review step; 'preview' the push table. */
+	let step = $state<'review' | 'preview'>('preview');
 
 	$effect(() => {
 		if (records.length === 0) return;
 		// New push, clean slate: previous opt-outs and edits don't carry over.
 		searching = true;
+		step = 'preview';
 		activeTab = 'contacts';
 		highlightedCompanyId = null;
 		excludedRows.clear();
 		skippedColumns.clear();
 		skippedCells.clear();
 		edits.clear();
+		resolutions.clear();
 		contactOwner = null;
 		companyOwner = null;
 		rowOwners.clear();
 		contactListsSelected.clear();
 		companyListsSelected.clear();
-		const timer = setTimeout(() => (searching = false), 1400);
+		const timer = setTimeout(() => {
+			searching = false;
+			// Ambiguous matches surface as a review step before the preview.
+			if (reviewCount > 0) step = 'review';
+		}, 1400);
 		return () => clearTimeout(timer);
 	});
 
@@ -371,6 +537,11 @@
 				? `${pushCount} ${entityLabel(pushCount)} and ${companyPushCount} ${companyWord(companyPushCount)}`
 				: `${pushCount} ${entityLabel(pushCount)}`;
 		toast.success(`Pushed ${pushed} to HubSpot`);
+		if (unresolvedCount > 0) {
+			toast.info(
+				`${unresolvedCount} possible duplicate${unresolvedCount > 1 ? 's were' : ' was'} skipped`
+			);
+		}
 		onClose();
 	}
 </script>
@@ -423,6 +594,9 @@
 			<Dialog.Description>
 				{#if searching}
 					Scanning your CRM for duplicates...
+				{:else if step === 'review'}
+					{reviewCount} record{reviewCount > 1 ? 's' : ''} may already exist in HubSpot — pick the
+					matching record, or create a new one. Unresolved records are skipped from the push.
 				{:else if hasCompanies}
 					{count} contact{count > 1 ? 's' : ''} and {companies.length} compan{companies.length > 1
 						? 'ies'
@@ -434,7 +608,96 @@
 			</Dialog.Description>
 		</Dialog.Header>
 
-		{#if hasCompanies || activeFields.length > 0}
+		{#if step === 'review'}
+			<div class="max-h-[60vh] space-y-3 overflow-y-auto">
+				{#each reviewItems as { record, kind } (record.id)}
+					{@const candidates = candidatesFor(record, kind)}
+					{@const resolution = resolutions.get(record.id)}
+					<div class="overflow-hidden rounded-lg border border-border">
+						<div class="flex items-center gap-2 border-b border-border bg-grey-50 px-3 py-2">
+							<Icon
+								name={kind === 'contact' ? 'person' : 'domain'}
+								class="text-base text-grey-600"
+							/>
+							<span class="shrink-0 text-sm font-medium text-grey-900">{record.name}</span>
+							<span class="truncate text-sm text-grey-600">{reviewSummary(record, kind)}</span>
+							{#if resolution === undefined}
+								<Badge
+									variant="yellow"
+									size="sm"
+									class="ml-auto shrink-0"
+									title="No decision yet — this record will be skipped from the push"
+								>
+									Needs review
+								</Badge>
+							{:else if resolution === 'create'}
+								<Badge variant="green" size="sm" class="ml-auto shrink-0">Will be created</Badge>
+							{:else}
+								<Badge variant="blue" size="sm" class="ml-auto shrink-0">
+									Will update a record
+								</Badge>
+							{/if}
+						</div>
+						<div class="space-y-1 p-2">
+							{#each candidates as candidate (candidate.id)}
+								{@const selected = resolution === candidate.id}
+								<button
+									type="button"
+									class={cn(
+										'flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-left transition-colors',
+										selected ? 'border-ring bg-brand-50' : 'border-transparent hover:bg-grey-50'
+									)}
+									aria-pressed={selected}
+									onclick={() => resolve(record.id, candidate.id)}
+								>
+									<Icon
+										name={selected ? 'radio_button_checked' : 'radio_button_unchecked'}
+										class={cn('text-base', selected ? 'text-primary' : 'text-grey-400')}
+									/>
+									<span class="min-w-0 flex-1">
+										<span class="flex items-baseline gap-2">
+											<span class="truncate text-sm font-medium text-grey-900">
+												{candidate.name}
+											</span>
+											<span class="truncate text-sm text-grey-600">{candidate.detail}</span>
+										</span>
+										{#if candidate.secondary}
+											<span class="block truncate text-xs text-grey-600">
+												{candidate.secondary}
+											</span>
+										{/if}
+									</span>
+									<Badge variant="muted" size="sm" class="shrink-0">{candidate.reason}</Badge>
+								</button>
+							{/each}
+							<button
+								type="button"
+								class={cn(
+									'flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-left transition-colors',
+									resolution === 'create'
+										? 'border-ring bg-brand-50'
+										: 'border-transparent hover:bg-grey-50'
+								)}
+								aria-pressed={resolution === 'create'}
+								onclick={() => resolve(record.id, 'create')}
+							>
+								<Icon
+									name={resolution === 'create'
+										? 'radio_button_checked'
+										: 'radio_button_unchecked'}
+									class={cn('text-base', resolution === 'create' ? 'text-primary' : 'text-grey-400')}
+								/>
+								<span class="text-sm text-grey-900">
+									None of these — create a new {kind} in HubSpot
+								</span>
+							</button>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/if}
+
+		{#if step === 'preview' && (hasCompanies || activeFields.length > 0)}
 			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 				{#if hasCompanies}
 					<Tabs.Root
@@ -458,6 +721,31 @@
 					<div></div>
 				{/if}
 				<div class="flex flex-wrap items-center gap-2">
+					{#if !searching && reviewCount > 0}
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button {...props} variant="outline" size="sm" onclick={() => (step = 'review')}>
+										<Icon
+											name="rule"
+											class={cn(
+												'text-base',
+												unresolvedCount > 0 ? 'text-yellow-600' : 'text-grey-600'
+											)}
+										/>
+										{unresolvedCount > 0
+											? `${unresolvedCount} to review`
+											: 'Review duplicates'}
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content side="top">
+								{unresolvedCount > 0
+									? 'Possible duplicates awaiting a decision — unresolved records are skipped'
+									: 'Revisit your duplicate decisions'}
+							</Tooltip.Content>
+						</Tooltip.Root>
+					{/if}
 					<DropdownMenu.Root
 						onOpenChange={(open) => {
 							if (open) ownerSearch = '';
@@ -552,7 +840,7 @@
 			</div>
 		{/if}
 
-		{#if activeFields.length > 0}
+		{#if step === 'preview' && activeFields.length > 0}
 			<div class="max-h-[60vh] overflow-auto rounded-lg border border-border">
 				<div
 					class="grid"
@@ -638,8 +926,11 @@
 					</div>
 
 					<!-- Data rows -->
-					{#each activeMatches as { record, exists } (record.id)}
+					{#each activeMatches as { record, status } (record.id)}
 						{@const excluded = excludedRows.has(record.id)}
+						{@const exists = status === 'update'}
+						{@const needsReview = status === 'review'}
+						{@const reviewed = scanState(record) === 'ambiguous' && !needsReview}
 						{@const rowBg =
 							highlightedCompanyId === record.id
 								? 'bg-brand-50'
@@ -657,14 +948,17 @@
 											<Checkbox
 												{...props}
 												class="size-3.5"
-												checked={!excluded}
+												checked={!excluded && !needsReview}
+												disabled={needsReview}
 												onCheckedChange={(checked) => toggleRow(record.id, checked === true)}
 												aria-label={`Push ${record.name}`}
 											/>
 										{/snippet}
 									</Tooltip.Trigger>
 									<Tooltip.Content side="top">
-										{#if onCompaniesTab}
+										{#if needsReview}
+											Possible duplicate — resolve the review to include it in the push
+										{:else if onCompaniesTab}
 											{excluded
 												? `Push ${record.name}'s fields again`
 												: `Don't push ${record.name}'s fields — contacts stay attached`}
@@ -692,6 +986,15 @@
 								</span>
 								{#if searching}
 									<Skeleton class="h-4 w-12 shrink-0 rounded-sm" />
+								{:else if needsReview}
+									<button
+										type="button"
+										class="shrink-0 cursor-pointer"
+										title="May already exist in HubSpot — click to review; skipped from the push until resolved"
+										onclick={() => (step = 'review')}
+									>
+										<Badge variant="yellow" size="sm" class="cursor-pointer">Needs review</Badge>
+									</button>
 								{:else if onCompaniesTab && excluded}
 									<Badge
 										variant="muted"
@@ -705,9 +1008,11 @@
 										variant="blue"
 										size="sm"
 										class={cn(excluded && 'opacity-50')}
-										title={activeIsCompany
-											? 'Already in HubSpot — this Account will be updated'
-											: 'Already in HubSpot — this record will be updated'}
+										title={reviewed
+											? 'You matched this to an existing HubSpot record during review — it will be updated'
+											: activeIsCompany
+												? 'Already in HubSpot — this Account will be updated'
+												: 'Already in HubSpot — this record will be updated'}
 									>
 										Update
 									</Badge>
@@ -716,9 +1021,11 @@
 										variant="green"
 										size="sm"
 										class={cn(excluded && 'opacity-50')}
-										title={activeIsCompany
-											? 'Not in HubSpot yet — created and attached automatically per your HubSpot auto-create setting'
-											: 'Not in HubSpot yet — a new record will be created'}
+										title={reviewed
+											? 'You chose to create a new record during review'
+											: activeIsCompany
+												? 'Not in HubSpot yet — created and attached automatically per your HubSpot auto-create setting'
+												: 'Not in HubSpot yet — a new record will be created'}
 									>
 										Create
 									</Badge>
@@ -737,7 +1044,7 @@
 									{:else if searching}
 										<Skeleton class="ml-1 h-3.5 w-24" />
 									{:else}
-										{@const companyExists = existsInCrm(company)}
+										{@const companyStatus = statusOf(company)}
 										{@const companyExcluded = excludedRows.has(company.id)}
 										<Tooltip.Root>
 											<Tooltip.Trigger>
@@ -751,7 +1058,9 @@
 														<span
 															class={cn(
 																'truncate text-sm',
-																companyExcluded ? 'text-grey-400' : 'text-grey-900'
+																companyExcluded || companyStatus === 'review'
+																	? 'text-grey-400'
+																	: 'text-grey-900'
 															)}
 														>
 															{company.name}
@@ -761,11 +1070,13 @@
 												{/snippet}
 											</Tooltip.Trigger>
 											<Tooltip.Content side="top">
-												{companyExcluded
-													? `${company.name}'s fields won't be pushed — ${record.name} stays attached to the Account`
-													: companyExists
-														? `${company.name} is already in HubSpot — the Account will be updated`
-														: `${company.name} will be created as a new Account and attached`}
+												{companyStatus === 'review'
+													? `${company.name} may already exist in HubSpot — review pending, its fields are skipped`
+													: companyExcluded
+														? `${company.name}'s fields won't be pushed — ${record.name} stays attached to the Account`
+														: companyStatus === 'update'
+															? `${company.name} is already in HubSpot — the Account will be updated`
+															: `${company.name} will be created as a new Account and attached`}
 												· View in Companies tab
 											</Tooltip.Content>
 										</Tooltip.Root>
@@ -838,6 +1149,16 @@
 									>
 										<span class="text-sm text-grey-500 italic">Empty</span>
 									</div>
+								{:else if needsReview}
+									<div
+										class={cn(
+											'flex h-10 items-center border-r border-b border-border px-3 transition-colors',
+											rowBg
+										)}
+										title="Skipped until the possible duplicate is reviewed"
+									>
+										<span class="truncate text-sm text-grey-400">{value}</span>
+									</div>
 								{:else if ignored || excluded}
 									<div
 										class={cn(
@@ -886,7 +1207,7 @@
 							>
 								{#if searching}
 									<Skeleton class="ml-1 h-3.5 w-20" />
-								{:else if excluded}
+								{:else if excluded || needsReview}
 									<span class="px-1 text-sm text-grey-400">—</span>
 								{:else if exists}
 									<span
@@ -940,7 +1261,7 @@
 					{/each}
 				</div>
 			</div>
-		{:else}
+		{:else if step === 'preview'}
 			<p class="py-2 text-center text-sm text-grey-600">
 				{count === 1 ? `This ${entityLabel(1)} has` : `These ${entityLabel(count)} have`} no mapped fields
 				to push yet.
@@ -948,19 +1269,47 @@
 		{/if}
 
 		<Dialog.Footer>
-			<Dialog.Close>
-				{#snippet child({ props })}
-					<Button variant="outline" {...props}>Cancel</Button>
-				{/snippet}
-			</Dialog.Close>
-			<Button
-				disabled={searching ||
-					(pushCount === 0 && companyPushCount === 0) ||
-					(primaryFields.length === 0 && companyTabFields.length === 0)}
-				onclick={push}
-			>
-				{pushLabel}
-			</Button>
+			{#if step === 'review'}
+				<p class="mr-auto self-center text-sm text-grey-600">
+					{#if unresolvedCount === 0}
+						All resolved — nothing will be skipped.
+					{:else}
+						{unresolvedCount} unresolved — {unresolvedCount > 1 ? "they'll" : "it'll"} be skipped
+						from the push.
+					{/if}
+				</p>
+				<Dialog.Close>
+					{#snippet child({ props })}
+						<Button variant="outline" {...props}>Cancel</Button>
+					{/snippet}
+				</Dialog.Close>
+				<Button onclick={() => (step = 'preview')}>Continue to preview</Button>
+			{:else}
+				{#if !searching && unresolvedCount > 0}
+					<button
+						type="button"
+						class="mr-auto flex items-center gap-1.5 self-center text-sm text-grey-600 transition-colors hover:text-grey-900"
+						onclick={() => (step = 'review')}
+					>
+						<Icon name="warning" class="text-base text-yellow-600" />
+						{unresolvedCount} possible duplicate{unresolvedCount > 1 ? 's' : ''} skipped —
+						<span class="underline underline-offset-2">review</span>
+					</button>
+				{/if}
+				<Dialog.Close>
+					{#snippet child({ props })}
+						<Button variant="outline" {...props}>Cancel</Button>
+					{/snippet}
+				</Dialog.Close>
+				<Button
+					disabled={searching ||
+						(pushCount === 0 && companyPushCount === 0) ||
+						(primaryFields.length === 0 && companyTabFields.length === 0)}
+					onclick={push}
+				>
+					{pushLabel}
+				</Button>
+			{/if}
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

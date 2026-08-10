@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import * as Resizable from '$lib/components/ui/resizable';
 	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
+	import { prototypeSettings } from '../(components)/prototype-settings.svelte';
 	import EnrichmentsSidebar from '../leads/(components)/enrichments-sidebar.svelte';
 	import ListsSidebar from '../leads/(components)/lists-sidebar.svelte';
 	import { CRM_SURFACE, provideSurface } from '../leads/(components)/surface';
@@ -39,6 +40,19 @@
 	// It also stays hidden until the first CRM run, and can be collapsed.
 	const isPeopleSection = $derived(!page.url.pathname.startsWith(CRM_SURFACE.basePath('company')));
 	const hasEnrichments = $derived(CRM_SURFACE.jobs.length > 0);
+	// "Stats & history in table header" design: no sidebar at all — the job
+	// history moves behind a button in the leads header.
+	const sidebarDesign = $derived(prototypeSettings.enrichmentDesign !== 'header-full');
+
+	// Simple CRM design: the root renders the enrichments-style home, which
+	// lays itself out like the Enrichments page — no bordered container, no
+	// lists/enrichments panes. The advanced table views (still reachable by
+	// URL) keep the full chrome. The inline new-enrichment pages share the
+	// plain shell too, whatever the design.
+	const simpleHome = $derived(
+		(prototypeSettings.crmDesign === 'simple' && page.route.id === '/v1/crm') ||
+			page.route.id === '/v1/crm/new/[kind]'
+	);
 
 	// PaneForge sizes panes in percentages; measuring the container lets us
 	// express the sidebars' default/min/max widths in pixels instead.
@@ -58,37 +72,46 @@
 	<title>CRM Enrichments — FullEnrich</title>
 </svelte:head>
 
-<!-- --page-offset = surrounding chrome, set by the v1 layout per nav design
-     (68px navbar: 56px top nav + 12px bottom margin; 24px sidebar). -->
-<div
-	bind:clientWidth={containerWidth}
-	class="mb-3 flex h-[calc(100dvh-var(--page-offset,68px))] overflow-clip rounded-xl border border-border bg-white shadow-xs"
->
-	<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
-		<Resizable.Pane
-			order={1}
-			defaultSize={toPercent(LIST_SIDEBAR.default, FALLBACK.default)}
-			minSize={toPercent(LIST_SIDEBAR.min, FALLBACK.min)}
-			maxSize={toPercent(LIST_SIDEBAR.max, FALLBACK.max)}
-			class="flex"
-		>
-			<ListsSidebar />
-		</Resizable.Pane>
-		<Resizable.Handle />
-		<Resizable.Pane order={2} class="flex min-w-0 flex-col">
-			{@render children()}
-		</Resizable.Pane>
-		{#if isPeopleSection && hasEnrichments && !enrichmentUi.collapsed}
-			<Resizable.Handle />
+{#if simpleHome}
+	<!-- Same page shell as the enrichments home, without the panes. -->
+	<div
+		class="mb-3 flex h-[calc(100dvh-var(--page-offset,68px))] overflow-clip rounded-xl border border-border bg-white shadow-xs"
+	>
+		{@render children()}
+	</div>
+{:else}
+	<!-- --page-offset = surrounding chrome, set by the v1 layout per nav design
+	     (68px navbar: 56px top nav + 12px bottom margin; 24px sidebar). -->
+	<div
+		bind:clientWidth={containerWidth}
+		class="mb-3 flex h-[calc(100dvh-var(--page-offset,68px))] overflow-clip rounded-xl border border-border bg-white shadow-xs"
+	>
+		<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
 			<Resizable.Pane
-				order={3}
-				defaultSize={toPercent(ENRICHMENT_SIDEBAR.default, FALLBACK.default)}
-				minSize={toPercent(ENRICHMENT_SIDEBAR.min, FALLBACK.min)}
-				maxSize={toPercent(ENRICHMENT_SIDEBAR.max, FALLBACK.max)}
+				order={1}
+				defaultSize={toPercent(LIST_SIDEBAR.default, FALLBACK.default)}
+				minSize={toPercent(LIST_SIDEBAR.min, FALLBACK.min)}
+				maxSize={toPercent(LIST_SIDEBAR.max, FALLBACK.max)}
 				class="flex"
 			>
-				<EnrichmentsSidebar />
+				<ListsSidebar />
 			</Resizable.Pane>
-		{/if}
-	</Resizable.PaneGroup>
-</div>
+			<Resizable.Handle />
+			<Resizable.Pane order={2} class="flex min-w-0 flex-col">
+				{@render children()}
+			</Resizable.Pane>
+			{#if isPeopleSection && hasEnrichments && sidebarDesign && !enrichmentUi.collapsed}
+				<Resizable.Handle />
+				<Resizable.Pane
+					order={3}
+					defaultSize={toPercent(ENRICHMENT_SIDEBAR.default, FALLBACK.default)}
+					minSize={toPercent(ENRICHMENT_SIDEBAR.min, FALLBACK.min)}
+					maxSize={toPercent(ENRICHMENT_SIDEBAR.max, FALLBACK.max)}
+					class="flex"
+				>
+					<EnrichmentsSidebar />
+				</Resizable.Pane>
+			{/if}
+		</Resizable.PaneGroup>
+	</div>
+{/if}

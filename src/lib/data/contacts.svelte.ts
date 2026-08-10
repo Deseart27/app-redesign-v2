@@ -231,7 +231,13 @@ export interface EnrichmentJob {
 	name?: string;
 	/** ISO timestamp of the last restart — date-sorted lists use it over createdAt. */
 	updatedAt?: string;
+	/** The CRM automation this run was spawned by, if any. */
+	automationId?: string;
+	/** How an automation run was triggered — absent on one-shot/manual runs. */
+	trigger?: CrmTrigger;
 }
+
+export type CrmTrigger = 'scheduled' | 'automatic';
 
 /** A job's last-activity date: the sort (and display) key of job lists. */
 export function jobUpdatedAt(job: EnrichmentJob): string {
@@ -360,7 +366,7 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		progress: 1
 	},
 	{
-		// A recent one-shot enrichment of the "Stale SQLs" HubSpot list.
+		// Last night's run of the daily "Stale SQLs" schedule.
 		id: 'enr-auto-stale-1',
 		type: 'crm',
 		status: 'completed',
@@ -372,10 +378,12 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		providersChecked: 17,
 		progress: 1,
 		listId: 'crm-stale-sqls',
-		name: 'Stale SQLs'
+		name: 'Stale SQLs',
+		automationId: 'crm-automation-stale-sqls',
+		trigger: 'scheduled'
 	},
 	{
-		// The same list re-run the day before.
+		// The same schedule's run from the day before.
 		id: 'enr-auto-stale-2',
 		type: 'crm',
 		status: 'completed',
@@ -387,10 +395,12 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		providersChecked: 16,
 		progress: 1,
 		listId: 'crm-stale-sqls',
-		name: 'Stale SQLs'
+		name: 'Stale SQLs',
+		automationId: 'crm-automation-stale-sqls',
+		trigger: 'scheduled'
 	},
 	{
-		// A one-shot enrichment of the "New MQLs" HubSpot list.
+		// The "New MQLs" automation firing on freshly qualified contacts.
 		id: 'enr-auto-mql-1',
 		type: 'crm',
 		status: 'completed',
@@ -402,7 +412,9 @@ const INITIAL_ENRICHMENTS: EnrichmentJob[] = [
 		providersChecked: 11,
 		progress: 1,
 		listId: 'crm-new-mqls',
-		name: 'New MQLs'
+		name: 'New MQLs',
+		automationId: 'crm-automation-new-mqls',
+		trigger: 'automatic'
 	},
 	{
 		// "API enrichment" — programmatic run from the customer's backend.
@@ -1244,6 +1256,16 @@ function seedCrm(enrichments: EnrichmentJob[]) {
 	crmDb.lists = CRM_SEED_LISTS.map((list) => ({ ...list, updatedAt: list.createdAt }));
 	crmDb.contacts = contacts;
 	crmDb.companies = companies;
+	// A fresh workspace (no enrichment history) hasn't set up any rules yet.
+	crmDb.automations =
+		enrichments.length > 0
+			? SEED_CRM_AUTOMATIONS.map((automation) => ({
+					...automation,
+					criteria: automation.criteria.map((criterion) => ({ ...criterion })),
+					targets: [...automation.targets],
+					schedule: automation.schedule && { ...automation.schedule }
+				}))
+			: [];
 }
 
 export type DataMode = 'mock' | 'scratch';
@@ -1272,7 +1294,9 @@ export const db = $state({
 export const crmDb = $state({
 	lists: [] as ContactList[],
 	contacts: [] as Contact[],
-	companies: [] as Company[]
+	companies: [] as Company[],
+	/** Scheduled and automatic enrichment rules — their runs land in {@link db}.enrichments. */
+	automations: [] as CrmAutomation[]
 });
 
 /**
@@ -1681,7 +1705,7 @@ function startJob(
 	targets: EnrichmentTarget[],
 	source: string,
 	listId?: string,
-	extras?: Pick<EnrichmentJob, 'name'>
+	extras?: Pick<EnrichmentJob, 'name' | 'automationId' | 'trigger'>
 ): EnrichmentJob {
 	const id = uniqueId('enr');
 	// $state so the ticker's writes (progress, status) are reactive. Pushing
@@ -1738,19 +1762,246 @@ export function startCrmEnrichmentJob(
 	});
 }
 
+// --- CRM criteria & automations ---------------------------------------------
+
 /**
- * The simple CRM flow: imports a HubSpot list's contacts into the workspace
- * as leads (reusing the lead when a record was imported before) and enriches
- * them there. The job is a regular contact enrichment named after the list,
+ * HubSpot-ish properties the CRM criteria builder filters on. Properties
+ * with options render a value select ('is' / 'is not'); the others are
+ * free text ('contains' / 'is' / 'is not').
+ */
+export const CRM_PROPERTIES: Array<{ key: string; label: string; options?: string[] }> = [
+	{
+		key: 'lifecycle-stage',
+		label: 'Lifecycle stage',
+		options: ['Lead', 'MQL', 'SQL', 'Opportunity', 'Customer']
+	},
+	{
+		key: 'lead-status',
+		label: 'Lead status',
+		options: ['New', 'Open', 'In progress', 'Connected', 'Unqualified']
+	},
+	{ key: 'job-title', label: 'Job title' },
+	{ key: 'city', label: 'City' },
+	{ key: 'industry', label: 'Industry' }
+];
+
+export type CrmOperator = 'is' | 'is-not' | 'contains';
+
+/** One condition of a CRM enrichment's audience ("Lifecycle stage is MQL"). */
+export interface CrmCriterion {
+	id: string;
+	property: string;
+	operator: CrmOperator;
+	value: string;
+}
+
+export function newCrmCriterion(): CrmCriterion {
+	return { id: uniqueId('crit'), property: 'lifecycle-stage', operator: 'is', value: '' };
+}
+
+/**
+ * One AND-group of the criteria builder: a contact is in the audience when
+ * it matches every condition of at least one group (groups OR together).
+ */
+export interface CrmCriteriaGroup {
+	id: string;
+	conditions: CrmCriterion[];
+}
+
+export function newCrmCriteriaGroup(): CrmCriteriaGroup {
+	return { id: uniqueId('crit-group'), conditions: [newCrmCriterion()] };
+}
+
+/**
+ * A CRM contact's value for a criteria property. Lifecycle stage and lead
+ * status don't exist on the mirrored records — they're derived from a
+ * stable hash, so every contact gets consistent, filterable values.
+ */
+export function crmPropertyValue(contact: Contact, property: string): string {
+	if (property === 'job-title') return contact.jobTitle;
+	if (property === 'city') return contact.location;
+	if (property === 'industry') return contact.companyIndustry;
+	const options = CRM_PROPERTIES.find((candidate) => candidate.key === property)?.options;
+	if (!options) return '';
+	return options[hashString(contact.id + property) % options.length];
+}
+
+function matchesCrmCriterion(contact: Contact, criterion: CrmCriterion): boolean {
+	// Rows still being filled in don't narrow anything.
+	if (!criterion.value) return true;
+	const value = crmPropertyValue(contact, criterion.property).toLowerCase();
+	const wanted = criterion.value.toLowerCase();
+	if (criterion.operator === 'is') return value === wanted;
+	if (criterion.operator === 'is-not') return value !== wanted;
+	return value.includes(wanted);
+}
+
+/** The mirrored HubSpot contacts currently matching a set of criteria. */
+export function crmContactsMatching(criteria: CrmCriteriaGroup[]): Contact[] {
+	// Groups still being filled in don't widen the audience; a builder with
+	// no valued condition anywhere matches everyone.
+	const active = criteria.filter((group) => group.conditions.some((condition) => condition.value));
+	if (active.length === 0) return [...crmDb.contacts];
+	return crmDb.contacts.filter((contact) =>
+		active.some((group) =>
+			group.conditions.every((criterion) => matchesCrmCriterion(contact, criterion))
+		)
+	);
+}
+
+/**
+ * "Lifecycle stage is MQL · Job title contains Sales, or Lifecycle stage is
+ * SQL" — default run names ("·" joins a group's conditions, "or" the groups).
+ */
+export function crmCriteriaSummary(criteria: CrmCriteriaGroup[]): string {
+	const groups = criteria
+		.map((group) =>
+			group.conditions
+				.filter((criterion) => criterion.value)
+				.map((criterion) => {
+					const label =
+						CRM_PROPERTIES.find((property) => property.key === criterion.property)?.label ??
+						criterion.property;
+					const operator = criterion.operator === 'is-not' ? 'is not' : criterion.operator;
+					return `${label} ${operator} ${criterion.value}`;
+				})
+				.join(' · ')
+		)
+		.filter(Boolean);
+	return groups.join(', or ') || 'All CRM contacts';
+}
+
+export interface CrmSchedule {
+	frequency: 'daily' | 'weekly';
+	/** Index into {@link WEEKDAYS} — only for weekly schedules. */
+	weekday?: number;
+	/** 24h "HH:MM". */
+	time: string;
+}
+
+export const WEEKDAYS = [
+	'Monday',
+	'Tuesday',
+	'Wednesday',
+	'Thursday',
+	'Friday',
+	'Saturday',
+	'Sunday'
+];
+
+/** "8:00 PM" from a 24h "20:00". */
+export function formatScheduleTime(time: string): string {
+	const [hours, minutes] = time.split(':').map(Number);
+	const period = hours >= 12 ? 'PM' : 'AM';
+	return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${period}`;
+}
+
+/** "Every day at 8:00 PM" / "Every Monday at 9:00 AM". */
+export function crmScheduleLabel(schedule: CrmSchedule): string {
+	const cadence =
+		schedule.frequency === 'daily' ? 'Every day' : `Every ${WEEKDAYS[schedule.weekday ?? 0]}`;
+	return `${cadence} at ${formatScheduleTime(schedule.time)}`;
+}
+
+/**
+ * A standing CRM enrichment rule. Scheduled ones run on their slot (every
+ * day at 8pm…); automatic ones fire as soon as a contact matches the
+ * criteria. Each run is a regular job in {@link db}.enrichments carrying
+ * the automation's id, so history rows link back here.
+ */
+export interface CrmAutomation {
+	id: string;
+	trigger: CrmTrigger;
+	name: string;
+	criteria: CrmCriteriaGroup[];
+	targets: EnrichmentTarget[];
+	/** Only on scheduled automations. */
+	schedule?: CrmSchedule;
+	/** Paused automations keep their config but stop running. */
+	active: boolean;
+	createdBy: string;
+	createdAt: string;
+}
+
+const SEED_CRM_AUTOMATIONS: CrmAutomation[] = [
+	{
+		id: 'crm-automation-stale-sqls',
+		trigger: 'scheduled',
+		name: 'Stale SQLs',
+		criteria: [
+			{
+				id: 'crit-group-seed-sql',
+				conditions: [
+					{ id: 'crit-seed-sql', property: 'lifecycle-stage', operator: 'is', value: 'SQL' }
+				]
+			}
+		],
+		targets: ['mobileNumber', 'workEmail'],
+		schedule: { frequency: 'daily', time: '20:00' },
+		active: true,
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(9)
+	},
+	{
+		id: 'crm-automation-new-mqls',
+		trigger: 'automatic',
+		name: 'New MQLs',
+		criteria: [
+			{
+				id: 'crit-group-seed-mql',
+				conditions: [
+					{ id: 'crit-seed-mql', property: 'lifecycle-stage', operator: 'is', value: 'MQL' }
+				]
+			}
+		],
+		targets: ['workEmail'],
+		active: true,
+		createdBy: CURRENT_USER,
+		createdAt: daysAgo(12)
+	}
+];
+
+export function createCrmAutomation(
+	input: Pick<CrmAutomation, 'trigger' | 'name' | 'criteria' | 'targets' | 'schedule'>
+): CrmAutomation {
+	crmDb.automations.push({
+		id: uniqueId('crm-automation'),
+		active: true,
+		createdBy: CURRENT_USER,
+		createdAt: new Date().toISOString(),
+		...input
+	});
+	// Read back from the store so callers hold the reactive proxy.
+	return crmDb.automations[crmDb.automations.length - 1];
+}
+
+export function deleteCrmAutomation(id: string) {
+	const index = crmDb.automations.findIndex((automation) => automation.id === id);
+	if (index >= 0) crmDb.automations.splice(index, 1);
+}
+
+/** One run of an automation, on whoever matches its criteria right now. */
+export function runCrmAutomation(automation: CrmAutomation): EnrichmentJob {
+	return startCrmCriteriaEnrichment(automation.criteria, automation.targets, {
+		name: automation.name,
+		automationId: automation.id,
+		trigger: automation.trigger
+	});
+}
+
+/**
+ * The CRM enrichment flow: imports the CRM contacts matching the criteria
+ * into the workspace as leads (reusing the lead when a record was imported
+ * before) and enriches them there. The job is a regular contact enrichment,
  * so it opens in the Leads views ("All people" + job filter) — unlike
  * {@link startCrmEnrichmentJob}, which runs on the CRM mirror.
  */
-export function startCrmListEnrichment(
-	list: ContactList,
-	targets: EnrichmentTarget[]
+export function startCrmCriteriaEnrichment(
+	criteria: CrmCriteriaGroup[],
+	targets: EnrichmentTarget[],
+	extras?: Pick<EnrichmentJob, 'name' | 'automationId' | 'trigger'>
 ): EnrichmentJob {
-	const members = crmDb.contacts.filter((contact) => contact.listIds.includes(list.id));
-	const leads = members.map((mirror) => {
+	const leads = crmContactsMatching(criteria).map((mirror) => {
 		const existing = db.contacts.find((lead) => lead.id === mirror.id);
 		if (existing) return existing;
 		// Fresh copy without CRM list/job memberships — those belong to the
@@ -1758,9 +2009,11 @@ export function startCrmListEnrichment(
 		db.contacts.push({ ...mirror, listIds: [], enrichmentIds: [] });
 		return db.contacts[db.contacts.length - 1];
 	});
-	// No listId: HubSpot lists aren't leads lists, so the job's people open
-	// in the all-people view.
-	return startJob('contact-info', leads, targets, 'HubSpot', undefined, { name: list.name });
+	// No listId: the job's people open in the all-people view.
+	return startJob('contact-info', leads, targets, 'HubSpot', undefined, {
+		name: extras?.name ?? crmCriteriaSummary(criteria),
+		...extras
+	});
 }
 
 /**
@@ -1768,7 +2021,7 @@ export function startCrmListEnrichment(
  * the mirror-style runs seeded for (or started from) the full variant.
  * Adopting one moves its members from the CRM mirror into the workspace as
  * leads and retypes the job to a regular contact enrichment, so its row
- * opens in the Leads views like runs from {@link startCrmListEnrichment}.
+ * opens in the Leads views like runs from {@link startCrmCriteriaEnrichment}.
  */
 export function adoptCrmJobsAsLeadImports() {
 	for (const job of db.enrichments) {

@@ -3,14 +3,13 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { jobUpdatedAt } from '$lib/data/contacts.svelte';
 	import EnrichmentAnalytics from '../../(components)/enrichment-analytics.svelte';
 	import EnrichmentFilterButton from '../../(components)/enrichment-filter-button.svelte';
 	import { EnrichmentFilters } from '../../(components)/enrichment-filters.svelte';
 	import EnrichmentTimeline from '../../(components)/enrichment-timeline.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
-	import { getSurface } from './surface';
+	import { getSurface, scopedJobs } from './surface';
 
 	const surface = getSurface();
 
@@ -20,22 +19,7 @@
 	const filters = new EnrichmentFilters();
 	const filtersInHeader = $derived(prototypeSettings.enrichmentDesign === 'header');
 
-	// Newest first. Jobs and lists are only related through their people:
-	// the all-people page shows every job, a list page shows the jobs at
-	// least one of its members went through.
-	const jobs = $derived.by(() => {
-		const listId = page.params.listId;
-		const inList = listId
-			? new Set(
-					surface.contacts.flatMap((contact) =>
-						contact.listIds.includes(listId) ? contact.enrichmentIds : []
-					)
-				)
-			: null;
-		return surface.jobs
-			.filter((job) => !inList || inList.has(job.id))
-			.sort((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime());
-	});
+	const jobs = $derived(scopedJobs(surface, page.params.listId));
 
 	// A job filter picked on another page could silently keep filtering the
 	// table here, so drop it when the job isn't shown in this sidebar.

@@ -16,10 +16,20 @@
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
+	import { crmAutomationFor, editCrmAutomation } from './crm-automations-state.svelte';
+	import { CRM_TRIGGER_META } from './crm-enrichment-kinds';
 	import { sourceLabel, sourceMeta } from './enrichment-sources';
 	import { enrichmentUi, toggleJobFilter } from './enrichments-state.svelte';
 
 	let { jobs }: { jobs: EnrichmentJob[] } = $props();
+
+	/** Right-clicking an automation run edits the rule behind it. */
+	function editAutomationOf(job: EnrichmentJob, event: Event) {
+		const automation = crmAutomationFor(job.automationId);
+		if (!automation) return;
+		event.preventDefault();
+		editCrmAutomation(automation.id);
+	}
 
 	/** Field chips on the cards and rows in the tooltip, matching the table. */
 	const FIELD_META: Record<EnrichmentTarget, { icon: string; label: string; chip: string }> = {
@@ -53,21 +63,36 @@
 				{#snippet child({ props })}
 					<button
 						type="button"
-						{...mergeProps(props, { onclick: () => toggleJobFilter(job.id) })}
+						{...mergeProps(props, {
+							onclick: () => toggleJobFilter(job.id),
+							oncontextmenu: (event: Event) => editAutomationOf(job, event)
+						})}
 						class={cn(
 							'mb-0.5 flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 text-left transition-colors',
 							selected ? 'bg-grey-100 hover:bg-grey-50' : 'hover:bg-accent',
 							!selected && enrichmentUi.selectedJobId && 'opacity-50'
 						)}
 					>
-						<!-- Same chip metrics as ListIcon rows in the Lists sidebar. -->
+						<!-- Same chip metrics as ListIcon rows in the Lists sidebar.
+						     Automation runs wear their trigger as a corner badge. -->
 						<span
 							class={cn(
-								'flex size-5 shrink-0 items-center justify-center rounded-[4px]',
+								'relative flex size-5 shrink-0 items-center justify-center rounded-[4px]',
 								sourceMeta(job.source).chip
 							)}
 						>
 							<Icon name={sourceMeta(job.source).icon} class="text-[13px]" />
+							{#if job.trigger}
+								<span
+									class={cn(
+										'absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full ring-2 ring-white',
+										CRM_TRIGGER_META[job.trigger].chip
+									)}
+									title={CRM_TRIGGER_META[job.trigger].label}
+								>
+									<Icon name={CRM_TRIGGER_META[job.trigger].icon} class="text-[9px]" />
+								</span>
+							{/if}
 						</span>
 
 						<span class="flex min-w-0 flex-1 flex-col">

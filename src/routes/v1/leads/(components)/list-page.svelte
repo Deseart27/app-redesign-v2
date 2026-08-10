@@ -73,10 +73,11 @@
 		enrichmentUi.selectedJobId = null;
 	}
 
-	// "Stats in table header" design: the enrichment stats render as cards
-	// under the title/actions row, which hands its divider over to them.
+	// "Stats in table header" designs (with or without the sidebar): the
+	// enrichment stats render as cards under the title/actions row, which
+	// hands its divider over to them.
 	const statsInHeader = $derived(
-		list?.type === 'people' && prototypeSettings.enrichmentDesign === 'header'
+		list?.type === 'people' && prototypeSettings.enrichmentDesign !== 'sidebar'
 	);
 
 	// Bulk-action state shared between the header and the table.

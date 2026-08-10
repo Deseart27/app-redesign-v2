@@ -10,9 +10,16 @@ export const NAV_DESIGNS = [
 
 export type NavDesign = (typeof NAV_DESIGNS)[number]['id'];
 
+/**
+ * Where the enrichment details live on the Lists page. The stats and the
+ * job history aren't independent: history in the table header only works
+ * with the stats there too (no sidebar left to hold them), so the three
+ * valid combinations are one setting.
+ */
 export const ENRICHMENT_DESIGNS = [
 	{ id: 'sidebar', label: 'Show stats in sidebar' },
-	{ id: 'header', label: 'Show stats in table header' }
+	{ id: 'header', label: 'Show stats in table header' },
+	{ id: 'header-full', label: 'Show stats & history in table header' }
 ] as const;
 
 export type EnrichmentDesign = (typeof ENRICHMENT_DESIGNS)[number]['id'];
@@ -41,11 +48,11 @@ export const CRM_TAB_MODES = [
 export type CrmTabMode = (typeof CRM_TAB_MODES)[number]['id'];
 
 /**
- * DRAFT — hidden from the command palette. The CRM tab always uses the
- * advanced design (full CRM table + lists); CRM enrichments start from the
- * Enrichments tab and show up in the Enrichments and Lists tabs like any
- * other run. The simple page variant is kept as an unrouted draft in
- * `src/routes/v1/crm/(components)/crm-simple-page.svelte`.
+ * What the CRM tab is. Advanced: the full CRM experience — mirrored
+ * contacts/accounts tables and HubSpot lists (the tab lands on the
+ * contacts table). Simple: one enrichments-style page at /v1/crm (a
+ * history of CRM runs + a wizard to start new ones); the advanced views
+ * stay reachable by URL.
  */
 export const CRM_DESIGNS = [
 	{ id: 'full', label: 'Advanced' },
@@ -66,6 +73,9 @@ const DEFAULT_ENRICHMENT_FLOW: EnrichmentFlow = 'inline';
 const CRM_TAB_STORAGE_KEY = 'fe-prototype:crm-tab';
 const DEFAULT_CRM_TAB: CrmTabMode = 'hidden';
 
+const CRM_DESIGN_STORAGE_KEY = 'fe-prototype:crm-design';
+const DEFAULT_CRM_DESIGN: CrmDesign = 'simple';
+
 function isNavDesign(value: string): value is NavDesign {
 	return NAV_DESIGNS.some((design) => design.id === value);
 }
@@ -82,11 +92,16 @@ function isCrmTabMode(value: string): value is CrmTabMode {
 	return CRM_TAB_MODES.some((mode) => mode.id === value);
 }
 
+function isCrmDesign(value: string): value is CrmDesign {
+	return CRM_DESIGNS.some((design) => design.id === value);
+}
+
 class PrototypeSettings {
 	navDesign = $state<NavDesign>(DEFAULT_NAV_DESIGN);
 	enrichmentDesign = $state<EnrichmentDesign>(DEFAULT_ENRICHMENT_DESIGN);
 	enrichmentFlow = $state<EnrichmentFlow>(DEFAULT_ENRICHMENT_FLOW);
 	crmTab = $state<CrmTabMode>(DEFAULT_CRM_TAB);
+	crmDesign = $state<CrmDesign>(DEFAULT_CRM_DESIGN);
 
 	constructor() {
 		// Module state is created on the server too, where localStorage doesn't exist.
@@ -104,6 +119,10 @@ class PrototypeSettings {
 		const storedCrmTab = localStorage.getItem(CRM_TAB_STORAGE_KEY);
 		if (storedCrmTab !== null && isCrmTabMode(storedCrmTab)) {
 			this.crmTab = storedCrmTab;
+		}
+		const storedCrmDesign = localStorage.getItem(CRM_DESIGN_STORAGE_KEY);
+		if (storedCrmDesign !== null && isCrmDesign(storedCrmDesign)) {
+			this.crmDesign = storedCrmDesign;
 		}
 	}
 
@@ -131,6 +150,11 @@ class PrototypeSettings {
 	setCrmTab(mode: CrmTabMode) {
 		this.crmTab = mode;
 		localStorage.setItem(CRM_TAB_STORAGE_KEY, mode);
+	}
+
+	setCrmDesign(design: CrmDesign) {
+		this.crmDesign = design;
+		localStorage.setItem(CRM_DESIGN_STORAGE_KEY, design);
 	}
 }
 

@@ -55,11 +55,12 @@
 		enrichmentUi.selectedJobId = null;
 	}
 
-	// "Stats in table header" design: on the all-people view the stats only
-	// appear once a job filter narrows the table to one enrichment. The
-	// header then hands its divider over to the stats strip.
+	// "Stats in table header" designs (with or without the sidebar): on the
+	// all-people view the stats only appear once a job filter narrows the
+	// table to one enrichment. The header then hands its divider over to
+	// the stats strip.
 	const statsInHeader = $derived(
-		type === 'people' && jobId !== null && prototypeSettings.enrichmentDesign === 'header'
+		type === 'people' && jobId !== null && prototypeSettings.enrichmentDesign !== 'sidebar'
 	);
 
 	// Bulk-action state shared between the header and the table.

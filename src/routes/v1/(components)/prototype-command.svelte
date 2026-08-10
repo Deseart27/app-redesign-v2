@@ -2,11 +2,13 @@
 	import * as Command from '$lib/components/ui/command';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
+		CRM_DESIGNS,
 		CRM_TAB_MODES,
 		ENRICHMENT_DESIGNS,
 		ENRICHMENT_FLOWS,
 		NAV_DESIGNS,
 		prototypeSettings,
+		type CrmDesign,
 		type CrmTabMode,
 		type EnrichmentDesign,
 		type EnrichmentFlow,
@@ -71,9 +73,15 @@
 			options: ENRICHMENT_DESIGNS,
 			active: () => prototypeSettings.enrichmentDesign,
 			select: (id) => prototypeSettings.setEnrichmentDesign(id as EnrichmentDesign)
+		},
+		{
+			section: 'CRM',
+			subgroup: 'Page design',
+			options: CRM_DESIGNS,
+			active: () => prototypeSettings.crmDesign,
+			select: (id) => prototypeSettings.setCrmDesign(id as CrmDesign)
 		}
-		// The CRM groups (page variant, sync state) are drafts, hidden for now —
-		// see CRM_DESIGNS in prototype-settings.svelte.ts.
+		// The CRM sync-state group is still a draft, hidden for now.
 	];
 </script>
 

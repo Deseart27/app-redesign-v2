@@ -1,8 +1,8 @@
 <script lang="ts" module>
-	export type CrmWizardStep = 'lists' | 'configure';
+	export type CrmWizardStep = 'criteria' | 'configure';
 
 	export const CRM_WIZARD_STEP_LABELS: Record<CrmWizardStep, string> = {
-		lists: 'Select lists',
+		criteria: 'Filter contacts',
 		configure: 'Configure enrichment'
 	};
 </script>
@@ -15,29 +15,43 @@
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import { Input } from '$lib/components/ui/input';
+	import * as Select from '$lib/components/ui/select';
 	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
 	import {
-		crmDb,
+		createCrmAutomation,
+		crmContactsMatching,
+		crmCriteriaSummary,
+		crmScheduleLabel,
 		formatCount,
-		startCrmListEnrichment,
-		type ContactList,
+		newCrmCriteriaGroup,
+		runCrmAutomation,
+		startCrmCriteriaEnrichment,
+		WEEKDAYS,
+		type CrmCriteriaGroup,
+		type CrmSchedule,
 		type EnrichmentJob,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
+	import CrmCriteriaEditor from '../../(components)/crm-criteria-editor.svelte';
+	import { crmKindMeta, type CrmEnrichmentKind } from '../../(components)/crm-enrichment-kinds';
 	import { ENRICH_FIELDS, type EnrichField } from '../../(components)/enrich-fields';
-	import ListIcon from '../../(components)/list-icon.svelte';
 
 	/**
-	 * The simple CRM enrichment flow: pick the HubSpot lists to enrich, then
-	 * the fields to find. Starts one job per selected list — each imports the
-	 * list's contacts as leads and enriches them there.
+	 * The CRM enrichment flow: define the criteria the HubSpot contacts must
+	 * match, then the fields to find. Depending on `kind`, starting either
+	 * runs one job right now (one-shot, on today's matches), or creates a
+	 * standing automation (scheduled / automatic) whose runs land in the
+	 * history like any other job.
 	 */
 	let {
+		kind = 'one-shot',
 		framed = false,
 		onExit,
 		onStarted
 	}: {
+		kind?: CrmEnrichmentKind;
 		/**
 		 * Bordered fixed header/footer bars with a scrollable middle — used by
 		 * the dialog. Off by default: flat rows on the host's card (inline
@@ -46,43 +60,32 @@
 		framed?: boolean;
 		/** Called when backing out of the wizard. */
 		onExit?: () => void;
-		/** Called once the jobs are running (after the toast fires). */
+		/** Called once the run started (empty for scheduled — nothing ran yet). */
 		onStarted?: (jobs: EnrichmentJob[]) => void;
 	} = $props();
 
-	let step = $state<CrmWizardStep>('lists');
-	const STEPS: CrmWizardStep[] = ['lists', 'configure'];
+	let step = $state<CrmWizardStep>('criteria');
+	const STEPS: CrmWizardStep[] = ['criteria', 'configure'];
 
-	// ---- Step 1: HubSpot lists ----------------------------------------------
+	// ---- Step 1: criteria ----------------------------------------------------
 
-	// The lists "load" from HubSpot when the wizard opens — pure theater, the
-	// mirror is already in memory.
-	let listsLoading = $state(true);
+	// The properties "load" from HubSpot when the wizard opens — pure
+	// theater, the mirror is already in memory.
+	let propertiesLoading = $state(true);
 	onMount(() => {
-		const timer = setTimeout(() => (listsLoading = false), 900);
+		const timer = setTimeout(() => (propertiesLoading = false), 900);
 		return () => clearTimeout(timer);
 	});
 
-	const hubspotLists = $derived(crmDb.lists.filter((list) => list.type === 'people'));
+	const criteria = $state<CrmCriteriaGroup[]>([newCrmCriteriaGroup()]);
 
-	const selectedListIds = new SvelteSet<string>();
-
-	function toggleList(list: ContactList) {
-		if (selectedListIds.has(list.id)) selectedListIds.delete(list.id);
-		else selectedListIds.add(list.id);
-	}
-
-	function memberCount(list: ContactList): number {
-		return crmDb.contacts.filter((contact) => contact.listIds.includes(list.id)).length;
-	}
-
-	// Contacts across the selected lists, deduplicated — a record in two
-	// selected lists is still one person for the counts and credits.
-	const selectedContactCount = $derived(
-		crmDb.contacts.filter((contact) => contact.listIds.some((id) => selectedListIds.has(id))).length
+	const matchingContacts = $derived(crmContactsMatching(criteria));
+	const matchCount = $derived(matchingContacts.length);
+	const hasCriteria = $derived(
+		criteria.some((group) => group.conditions.some((criterion) => criterion.value !== ''))
 	);
 
-	// ---- Step 2: fields ------------------------------------------------------
+	// ---- Step 2: fields, schedule & name ---------------------------------------
 
 	const checkedFields = new SvelteSet<EnrichField>(['mobileNumber', 'workEmail']);
 
@@ -98,20 +101,57 @@
 		)
 	);
 
-	const canStart = $derived(selectedListIds.size > 0 && checkedFields.size > 0);
+	// Scheduled runs: frequency + time, defaulting to the classic 8pm.
+	const schedule = $state<CrmSchedule>({ frequency: 'daily', weekday: 0, time: '20:00' });
+
+	// Automations get a name for the history rows and the edit sheet — blank
+	// falls back to the criteria summary ("Lifecycle stage is MQL").
+	let name = $state('');
+	const defaultName = $derived(crmCriteriaSummary(criteria));
+
+	const canStart = $derived(hasCriteria && checkedFields.size > 0);
 
 	function start() {
 		const targets = [...checkedFields] as EnrichmentTarget[];
-		const lists = hubspotLists.filter((list) => selectedListIds.has(list.id));
-		const jobs = lists.map((list) => startCrmListEnrichment(list, targets));
-		toast.success(
-			`${jobs.length === 1 ? 'Enrichment' : `${jobs.length} enrichments`} started on ${selectedContactCount} CRM ${selectedContactCount === 1 ? 'contact' : 'contacts'}`,
-			{
-				description:
-					'Contacts are imported to your lists — results are written back to HubSpot as they land.'
-			}
-		);
-		onStarted?.(jobs);
+		const finalName = name.trim() || defaultName;
+		if (kind === 'one-shot') {
+			const job = startCrmCriteriaEnrichment(criteria, targets, { name: finalName });
+			toast.success(
+				`Enrichment started on ${matchCount} CRM ${matchCount === 1 ? 'contact' : 'contacts'}`,
+				{
+					description:
+						'Contacts are imported to your lists — results are written back to HubSpot as they land.'
+				}
+			);
+			onStarted?.([job]);
+		} else if (kind === 'scheduled') {
+			const automation = createCrmAutomation({
+				trigger: 'scheduled',
+				name: finalName,
+				criteria,
+				targets,
+				schedule: { ...schedule }
+			});
+			toast.success(`Schedule created — runs ${crmScheduleLabel(automation.schedule!)}`, {
+				description: 'Each run enriches whoever matches the criteria at that time.'
+			});
+			onStarted?.([]);
+		} else {
+			const automation = createCrmAutomation({
+				trigger: 'automatic',
+				name: finalName,
+				criteria,
+				targets
+			});
+			// The rule applies to everyone already matching — its first run
+			// starts right away; new matches will follow as they qualify.
+			const job = runCrmAutomation(automation);
+			toast.success(
+				`Automation on — enriching the ${matchCount} matching ${matchCount === 1 ? 'contact' : 'contacts'}`,
+				{ description: 'New contacts are enriched as soon as they match the criteria.' }
+			);
+			onStarted?.([job]);
+		}
 	}
 </script>
 
@@ -162,51 +202,28 @@
 	</header>
 
 	<div class="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
-		{#if step === 'lists'}
-			{#if listsLoading}
+		{#if step === 'criteria'}
+			{#if propertiesLoading}
 				<div
 					class="flex items-center justify-center gap-2 rounded-lg border border-border py-12 text-sm text-grey-600"
 				>
 					<Spinner class="size-4 text-primary" />
-					Loading your HubSpot lists…
+					Loading your HubSpot properties…
 				</div>
 			{:else}
 				<div class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-grey-900">Select the lists to enrich</h2>
-					<div class="flex flex-col overflow-hidden rounded-lg border border-border">
-						{#each hubspotLists as list (list.id)}
-							{@const checked = selectedListIds.has(list.id)}
-							{@const count = memberCount(list)}
-							<button
-								type="button"
-								class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-grey-50"
-								onclick={() => toggleList(list)}
-							>
-								<Checkbox
-									{checked}
-									class="pointer-events-none size-3.5"
-									tabindex={-1}
-									aria-hidden="true"
-								/>
-								<ListIcon
-									icon={list.icon}
-									color={list.color}
-									class={cn(
-										'size-5 rounded-[4px] transition-all',
-										!checked && 'opacity-60 grayscale'
-									)}
-								/>
-								<span class="text-sm text-grey-950">{list.name}</span>
-								<span class="ml-auto flex items-center gap-1 text-xs text-grey-600 tabular-nums">
-									<Icon name="group" class="text-[14px] opacity-60" />
-									{formatCount(count)}
-								</span>
-							</button>
-						{/each}
-					</div>
+					<h2 class="text-sm font-medium text-grey-900">
+						{kind === 'automatic' ? 'Enrich contacts matching' : 'Select the contacts to enrich'}
+					</h2>
+				<!-- The editor draws its own group borders. -->
+				<CrmCriteriaEditor {criteria} />
 					<p class="flex items-center gap-1.5 text-xs text-grey-600">
-						<Icon name="sync" class="text-[14px] opacity-70" />
-						Lists are managed in HubSpot — their contacts are imported to FullEnrich when enriched.
+						<Icon name="group" class="text-[14px] opacity-70" />
+						{formatCount(matchCount)}
+						{matchCount === 1 ? 'contact matches' : 'contacts match'} in HubSpot today{kind ===
+						'automatic'
+							? ' — new contacts are enriched as soon as they qualify'
+							: ''}.
 					</p>
 				</div>
 			{/if}
@@ -249,6 +266,59 @@
 					Company profile included for free — found data is written back to HubSpot and saved in FullEnrich.
 				</p>
 			</div>
+
+			{#if kind === 'scheduled'}
+				<div class="flex flex-col gap-2">
+					<h2 class="text-sm font-medium text-grey-900">Schedule</h2>
+					<div class="flex items-center gap-1.5">
+						<Select.Root
+							type="single"
+							value={schedule.frequency}
+							onValueChange={(value) => (schedule.frequency = value as 'daily' | 'weekly')}
+						>
+							<Select.Trigger class="h-8 w-36 shrink-0" aria-label="Frequency">
+								{schedule.frequency === 'daily' ? 'Every day' : 'Every week'}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Item value="daily" label="Every day" />
+								<Select.Item value="weekly" label="Every week" />
+							</Select.Content>
+						</Select.Root>
+						{#if schedule.frequency === 'weekly'}
+							<Select.Root
+								type="single"
+								value={String(schedule.weekday ?? 0)}
+								onValueChange={(value) => (schedule.weekday = Number(value))}
+							>
+								<Select.Trigger class="h-8 w-32 shrink-0" aria-label="Day of week">
+									{WEEKDAYS[schedule.weekday ?? 0]}
+								</Select.Trigger>
+								<Select.Content>
+									{#each WEEKDAYS as weekday, index (weekday)}
+										<Select.Item value={String(index)} label={weekday} />
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/if}
+						<span class="text-sm text-grey-600">at</span>
+						<Input type="time" bind:value={schedule.time} class="h-8 w-28" aria-label="Time" />
+					</div>
+					<p class="flex items-center gap-1.5 text-xs text-grey-600">
+						<Icon name="schedule" class="text-[14px] opacity-70" />
+						Each run enriches whoever matches the criteria at that time — already-enriched contacts aren't
+						charged again.
+					</p>
+				</div>
+			{/if}
+
+			{#if kind !== 'one-shot'}
+				<div class="flex flex-col gap-2">
+					<h2 class="text-sm font-medium text-grey-900">
+						{kind === 'scheduled' ? 'Schedule name' : 'Automation name'}
+					</h2>
+					<Input bind:value={name} placeholder={defaultName} class="h-8" aria-label="Name" />
+				</div>
+			{/if}
 		{/if}
 	</div>
 
@@ -261,37 +331,36 @@
 			framed ? 'border-t border-border py-3' : 'pb-5'
 		)}
 	>
-		{#if step !== 'lists'}
+		{#if step !== 'criteria'}
 			<span class="text-sm text-grey-900 tabular-nums">
-				{selectedListIds.size}
-				{selectedListIds.size === 1 ? 'list' : 'lists'} · {formatCount(selectedContactCount)}
-				{selectedContactCount === 1 ? 'contact' : 'contacts'}
+				{formatCount(matchCount)}
+				{matchCount === 1 ? 'contact matches' : 'contacts match'}
 			</span>
 		{/if}
 		<div class="ml-auto flex items-center gap-3">
-			{#if step === 'lists'}
-				<Button
-					size="sm"
-					disabled={selectedListIds.size === 0}
-					onclick={() => (step = 'configure')}
-				>
+			{#if step === 'criteria'}
+				<Button size="sm" disabled={!hasCriteria} onclick={() => (step = 'configure')}>
 					Continue
-					{#if selectedListIds.size > 0}
+					{#if hasCriteria}
 						<span class="font-normal tabular-nums opacity-70">
-							with {formatCount(selectedContactCount)}
-							{selectedContactCount === 1 ? 'contact' : 'contacts'}
+							with {formatCount(matchCount)}
+							{matchCount === 1 ? 'contact' : 'contacts'}
 						</span>
 					{/if}
 				</Button>
 			{:else}
 				<span class="flex items-center gap-1 text-sm text-grey-900">
 					<Icon name="custom-credits" class="text-[14px] text-credits-800" />
-					<span class="tabular-nums">up to {creditsPerPerson * selectedContactCount}</span>
-					credits
+					<span class="tabular-nums">up to {creditsPerPerson * matchCount}</span>
+					credits{kind === 'scheduled' ? ' per run' : ''}
 				</span>
 				<Button disabled={!canStart} onclick={start}>
-					<Icon name="auto_awesome" class="opacity-75" />
-					Start enrichment
+					<Icon name={crmKindMeta(kind).icon} class="opacity-75" />
+					{kind === 'one-shot'
+						? 'Start enrichment'
+						: kind === 'scheduled'
+							? 'Create schedule'
+							: 'Turn on automation'}
 				</Button>
 			{/if}
 		</div>

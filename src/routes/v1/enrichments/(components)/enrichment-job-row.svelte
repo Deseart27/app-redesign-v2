@@ -20,6 +20,11 @@
 		type EnrichmentJob,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
+	import {
+		crmAutomationFor,
+		editCrmAutomation
+	} from '../../(components)/crm-automations-state.svelte';
+	import { CRM_TRIGGER_META } from '../../(components)/crm-enrichment-kinds';
 	import { integrationMeta } from '../../(components)/enrichment-sources';
 	import { gotoJobLeads } from '../../(components)/enrichments-state.svelte';
 	import ListIcon from '../../(components)/list-icon.svelte';
@@ -93,6 +98,13 @@
 	// instead of a list icon — the run belongs to that tool, not to a list.
 	const integration = $derived(integrationMeta(job.source));
 
+	// Runs spawned by a CRM automation keep the source chip but wear the
+	// trigger as a small corner badge (clock / bolt), so they're
+	// identifiable at a glance. When the rule still exists, right-clicking
+	// the row (or the menu item) edits it.
+	const triggerMeta = $derived(job.trigger ? CRM_TRIGGER_META[job.trigger] : undefined);
+	const automation = $derived(crmAutomationFor(job.automationId));
+
 	// CRM jobs are named after their HubSpot list; once the crumb shows the
 	// list, repeating that name as the title would read "Stale SQLs › Stale
 	// SQLs" — fall back to the source-based name instead.
@@ -113,13 +125,29 @@
 			event.preventDefault();
 			gotoJobLeads(job);
 		}}
+		oncontextmenu={(event) => {
+			// Automation runs: right-click edits the rule behind them.
+			if (!automation) return;
+			event.preventDefault();
+			editCrmAutomation(automation.id);
+		}}
 	>
 		<span class="sr-only">Open {enrichmentJobName(job)}</span>
 	</a>
 
 	{#if integration}
-		<span class="flex size-5 shrink-0 items-center justify-center rounded-[4px] {integration.chip}">
+		<span
+			class="relative flex size-5 shrink-0 items-center justify-center rounded-[4px] {integration.chip}"
+		>
 			<Icon name={integration.icon} class="text-[13px]" />
+			{#if triggerMeta}
+				<span
+					class="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full ring-2 ring-white {triggerMeta.chip}"
+					title={triggerMeta.label}
+				>
+					<Icon name={triggerMeta.icon} class="text-[9px]" />
+				</span>
+			{/if}
 		</span>
 	{:else if jobList}
 		<ListIcon icon={jobList.icon} color={jobList.color} class="size-5 rounded-[4px]" />
@@ -132,19 +160,34 @@
 	{/if}
 
 	<span class="flex min-w-0 flex-1 items-center gap-1.5">
-		<!-- Breadcrumb title: the list the job was started in, then the job. -->
-		{#if jobList}
+		<!-- Breadcrumb title: the container the run belongs to, then the run —
+		     "Favorites › Manual enrichment" for list jobs, "Stale SQLs ›
+		     Scheduled run" for automation runs. -->
+		{#if triggerMeta}
 			<span
 				class="max-w-36 shrink-0 truncate text-sm font-medium text-grey-600"
-				title="Started in {jobList.name}"
+				title="Part of the {enrichmentJobName(job)} automation"
 			>
-				{jobList.name}
+				{enrichmentJobName(job)}
 			</span>
 			<Icon name="chevron_right" class="shrink-0 text-[14px] text-grey-500" />
+			<span class="truncate text-sm font-medium text-grey-950">
+				{triggerMeta.label}
+			</span>
+		{:else}
+			{#if jobList}
+				<span
+					class="max-w-36 shrink-0 truncate text-sm font-medium text-grey-600"
+					title="Started in {jobList.name}"
+				>
+					{jobList.name}
+				</span>
+				<Icon name="chevron_right" class="shrink-0 text-[14px] text-grey-500" />
+			{/if}
+			<span class="truncate text-sm font-medium text-grey-950">
+				{title}
+			</span>
 		{/if}
-		<span class="truncate text-sm font-medium text-grey-950">
-			{title}
-		</span>
 		<span class="ml-0.5 shrink-0 text-xs text-grey-500">
 			{relativeTime(jobUpdatedAt(job))} · {job.createdBy.split(' ')[0]}
 		</span>
@@ -215,6 +258,12 @@
 				<Icon name="download" class="text-grey-600" />
 				Download CSV
 			</DropdownMenu.Item>
+			{#if automation}
+				<DropdownMenu.Item onclick={() => editCrmAutomation(automation.id)}>
+					<Icon name="edit" class="text-grey-600" />
+					Edit automation
+				</DropdownMenu.Item>
+			{/if}
 			{#if job.status === 'failed'}
 				<DropdownMenu.Item onclick={() => retry(job)}>
 					<Icon name="play_arrow" class="text-grey-600" />

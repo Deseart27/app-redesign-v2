@@ -12,8 +12,10 @@
 	import type { EnrichField } from '../../(components)/enrich-fields';
 	import EnrichMenu from '../../(components)/enrich-menu.svelte';
 	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
+	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import ScopeStep, { type BulkScope } from '../../(components)/scope-step.svelte';
 	import CrmPushDialog from './crm-push-dialog.svelte';
+	import EnrichmentHistoryButton from './enrichment-history-button.svelte';
 	import ListMembershipMenu from './list-membership-menu.svelte';
 	import { getSurface } from './surface';
 
@@ -98,8 +100,13 @@
 		divider && 'border-b border-border'
 	]}
 >
-	<div class="flex min-w-0 items-center gap-0.5">
+	<div class="flex min-w-0 items-center gap-px">
 		{@render left()}
+		{#if type === 'people' && surface.jobs.length > 0 && prototypeSettings.enrichmentDesign === 'header-full'}
+			<!-- No enrichments sidebar in this design — the job history lives
+			     behind this button, next to the title. -->
+			<EnrichmentHistoryButton />
+		{/if}
 		{@render filter?.()}
 	</div>
 
@@ -258,7 +265,7 @@
 			</DropdownMenu.Root>
 		{/if}
 
-		{#if type === 'people' && surface.jobs.length > 0 && enrichmentUi.collapsed}
+		{#if type === 'people' && surface.jobs.length > 0 && prototypeSettings.enrichmentDesign !== 'header-full' && enrichmentUi.collapsed}
 			<Button
 				variant="ghost"
 				size="icon-sm"

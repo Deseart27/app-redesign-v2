@@ -31,9 +31,15 @@ export function toggleJobFilter(jobId: string) {
  * the All people view. CRM arrivals keep their sidebar as-is.
  */
 export async function gotoJobLeads(job: EnrichmentJob) {
+	// Navigate before touching the filter state: the leads/CRM layouts
+	// mirror selectedJobId into the URL with a replaceState goto, and that
+	// mirror firing mid-flight would abort this navigation (e.g. rows on
+	// the CRM home, which lives under the CRM layout). Fresh layout mounts
+	// adopt ?job= from the target URL, so the filter is on at first paint.
+	await goto(jobLeadsPath(job));
+	// Covers same-layout navigations, where no fresh mount adopts the URL.
 	enrichmentUi.selectedJobId = job.id;
 	// The flag is set only once navigation settled, so the sidebar never
 	// consumes it against the page we're leaving.
-	await goto(jobLeadsPath(job));
 	if (job.type !== 'crm') enrichmentUi.collapseLists = true;
 }

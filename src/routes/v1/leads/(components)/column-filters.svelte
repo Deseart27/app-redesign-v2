@@ -66,7 +66,7 @@
 	}
 </script>
 
-<div class="h-4 w-px bg-grey-400"></div>
+<div class="mr-0.5 ml-1.5 h-4 w-px bg-grey-400"></div>
 
 <Popover.Root
 	onOpenChange={(open) => {
