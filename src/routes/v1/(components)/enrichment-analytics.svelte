@@ -3,9 +3,11 @@
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
+	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
 	import {
 		emailStatus,
 		fieldAttempted,
+		fieldPending,
 		formatCount,
 		phoneStatus,
 		type Contact
@@ -37,6 +39,8 @@
 		icon: string;
 		iconBg: string;
 		total: number;
+		/** People in view a running job is still trying this field on. */
+		pending: number;
 		segments: Segment[];
 	}
 
@@ -90,6 +94,12 @@
 		return results;
 	});
 
+	// A running job still trying the field on people in view — the empty
+	// card then reads "finding…" instead of prompting a (redundant) run.
+	function pendingCount(field: EnrichField): number {
+		return scopeContacts.filter((contact) => fieldPending(contact, field)).length;
+	}
+
 	const metrics = $derived.by(() => {
 		const workEmailResults = emailResultsFor(scopeContacts, 'workEmail');
 		const personalEmailResults = emailResultsFor(scopeContacts, 'personalEmail');
@@ -102,6 +112,7 @@
 				icon: 'custom-phone',
 				iconBg: 'bg-brand-100',
 				total: phoneResults.total,
+				pending: pendingCount('mobileNumber'),
 				segments: [
 					{ label: 'Found', count: phoneResults.mobile, color: 'var(--color-green-500)' },
 					{ label: 'Landline', count: phoneResults.landline, color: 'var(--color-yellow-500)' },
@@ -115,6 +126,7 @@
 				icon: 'custom-work_email',
 				iconBg: 'bg-pink-100',
 				total: workEmailResults.total,
+				pending: pendingCount('workEmail'),
 				segments: emailSegments(workEmailResults)
 			},
 			{
@@ -124,6 +136,7 @@
 				icon: 'custom-personal_email',
 				iconBg: 'bg-blue-100',
 				total: personalEmailResults.total,
+				pending: pendingCount('personalEmail'),
 				segments: emailSegments(personalEmailResults)
 			}
 		];
@@ -163,6 +176,10 @@
 			<Icon name={metric.icon} class="text-[11px]" />
 		</span>
 		{metric.label}
+		{#if metric.pending > 0}
+			<!-- A running job is still working on this field. -->
+			<Spinner class="size-3 shrink-0 text-primary" />
+		{/if}
 	</h3>
 {/snippet}
 
@@ -181,6 +198,19 @@
 					>
 						{@render metricTitle(metric)}
 						<StatDonut total={metric.total} segments={metric.segments} />
+					</div>
+				{:else if metric.pending > 0}
+					<!-- No results yet, but a running job is on it — no prompt to
+					     start a (redundant) run while it's in progress. -->
+					<div
+						class="flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-white px-4 py-3 shadow-xs"
+					>
+						{@render metricTitle(metric)}
+						<p class="text-xs text-grey-600">
+							Finding {metric.label.toLowerCase()} for {metric.pending}
+							{metric.pending === 1 ? 'person' : 'people'} in this view — results will land here
+							as they come in.
+						</p>
 					</div>
 				{:else}
 					{@const meta = fieldMeta(metric.field)}
