@@ -38,7 +38,7 @@ export type EnrichmentFlow = (typeof ENRICHMENT_FLOWS)[number]['id'];
 
 /**
  * Whether the CRM tab (with its divider) shows in the main navigation.
- * Hidden by default — the CRM section stays reachable by URL.
+ * Shown by default; can be hidden through the command palette.
  */
 export const CRM_TAB_MODES = [
 	{ id: 'hidden', label: 'Hidden' },
@@ -71,7 +71,7 @@ const ENRICHMENT_FLOW_STORAGE_KEY = 'fe-prototype:enrichment-flow';
 const DEFAULT_ENRICHMENT_FLOW: EnrichmentFlow = 'inline';
 
 const CRM_TAB_STORAGE_KEY = 'fe-prototype:crm-tab';
-const DEFAULT_CRM_TAB: CrmTabMode = 'hidden';
+const DEFAULT_CRM_TAB: CrmTabMode = 'shown';
 
 const CRM_DESIGN_STORAGE_KEY = 'fe-prototype:crm-design';
 const DEFAULT_CRM_DESIGN: CrmDesign = 'simple';
