@@ -55,10 +55,10 @@
 						onclick={() => gotoJobLeads(job)}
 					>
 						<Spinner class="size-3.5 shrink-0 text-primary" />
-						<span class="min-w-0 flex-1 truncate text-sm text-grey-950">
+						<span class="min-w-0 flex-1 truncate text-sm text-fe-grey-950">
 							{enrichmentJobName(job)}
 						</span>
-						<span class="shrink-0 text-xs font-normal text-grey-600 tabular-nums">
+						<span class="shrink-0 text-xs font-normal text-fe-grey-600 tabular-nums">
 							{stats.processed}/{stats.total}
 						</span>
 					</Button>

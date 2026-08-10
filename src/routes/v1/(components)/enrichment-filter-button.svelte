@@ -46,10 +46,10 @@
 				aria-label="Filter enrichments"
 				{...props}
 			>
-				<Icon name="filter_list" class="text-[16px] text-grey-600" />
+				<Icon name="filter_list" class="text-[16px] text-fe-grey-600" />
 				{#if activeGroups > 0}
 					<span
-						class="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-brand-600 text-[9px] font-semibold text-white"
+						class="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-fe-brand-600 text-[9px] font-semibold text-white"
 					>
 						{activeGroups}
 					</span>
@@ -60,7 +60,7 @@
 	<DropdownMenu.Content align="end" class="w-48">
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger>
-				<Icon name="person" class="text-grey-600" />
+				<Icon name="person" class="text-fe-grey-600" />
 				Owner
 			</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent class="w-44">
@@ -81,7 +81,7 @@
 
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger>
-				<Icon name="folder" class="text-grey-600" />
+				<Icon name="folder" class="text-fe-grey-600" />
 				List
 			</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent class="w-56">
@@ -112,7 +112,7 @@
 					>
 						<ListIcon
 							icon="folder"
-							class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+							class="size-5 rounded-[4px] border border-dashed border-fe-grey-400 text-fe-grey-500"
 						/>
 						{NO_LIST_LABEL}
 					</DropdownMenu.CheckboxItem>
@@ -122,7 +122,7 @@
 
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger>
-				<Icon name="input" class="text-grey-600" />
+				<Icon name="input" class="text-fe-grey-600" />
 				Source
 			</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent class="w-48">
@@ -151,7 +151,7 @@
 
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger>
-				<Icon name="category" class="text-grey-600" />
+				<Icon name="category" class="text-fe-grey-600" />
 				Type
 			</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent class="w-54">
@@ -182,7 +182,7 @@
 
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger>
-				<Icon name="check_circle" class="text-grey-600" />
+				<Icon name="check_circle" class="text-fe-grey-600" />
 				Status
 			</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent class="w-40">
@@ -203,7 +203,7 @@
 
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item disabled={activeGroups === 0} onclick={() => filters.clear()}>
-			<Icon name="filter_list_off" class="text-grey-600" />
+			<Icon name="filter_list_off" class="text-fe-grey-600" />
 			Clear filters
 		</DropdownMenu.Item>
 	</DropdownMenu.Content>

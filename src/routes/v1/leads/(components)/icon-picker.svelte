@@ -79,7 +79,7 @@
 				type="text"
 				placeholder="Search icons..."
 				aria-label="Search icons"
-				class="h-10 w-full bg-transparent px-3 text-sm text-grey-900 outline-none placeholder:text-grey-600"
+				class="h-10 w-full bg-transparent px-3 text-sm text-fe-grey-900 outline-none placeholder:text-fe-grey-600"
 				{@attach (node: HTMLInputElement) => node.focus()}
 			/>
 		</div>
@@ -87,14 +87,14 @@
 		<!-- Icon grid -->
 		<div class="max-h-64 overflow-y-auto p-2">
 			{#if filteredIcons.length === 0}
-				<p class="px-2 py-6 text-center text-sm text-grey-600">No icons match "{query}"</p>
+				<p class="px-2 py-6 text-center text-sm text-fe-grey-600">No icons match "{query}"</p>
 			{:else}
 				<div class="grid grid-cols-8">
 					{#each filteredIcons as option (option.name)}
 						<button
 							type="button"
 							class={cn(
-								'flex size-9 items-center justify-center rounded-md hover:bg-grey-100',
+								'flex size-9 items-center justify-center rounded-md hover:bg-fe-grey-100',
 								LIST_COLORS[list.color].icon,
 								list.icon === option.name && LIST_COLORS[list.color].chip
 							)}

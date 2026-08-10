@@ -273,7 +273,7 @@
 				href={tab.href}
 				class={cn(
 					'flex h-8 min-w-0 flex-1 items-center justify-center rounded-full px-3 text-sm font-medium transition-colors',
-					listType === tab.type ? 'bg-grey-100 text-grey-900' : 'text-grey-700 hover:bg-grey-50'
+					listType === tab.type ? 'bg-fe-grey-100 text-fe-grey-900' : 'text-fe-grey-700 hover:bg-fe-grey-50'
 				)}
 				aria-current={listType === tab.type ? 'page' : undefined}
 			>
@@ -294,17 +294,17 @@
 				allActive ? 'border-border bg-accent' : 'border-transparent hover:bg-accent'
 			)}
 		>
-			<span class="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-grey-100">
+			<span class="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-fe-grey-100">
 				<Icon
 					name={listType === 'company' ? 'domain' : 'group'}
-					class="text-[14px] text-grey-600"
+					class="text-[14px] text-fe-grey-600"
 				/>
 			</span>
 			<span class="flex min-w-0 flex-1 flex-col">
-				<span class="truncate text-sm font-medium text-grey-950">
+				<span class="truncate text-sm font-medium text-fe-grey-950">
 					{listType === 'company' ? surface.labels.allCompanies : surface.labels.allPeople}
 				</span>
-				<span class="truncate text-xs text-grey-600">
+				<span class="truncate text-xs text-fe-grey-600">
 					{listType === 'company'
 						? surface.labels.allCompaniesDescription
 						: surface.labels.allPeopleDescription}
@@ -315,9 +315,9 @@
 			>
 				<Icon
 					name={listType === 'company' ? 'domain' : 'group'}
-					class="text-[14px] text-grey-600 opacity-60"
+					class="text-[14px] text-fe-grey-600 opacity-60"
 				/>
-				<span class="text-xs font-medium text-grey-700 tabular-nums">
+				<span class="text-xs font-medium text-fe-grey-700 tabular-nums">
 					{formatCount(listType === 'company' ? surface.companies.length : surface.contacts.length)}
 				</span>
 			</span>
@@ -328,7 +328,7 @@
 	<div class="flex items-center px-4 pt-3">
 		<button
 			type="button"
-			class="flex cursor-pointer items-center gap-1 text-xs font-medium text-grey-600 transition-colors hover:text-grey-900"
+			class="flex cursor-pointer items-center gap-1 text-xs font-medium text-fe-grey-600 transition-colors hover:text-fe-grey-900"
 			aria-expanded={!listsCollapsed}
 			onclick={() => (listsCollapsed = !listsCollapsed)}
 		>
@@ -345,13 +345,13 @@
 			<div class="relative min-w-0 flex-1">
 				<Icon
 					name="search"
-					class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-grey-600 opacity-70"
+					class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-fe-grey-600 opacity-70"
 				/>
 				<input
 					bind:value={search}
 					type="text"
 					placeholder="List name..."
-					class="h-8 w-full rounded-md border border-border bg-white pr-2.5 pl-8 text-sm shadow-2xs outline-none placeholder:text-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
+					class="h-8 w-full rounded-md border border-border bg-white pr-2.5 pl-8 text-sm shadow-2xs outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
 				/>
 			</div>
 			<DropdownMenu.Root>
@@ -364,10 +364,10 @@
 							aria-label="Filter lists"
 							{...props}
 						>
-							<Icon name="filter_list" class="text-[16px] text-grey-600" />
+							<Icon name="filter_list" class="text-[16px] text-fe-grey-600" />
 							{#if activeFilterCount > 0}
 								<span
-									class="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-brand-600 text-[9px] font-semibold text-white"
+									class="absolute -top-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full bg-fe-brand-600 text-[9px] font-semibold text-white"
 								>
 									{activeFilterCount}
 								</span>
@@ -378,7 +378,7 @@
 				<DropdownMenu.Content align="end" class="w-48">
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>
-							<Icon name="person" class="text-grey-600" />
+							<Icon name="person" class="text-fe-grey-600" />
 							Owner
 						</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent class="w-44">
@@ -399,7 +399,7 @@
 
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>
-							<Icon name="event" class="text-grey-600" />
+							<Icon name="event" class="text-fe-grey-600" />
 							Created
 						</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent class="w-48">
@@ -423,7 +423,7 @@
 
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>
-							<Icon name="update" class="text-grey-600" />
+							<Icon name="update" class="text-fe-grey-600" />
 							Updated
 						</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent class="w-48">
@@ -447,7 +447,7 @@
 
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>
-							<Icon name={listType === 'company' ? 'domain' : 'group'} class="text-grey-600" />
+							<Icon name={listType === 'company' ? 'domain' : 'group'} class="text-fe-grey-600" />
 							{listType === 'company' ? 'Company count' : 'People count'}
 						</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent class="w-44 p-2">
@@ -458,17 +458,17 @@
 									min="0"
 									placeholder="Min"
 									aria-label="Minimum count"
-									class="h-7 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+									class="h-7 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 									onkeydown={(event) => event.stopPropagation()}
 								/>
-								<span class="text-xs text-grey-600">to</span>
+								<span class="text-xs text-fe-grey-600">to</span>
 								<input
 									bind:value={countMax}
 									type="number"
 									min="0"
 									placeholder="Max"
 									aria-label="Maximum count"
-									class="h-7 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+									class="h-7 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 									onkeydown={(event) => event.stopPropagation()}
 								/>
 							</div>
@@ -477,7 +477,7 @@
 
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item disabled={activeFilterCount === 0} onclick={clearFilters}>
-						<Icon name="filter_list_off" class="text-grey-600" />
+						<Icon name="filter_list_off" class="text-fe-grey-600" />
 						Clear filters
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
@@ -551,8 +551,8 @@
 										/>
 									</span>
 									<span class="flex min-w-0 flex-1 flex-col">
-										<span class="truncate text-sm font-medium text-grey-950">{list.name}</span>
-										<span class="truncate text-xs text-grey-600">
+										<span class="truncate text-sm font-medium text-fe-grey-950">{list.name}</span>
+										<span class="truncate text-xs text-fe-grey-600">
 											{list.owner}
 										</span>
 									</span>
@@ -566,9 +566,9 @@
 									>
 										<Icon
 											name={list.type === 'company' ? 'domain' : 'group'}
-											class="text-[14px] text-grey-600 opacity-60"
+											class="text-[14px] text-fe-grey-600 opacity-60"
 										/>
-										<span class="text-xs font-medium text-grey-700 tabular-nums">
+										<span class="text-xs font-medium text-fe-grey-700 tabular-nums">
 											{formatCount(memberCount(list))}
 										</span>
 									</span>
@@ -583,7 +583,7 @@
 							}}
 						>
 							<ContextMenu.Item onclick={() => toggleSelected(list, !checked)}>
-								<Icon name="check_box" class="text-grey-600" />
+								<Icon name="check_box" class="text-fe-grey-600" />
 								{checked ? 'Deselect' : 'Select'}
 							</ContextMenu.Item>
 							{#if surface.id === 'crm'}
@@ -594,7 +594,7 @@
 								</ContextMenu.Item>
 							{:else}
 								<ContextMenu.Item onclick={() => (editingId = list.id)}>
-									<Icon name="edit" class="text-grey-600" />
+									<Icon name="edit" class="text-fe-grey-600" />
 									Edit
 								</ContextMenu.Item>
 								<ContextMenu.Separator />
@@ -616,7 +616,7 @@
 			{#if selecting}
 				<div class="flex flex-col gap-2">
 					<div class="flex items-center justify-between pl-1">
-						<span class="text-xs font-medium text-grey-700">
+						<span class="text-xs font-medium text-fe-grey-700">
 							{selectedIds.size}
 							{selectedIds.size === 1 ? 'list' : 'lists'} selected
 						</span>
@@ -626,7 +626,7 @@
 							aria-label="Clear selection"
 							onclick={() => selectedIds.clear()}
 						>
-							<Icon name="close" class="text-[16px] text-grey-600" />
+							<Icon name="close" class="text-[16px] text-fe-grey-600" />
 						</Button>
 					</div>
 					<div class="flex items-center gap-2">
@@ -649,9 +649,9 @@
 								     stay in the workspace under "All". -->
 									<DropdownMenu.Item onclick={() => moveMembersTo(null)}>
 										<span
-											class="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-grey-100"
+											class="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-fe-grey-100"
 										>
-											<Icon name="folder_off" class="text-[14px] text-grey-600" />
+											<Icon name="folder_off" class="text-[14px] text-fe-grey-600" />
 										</span>
 										<span class="truncate">No list</span>
 									</DropdownMenu.Item>
@@ -730,7 +730,7 @@
 								{...props}
 								variant="secondary"
 								size="sm"
-								class="w-full bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
+								class="w-full bg-fe-brand-50 text-primary hover:bg-fe-brand-100 hover:text-primary"
 							>
 								<Icon name="add" class="text-[18px] opacity-60" />
 								{surface.labels.newList}
@@ -747,7 +747,7 @@
 									type="text"
 									placeholder="List name..."
 									aria-label="New list name"
-									class="h-7 w-full rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+									class="h-7 w-full rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 									{@attach (node: HTMLInputElement) => node.focus()}
 									onkeydown={(event) => {
 										if (event.key === 'Enter') createNewList();
@@ -789,7 +789,7 @@
 					value={list.name}
 					type="text"
 					aria-label="List name"
-					class="h-8 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
+					class="h-8 w-full min-w-0 rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-3 focus:ring-ring/50"
 					{@attach (node: HTMLInputElement) => {
 						node.focus();
 						node.select();
@@ -830,7 +830,7 @@
 						<button
 							type="button"
 							class={cn(
-								'flex size-7 items-center justify-center rounded-md hover:bg-grey-100',
+								'flex size-7 items-center justify-center rounded-md hover:bg-fe-grey-100',
 								LIST_COLORS[list.color].icon,
 								list.icon === option.name && LIST_COLORS[list.color].chip
 							)}

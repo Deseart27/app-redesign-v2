@@ -232,16 +232,16 @@
 			<SearchHomeCard onSearch={onAiSearch} />
 		{:else}
 			<header class="flex h-14 shrink-0 items-center justify-between border-b border-border px-3">
-				<h1 class="px-2 text-lg font-medium text-grey-900">
+				<h1 class="px-2 text-lg font-medium text-fe-grey-900">
 					{count}
 					{countLabel}
 				</h1>
 				<div class="flex items-center gap-2">
 					<Button variant="ghost" size="sm" onclick={() => activeFilters.clear()}>
-						<Icon name="filter_list_off" class="text-[16px] text-grey-600" />
+						<Icon name="filter_list_off" class="text-[16px] text-fe-grey-600" />
 						Clear filters
 					</Button>
-					<div class="h-6 w-px bg-grey-200"></div>
+					<div class="h-6 w-px bg-fe-grey-200"></div>
 					<BulkActions
 						{tab}
 						{selected}
@@ -274,7 +274,7 @@
 						aria-label="Previous page"
 						onclick={() => goToPage(currentPage - 1)}
 					>
-						<Icon name="arrow_back" class="text-[16px] text-grey-800" />
+						<Icon name="arrow_back" class="text-[16px] text-fe-grey-800" />
 					</Button>
 					{#each pageNumbers as pageNumber (pageNumber)}
 						<Button
@@ -293,7 +293,7 @@
 						aria-label="Next page"
 						onclick={() => goToPage(currentPage + 1)}
 					>
-						<Icon name="arrow_forward" class="text-[16px] text-grey-800" />
+						<Icon name="arrow_forward" class="text-[16px] text-fe-grey-800" />
 					</Button>
 				</div>
 
@@ -302,8 +302,8 @@
 						{#snippet child({ props })}
 							<Button variant="outline" size="sm" class="pr-1.5 font-medium" {...props}>
 								Rows per page
-								<span class="font-medium text-grey-600">{rowsPerPage}</span>
-								<Icon name="expand_more" class="text-[16px] text-grey-800" />
+								<span class="font-medium text-fe-grey-600">{rowsPerPage}</span>
+								<Icon name="expand_more" class="text-[16px] text-fe-grey-800" />
 							</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
@@ -312,7 +312,7 @@
 							<DropdownMenu.Item onclick={() => setRowsPerPage(option)}>
 								{option}
 								{#if option === rowsPerPage}
-									<Icon name="check" class="ml-auto text-grey-600" />
+									<Icon name="check" class="ml-auto text-fe-grey-600" />
 								{/if}
 							</DropdownMenu.Item>
 						{/each}

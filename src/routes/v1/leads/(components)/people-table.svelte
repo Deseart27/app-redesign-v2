@@ -9,7 +9,7 @@
 			key: 'mobileNumber',
 			label: 'Phone number',
 			icon: 'custom-phone',
-			enrichChip: 'bg-brand-100'
+			enrichChip: 'bg-fe-brand-100'
 		},
 		{
 			key: 'workEmail',

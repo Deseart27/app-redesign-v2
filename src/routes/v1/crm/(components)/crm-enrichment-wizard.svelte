@@ -182,7 +182,7 @@
 							<!-- Completed steps navigate back — entered data is kept. -->
 							<button
 								type="button"
-								class="cursor-pointer text-grey-700 transition-colors hover:text-foreground"
+								class="cursor-pointer text-fe-grey-700 transition-colors hover:text-foreground"
 								onclick={() => (step = candidate)}
 							>
 								{CRM_WIZARD_STEP_LABELS[candidate]}
@@ -196,7 +196,7 @@
 		</Breadcrumb.Root>
 		{#if onExit}
 			<Button variant="ghost" size="icon-sm" aria-label="Cancel CRM enrichment" onclick={onExit}>
-				<Icon name="close" class="text-[18px] text-grey-600" />
+				<Icon name="close" class="text-[18px] text-fe-grey-600" />
 			</Button>
 		{/if}
 	</header>
@@ -205,19 +205,19 @@
 		{#if step === 'criteria'}
 			{#if propertiesLoading}
 				<div
-					class="flex items-center justify-center gap-2 rounded-lg border border-border py-12 text-sm text-grey-600"
+					class="flex items-center justify-center gap-2 rounded-lg border border-border py-12 text-sm text-fe-grey-600"
 				>
 					<Spinner class="size-4 text-primary" />
 					Loading your HubSpot properties…
 				</div>
 			{:else}
 				<div class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-grey-900">
+					<h2 class="text-sm font-medium text-fe-grey-900">
 						{kind === 'automatic' ? 'Enrich contacts matching' : 'Select the contacts to enrich'}
 					</h2>
 				<!-- The editor draws its own group borders. -->
 				<CrmCriteriaEditor {criteria} />
-					<p class="flex items-center gap-1.5 text-xs text-grey-600">
+					<p class="flex items-center gap-1.5 text-xs text-fe-grey-600">
 						<Icon name="group" class="text-[14px] opacity-70" />
 						{formatCount(matchCount)}
 						{matchCount === 1 ? 'contact matches' : 'contacts match'} in HubSpot today{kind ===
@@ -229,13 +229,13 @@
 			{/if}
 		{:else}
 			<div class="flex flex-col gap-2">
-				<h2 class="text-sm font-medium text-grey-900">Enrichment data</h2>
+				<h2 class="text-sm font-medium text-fe-grey-900">Enrichment data</h2>
 				<div class="flex flex-col overflow-hidden rounded-lg border border-border">
 					{#each ENRICH_FIELDS as field (field.key)}
 						{@const checked = checkedFields.has(field.key)}
 						<button
 							type="button"
-							class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-grey-50"
+							class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-fe-grey-50"
 							onclick={() => toggleField(field.key)}
 						>
 							<span
@@ -247,8 +247,8 @@
 							>
 								<Icon name={field.icon} class="text-[14px]" />
 							</span>
-							<span class="text-sm text-grey-950">{field.label}</span>
-							<span class="ml-auto text-xs text-grey-600 tabular-nums">
+							<span class="text-sm text-fe-grey-950">{field.label}</span>
+							<span class="ml-auto text-xs text-fe-grey-600 tabular-nums">
 								{field.credits}
 								{field.credits === 1 ? 'credit' : 'credits'}
 							</span>
@@ -261,7 +261,7 @@
 						</button>
 					{/each}
 				</div>
-				<p class="flex items-center gap-1.5 text-xs text-grey-600">
+				<p class="flex items-center gap-1.5 text-xs text-fe-grey-600">
 					<Icon name="sync" class="text-[14px] opacity-70" />
 					Company profile included for free — found data is written back to HubSpot and saved in FullEnrich.
 				</p>
@@ -269,7 +269,7 @@
 
 			{#if kind === 'scheduled'}
 				<div class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-grey-900">Schedule</h2>
+					<h2 class="text-sm font-medium text-fe-grey-900">Schedule</h2>
 					<div class="flex items-center gap-1.5">
 						<Select.Root
 							type="single"
@@ -300,10 +300,10 @@
 								</Select.Content>
 							</Select.Root>
 						{/if}
-						<span class="text-sm text-grey-600">at</span>
+						<span class="text-sm text-fe-grey-600">at</span>
 						<Input type="time" bind:value={schedule.time} class="h-8 w-28" aria-label="Time" />
 					</div>
-					<p class="flex items-center gap-1.5 text-xs text-grey-600">
+					<p class="flex items-center gap-1.5 text-xs text-fe-grey-600">
 						<Icon name="schedule" class="text-[14px] opacity-70" />
 						Each run enriches whoever matches the criteria at that time — already-enriched contacts aren't
 						charged again.
@@ -313,7 +313,7 @@
 
 			{#if kind !== 'one-shot'}
 				<div class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-grey-900">
+					<h2 class="text-sm font-medium text-fe-grey-900">
 						{kind === 'scheduled' ? 'Schedule name' : 'Automation name'}
 					</h2>
 					<Input bind:value={name} placeholder={defaultName} class="h-8" aria-label="Name" />
@@ -332,7 +332,7 @@
 		)}
 	>
 		{#if step !== 'criteria'}
-			<span class="text-sm text-grey-900 tabular-nums">
+			<span class="text-sm text-fe-grey-900 tabular-nums">
 				{formatCount(matchCount)}
 				{matchCount === 1 ? 'contact matches' : 'contacts match'}
 			</span>
@@ -349,8 +349,8 @@
 					{/if}
 				</Button>
 			{:else}
-				<span class="flex items-center gap-1 text-sm text-grey-900">
-					<Icon name="custom-credits" class="text-[14px] text-credits-800" />
+				<span class="flex items-center gap-1 text-sm text-fe-grey-900">
+					<Icon name="custom-credits" class="text-[14px] text-fe-credits-800" />
 					<span class="tabular-nums">up to {creditsPerPerson * matchCount}</span>
 					credits{kind === 'scheduled' ? ' per run' : ''}
 				</span>

@@ -95,7 +95,7 @@
 			<Icon name={item.icon} class="text-[14px]" />
 		</span>
 		{item.label}
-		<span class="ml-auto text-xs text-grey-600 tabular-nums">
+		<span class="ml-auto text-xs text-fe-grey-600 tabular-nums">
 			{item.credits}
 			{item.credits === 1 ? 'credit' : 'credits'}
 		</span>
@@ -107,7 +107,7 @@
 <DropdownMenu.Sub bind:open={listSubOpen}>
 	<DropdownMenu.Label
 		>{surface.labels.addToList}
-		<span class="text-xs text-grey-600"> • optional</span></DropdownMenu.Label
+		<span class="text-xs text-fe-grey-600"> • optional</span></DropdownMenu.Label
 	>
 	<DropdownMenu.SubTrigger>
 		{#if selectedList}
@@ -119,7 +119,7 @@
 		{:else}
 			<ListIcon
 				icon="folder"
-				class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+				class="size-5 rounded-[4px] border border-dashed border-fe-grey-400 text-fe-grey-500"
 			/>
 
 			Select list
@@ -170,7 +170,7 @@
 <DropdownMenu.Separator />
 <div class="flex items-center justify-between gap-2 py-1 pr-1 pl-2">
 	<Button variant="ghost" size="sm" class="px-1">
-		<Icon name="custom-credits" class="text-[14px] text-credits-800" />
+		<Icon name="custom-credits" class="text-[14px] text-fe-credits-800" />
 		<span class="tabular-nums">{totalCredits}</span>
 		{totalCredits === 1 ? 'credit' : 'credits'}
 	</Button>

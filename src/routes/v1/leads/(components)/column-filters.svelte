@@ -66,7 +66,7 @@
 	}
 </script>
 
-<div class="mr-0.5 ml-1.5 h-4 w-px bg-grey-400"></div>
+<div class="mr-0.5 ml-1.5 h-4 w-px bg-fe-grey-400"></div>
 
 <Popover.Root
 	onOpenChange={(open) => {
@@ -76,17 +76,17 @@
 >
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<Button variant="ghost" size="sm" class="text-grey-700" {...props}>
-				<Icon name="filter_list" class="text-base text-grey-600" />
+			<Button variant="ghost" size="sm" class="text-fe-grey-700" {...props}>
+				<Icon name="filter_list" class="text-base text-fe-grey-600" />
 				Filter by
 				{#if activeCount > 0}
 					<span
-						class="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-medium text-white tabular-nums"
+						class="flex h-4 min-w-4 items-center justify-center rounded-full bg-fe-brand-600 px-1 text-[11px] font-medium text-white tabular-nums"
 					>
 						{activeCount}
 					</span>
 				{/if}
-				<!-- <Icon name="expand_more" class="text-base text-grey-600" /> -->
+				<!-- <Icon name="expand_more" class="text-base text-fe-grey-600" /> -->
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
@@ -106,7 +106,7 @@
 						<Select.Content>
 							{#each columns as column (column.key)}
 								<Select.Item value={column.key} label={column.label}>
-									<Icon name={column.icon} class="text-base text-grey-600" />
+									<Icon name={column.icon} class="text-base text-fe-grey-600" />
 									{column.label}
 								</Select.Item>
 							{/each}
@@ -143,7 +143,7 @@
 										{selected.label}
 									</span>
 								{:else}
-									<span class="text-grey-500">Select status...</span>
+									<span class="text-fe-grey-500">Select status...</span>
 								{/if}
 							</Select.Trigger>
 							<Select.Content>
@@ -173,21 +173,21 @@
 						aria-label="Remove filter"
 						onclick={() => removeFilter(filter.id)}
 					>
-						<Icon name="close" class="text-base text-grey-600" />
+						<Icon name="close" class="text-base text-fe-grey-600" />
 					</Button>
 				</div>
 			{/each}
 
 			<div class="flex items-center justify-between pt-0.5">
-				<Button variant="ghost" size="sm" class="text-grey-700" onclick={addFilter}>
-					<Icon name="add" class="text-base text-grey-600" />
+				<Button variant="ghost" size="sm" class="text-fe-grey-700" onclick={addFilter}>
+					<Icon name="add" class="text-base text-fe-grey-600" />
 					Add filter
 				</Button>
 				{#if filters.length > 0}
 					<Button
 						variant="ghost"
 						size="sm"
-						class="text-primary hover:bg-brand-50 hover:text-primary"
+						class="text-primary hover:bg-fe-brand-50 hover:text-primary"
 						onclick={clearFilters}
 					>
 						Clear all

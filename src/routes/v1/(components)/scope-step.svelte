@@ -25,9 +25,9 @@
 <DropdownMenu.Label>Continue with</DropdownMenu.Label>
 <DropdownMenu.Item closeOnSelect={false} onclick={() => onChoose('page')}>
 	All in page
-	<span class="ml-auto text-xs text-grey-600 tabular-nums">{pageCount}</span>
+	<span class="ml-auto text-xs text-fe-grey-600 tabular-nums">{pageCount}</span>
 </DropdownMenu.Item>
 <DropdownMenu.Item closeOnSelect={false} onclick={() => onChoose('view')}>
 	{viewLabel}
-	<span class="ml-auto text-xs text-grey-600 tabular-nums">{viewCount}</span>
+	<span class="ml-auto text-xs text-fe-grey-600 tabular-nums">{viewCount}</span>
 </DropdownMenu.Item>

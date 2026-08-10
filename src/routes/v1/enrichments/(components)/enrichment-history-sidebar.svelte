@@ -16,12 +16,12 @@
 <!-- Width and right divider come from the resizable pane wrapping this. -->
 <aside class="flex w-full min-w-0 flex-col">
 	<div class="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
-		<!-- <Icon name="history" class="text-grey-600" /> -->
-		<h2 class="text-sm font-medium text-grey-900">Enrichments</h2>
+		<!-- <Icon name="history" class="text-fe-grey-600" /> -->
+		<h2 class="text-sm font-medium text-fe-grey-900">Enrichments</h2>
 		<Button
 			variant="secondary"
 			size="sm"
-			class="ml-auto bg-brand-50 text-primary hover:bg-brand-100 hover:text-primary"
+			class="ml-auto bg-fe-brand-50 text-primary hover:bg-fe-brand-100 hover:text-primary"
 			href="/v1/enrichments"
 		>
 			<Icon name="add" class="opacity-75" />

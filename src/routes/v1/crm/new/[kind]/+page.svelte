@@ -38,13 +38,13 @@
 	<div class="mx-auto flex w-full max-w-[880px] flex-col gap-5 px-6 py-12">
 		<header class="flex items-center gap-3">
 			<Button variant="ghost" size="icon" aria-label="Back to CRM enrichments" href="/v1/crm">
-				<Icon name="arrow_back" class="text-[18px] text-grey-700" />
+				<Icon name="arrow_back" class="text-[18px] text-fe-grey-700" />
 			</Button>
 			{#if meta}
 				<span class={cn('flex size-6 items-center justify-center rounded-sm', meta.chip)}>
 					<Icon name={meta.icon} class="text-[16px]" />
 				</span>
-				<h1 class="text-lg font-medium text-grey-950">{meta.title}</h1>
+				<h1 class="text-lg font-medium text-fe-grey-950">{meta.title}</h1>
 			{/if}
 		</header>
 

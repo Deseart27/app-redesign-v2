@@ -36,10 +36,10 @@
 				<img src={logo} alt="FullEnrich" class="size-6" />
 			</span>
 			<div class="flex flex-col gap-1.5 text-center">
-				<h1 class="text-xl font-medium text-grey-900 capitalize">
+				<h1 class="text-xl font-medium text-fe-grey-900 capitalize">
 					Find & Enrich your ideal customers
 				</h1>
-				<p class="text-sm leading-normal font-light text-grey-700">
+				<p class="text-sm leading-normal font-light text-fe-grey-700">
 					Find your ideal customers across our 500M+ people database and<br />
 					enrich them with verified numbers, emails & complete B2B profile.
 				</p>
@@ -49,7 +49,7 @@
 		<div class="flex w-full flex-col items-center gap-8">
 			<!-- AI search — Enter starts a fake filter search; Shift+Enter adds a newline. -->
 			<div
-				class="flex w-full max-w-[560px] flex-col gap-2 rounded-xl border border-brand-500 bg-white px-3 pt-3 pb-2 shadow-[0px_0px_0px_2px_var(--color-brand-200)]"
+				class="flex w-full max-w-[560px] flex-col gap-2 rounded-xl border border-fe-brand-500 bg-white px-3 pt-3 pb-2 shadow-[0px_0px_0px_2px_var(--color-fe-brand-200)]"
 			>
 				<textarea
 					rows="2"
@@ -57,22 +57,22 @@
 					autofocus={true}
 					bind:value={query}
 					onkeydown={onKeydown}
-					class="min-h-12 w-full resize-none text-sm text-grey-900 outline-none placeholder:font-light placeholder:text-grey-500"
+					class="min-h-12 w-full resize-none text-sm text-fe-grey-900 outline-none placeholder:font-light placeholder:text-fe-grey-500"
 				></textarea>
 				<footer class="flex items-center justify-between">
 					<div class="flex items-center gap-1.5">
 						<span
-							class="flex size-[18px] items-center justify-center rounded-[4px] border border-brand-100 bg-brand-50"
+							class="flex size-[18px] items-center justify-center rounded-[4px] border border-fe-brand-100 bg-fe-brand-50"
 						>
-							<Icon name="assistant" class="text-[12px] text-brand-600" />
+							<Icon name="assistant" class="text-[12px] text-fe-brand-600" />
 						</span>
-						<span class="text-xs text-grey-700">AI Search</span>
+						<span class="text-xs text-fe-grey-700">AI Search</span>
 					</div>
 					<div class="flex items-center">
 						{#each ['history', 'attachment', 'mic'] as icon (icon)}
 							<button
 								type="button"
-								class="flex size-7 items-center justify-center rounded-md text-grey-500 transition-colors hover:bg-grey-50 hover:text-grey-700"
+								class="flex size-7 items-center justify-center rounded-md text-fe-grey-500 transition-colors hover:bg-fe-grey-50 hover:text-fe-grey-700"
 								aria-label={icon}
 							>
 								<Icon name={icon} class="text-[16px]" />
@@ -83,11 +83,11 @@
 			</div>
 
 			<div class="flex w-full items-center justify-center gap-3">
-				<span class="h-px min-w-0 flex-1 bg-grey-200"></span>
+				<span class="h-px min-w-0 flex-1 bg-fe-grey-200"></span>
 				<span class="text-sm font-light text-muted-foreground"
 					>Or start with leads you already have</span
 				>
-				<span class="h-px min-w-0 flex-1 bg-grey-200"></span>
+				<span class="h-px min-w-0 flex-1 bg-fe-grey-200"></span>
 			</div>
 
 			<!-- Enrichment starters — open the new-enrichment dialog in place. -->
@@ -112,28 +112,28 @@
 						</span>
 						{#if card.isNew}
 							<span
-								class="absolute top-[15px] right-[15px] flex h-5 items-center gap-0.5 rounded-full border border-brand-200 bg-brand-50 px-1.5 text-xs font-medium text-brand-800"
+								class="absolute top-[15px] right-[15px] flex h-5 items-center gap-0.5 rounded-full border border-fe-brand-200 bg-fe-brand-50 px-1.5 text-xs font-medium text-fe-brand-800"
 							>
 								<Icon name="auto_awesome" class="text-[10px]" />
 								New
 							</span>
 						{/if}
 						<div class="flex flex-col gap-1">
-							<!-- <span class="text-[11px] font-medium tracking-wide text-grey-500 uppercase">
+							<!-- <span class="text-[11px] font-medium tracking-wide text-fe-grey-500 uppercase">
 								{card.type}
 							</span> -->
-							<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
-							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
+							<h2 class="text-sm font-medium text-fe-grey-900">{card.title}</h2>
+							<p class="text-xs leading-relaxed text-fe-grey-700">{card.description}</p>
 						</div>
 						<a
 							href={enrichmentHref(card.kind, action.input)}
 							data-sveltekit-noscroll
-							class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-grey-50"
+							class="relative z-10 mt-auto flex h-6 items-center gap-0 rounded-full border border-border bg-white pr-1.5 pl-1 shadow-2xs transition-colors hover:bg-fe-grey-50"
 						>
 							<span class="flex size-5 items-center justify-center">
-								<Icon name={action.icon} class="text-[14px] text-grey-600" />
+								<Icon name={action.icon} class="text-[14px] text-fe-grey-600" />
 							</span>
-							<span class="text-xs font-medium text-grey-950">{action.label}</span>
+							<span class="text-xs font-medium text-fe-grey-950">{action.label}</span>
 						</a>
 					</article>
 				{/each}

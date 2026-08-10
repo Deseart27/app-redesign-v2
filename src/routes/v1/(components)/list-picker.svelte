@@ -55,7 +55,7 @@
 			aria-label="Back to list picker"
 			onclick={() => (creating = false)}
 		>
-			<Icon name="arrow_back" class="text-[16px] text-grey-600" />
+			<Icon name="arrow_back" class="text-[16px] text-fe-grey-600" />
 			New list
 		</Button>
 	</div>
@@ -66,20 +66,20 @@
 	<div class="relative p-1 pt-0.5">
 		<Icon
 			name="search"
-			class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-grey-600 opacity-70"
+			class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-fe-grey-600 opacity-70"
 		/>
 		<input
 			bind:value={search}
 			type="text"
 			placeholder="List name..."
 			aria-label="Search lists"
-			class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+			class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 			onkeydown={(event) => event.stopPropagation()}
 		/>
 	</div>
 	<div class="max-h-60 overflow-y-auto">
 		{#if filtered.length === 0}
-			<p class="px-2 py-3 text-center text-sm text-grey-600">No lists found.</p>
+			<p class="px-2 py-3 text-center text-sm text-fe-grey-600">No lists found.</p>
 		{/if}
 		{#each filtered as list (list.id)}
 			{@render item(list)}

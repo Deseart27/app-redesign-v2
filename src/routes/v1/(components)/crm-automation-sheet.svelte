@@ -83,15 +83,15 @@
 
 			<div class="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
 				<div class="flex flex-col gap-2">
-					<h3 class="text-sm font-medium text-grey-900">Name</h3>
+					<h3 class="text-sm font-medium text-fe-grey-900">Name</h3>
 					<Input bind:value={automation.name} class="h-8" aria-label="Automation name" />
 				</div>
 
 				<div class="flex flex-col gap-2">
-					<h3 class="text-sm font-medium text-grey-900">Criteria</h3>
+					<h3 class="text-sm font-medium text-fe-grey-900">Criteria</h3>
 					<!-- The editor draws its own group borders. -->
 					<CrmCriteriaEditor criteria={automation.criteria} />
-					<p class="flex items-center gap-1.5 text-xs text-grey-600">
+					<p class="flex items-center gap-1.5 text-xs text-fe-grey-600">
 						<Icon name="group" class="text-[14px] opacity-70" />
 						{formatCount(matchCount)}
 						{matchCount === 1 ? 'contact matches' : 'contacts match'} in HubSpot today.
@@ -99,13 +99,13 @@
 				</div>
 
 				<div class="flex flex-col gap-2">
-					<h3 class="text-sm font-medium text-grey-900">Enrichment data</h3>
+					<h3 class="text-sm font-medium text-fe-grey-900">Enrichment data</h3>
 					<div class="flex flex-col overflow-hidden rounded-lg border border-border">
 						{#each ENRICH_FIELDS as field (field.key)}
 							{@const checked = automation.targets.includes(field.key)}
 							<button
 								type="button"
-								class="flex h-9 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-grey-50"
+								class="flex h-9 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-fe-grey-50"
 								onclick={() => toggleTarget(automation, field.key)}
 							>
 								<span
@@ -117,7 +117,7 @@
 								>
 									<Icon name={field.icon} class="text-[14px]" />
 								</span>
-								<span class="text-sm text-grey-950">{field.label}</span>
+								<span class="text-sm text-fe-grey-950">{field.label}</span>
 								<Checkbox
 									{checked}
 									class="pointer-events-none ml-auto size-3.5"
@@ -132,7 +132,7 @@
 				{#if automation.trigger === 'scheduled' && automation.schedule}
 					{@const schedule = automation.schedule}
 					<div class="flex flex-col gap-2">
-						<h3 class="text-sm font-medium text-grey-900">Schedule</h3>
+						<h3 class="text-sm font-medium text-fe-grey-900">Schedule</h3>
 						<div class="flex items-center gap-1.5">
 							<Select.Root
 								type="single"
@@ -163,7 +163,7 @@
 									</Select.Content>
 								</Select.Root>
 							{/if}
-							<span class="text-sm text-grey-600">at</span>
+							<span class="text-sm text-fe-grey-600">at</span>
 							<Input type="time" bind:value={schedule.time} class="h-8 w-28" aria-label="Time" />
 						</div>
 					</div>
@@ -171,8 +171,8 @@
 
 				<div class="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
 					<div class="flex flex-col gap-0.5">
-						<span class="text-sm font-medium text-grey-900">Active</span>
-						<span class="text-xs text-grey-600">
+						<span class="text-sm font-medium text-fe-grey-900">Active</span>
+						<span class="text-xs text-fe-grey-600">
 							{automation.trigger === 'scheduled'
 								? 'Paused schedules keep their setup but skip their runs.'
 								: 'Paused automations stop watching for new matches.'}

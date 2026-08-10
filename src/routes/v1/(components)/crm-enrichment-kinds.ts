@@ -17,7 +17,7 @@ export const CRM_ENRICHMENT_KINDS: Array<{
 	{
 		kind: 'one-shot',
 		icon: 'send',
-		chip: 'bg-brand-100 text-brand-600',
+		chip: 'bg-fe-brand-100 text-fe-brand-600',
 		title: 'New one-shot enrichment',
 		description: 'Enrich the CRM contacts matching a set of criteria, right now.'
 	},

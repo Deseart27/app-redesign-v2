@@ -138,7 +138,7 @@
 							<Icon name={sourceMeta(job.source).icon} class="text-[15px]" />
 						</span>
 						<span class="flex min-w-0 flex-col">
-							<span class="truncate text-base font-medium text-grey-950">
+							<span class="truncate text-base font-medium text-fe-grey-950">
 								{enrichmentJobName(job)}
 							</span>
 						</span>

@@ -94,9 +94,9 @@
 		{#if groupIndex > 0}
 			<!-- Rows OR together: a labelled break in the vertical spine. -->
 			<div class="flex w-8 flex-col items-center" aria-hidden="true">
-				<span class="h-2 w-px bg-grey-300"></span>
-				<span class="py-0.5 text-xs font-medium text-grey-500">OR</span>
-				<span class="h-2 w-px bg-grey-300"></span>
+				<span class="h-2 w-px bg-fe-grey-300"></span>
+				<span class="py-0.5 text-xs font-medium text-fe-grey-500">OR</span>
+				<span class="h-2 w-px bg-fe-grey-300"></span>
 			</div>
 		{/if}
 
@@ -105,7 +105,7 @@
 				{@const options = optionsFor(criterion.property)}
 				{#if index > 0}
 					<span
-						class="flex h-8 items-center rounded-md border border-border bg-white px-2 text-xs font-medium text-grey-500"
+						class="flex h-8 items-center rounded-md border border-border bg-white px-2 text-xs font-medium text-fe-grey-500"
 						aria-hidden="true"
 					>
 						AND
@@ -127,14 +127,14 @@
 								type="button"
 								class="flex h-8 min-w-0 cursor-pointer items-center gap-1 rounded-md border border-border bg-white px-2.5 text-sm shadow-xs transition-colors hover:bg-muted"
 							>
-								<span class="shrink-0 font-medium text-grey-950">
+								<span class="shrink-0 font-medium text-fe-grey-950">
 									{propertyLabel(criterion.property)}
 								</span>
-								<span class="shrink-0 text-grey-500">{operatorLabel(criterion.operator)}</span>
+								<span class="shrink-0 text-fe-grey-500">{operatorLabel(criterion.operator)}</span>
 								{#if criterion.value}
-									<span class="truncate font-medium text-grey-950">{criterion.value}</span>
+									<span class="truncate font-medium text-fe-grey-950">{criterion.value}</span>
 								{:else}
-									<span class="text-grey-400">value…</span>
+									<span class="text-fe-grey-400">value…</span>
 								{/if}
 							</button>
 						{/snippet}
@@ -182,7 +182,7 @@
 										{#if criterion.value}
 											{criterion.value}
 										{:else}
-											<span class="text-grey-500">Select value...</span>
+											<span class="text-fe-grey-500">Select value...</span>
 										{/if}
 									</Select.Trigger>
 									<Select.Content>
@@ -208,7 +208,7 @@
 								disabled={lastCondition}
 								onclick={() => removeCriterion(group, criterion.id)}
 							>
-								<Icon name="close" class="text-base text-grey-600" />
+								<Icon name="close" class="text-base text-fe-grey-600" />
 							</Button>
 						</div>
 					</Popover.Content>
@@ -219,7 +219,7 @@
 			<Button
 				variant="outline"
 				size="icon-sm"
-				class="size-8 shrink-0 text-grey-600"
+				class="size-8 shrink-0 text-fe-grey-600"
 				aria-label="Add condition to this group"
 				onclick={() => addCondition(group)}
 			>
@@ -230,9 +230,9 @@
 
 	<!-- The spine continues to "Add filter", which starts a new OR row. -->
 	<div class="flex w-8 flex-col items-center" aria-hidden="true">
-		<span class="h-2 w-px bg-grey-300"></span>
-		<span class="py-0.5 text-xs font-medium text-grey-500">OR</span>
-		<span class="h-2 w-px bg-grey-300"></span>
+		<span class="h-2 w-px bg-fe-grey-300"></span>
+		<span class="py-0.5 text-xs font-medium text-fe-grey-500">OR</span>
+		<span class="h-2 w-px bg-fe-grey-300"></span>
 	</div>
 	<div>
 		<Button variant="outline" size="sm" class="text-primary hover:text-primary" onclick={addGroup}>

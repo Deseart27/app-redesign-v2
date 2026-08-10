@@ -6,16 +6,16 @@ import { Meta, ColorPalette, ColorItem } from '@storybook/addon-docs/blocks';
 
 The color system has two layers, both defined as CSS custom properties in `src/routes/layout.css`:
 
-1. **Primitive palettes** — raw scales (`--grey-*`, `--brand-*`, `--credits-*`). Prefer not to use these directly in components.
+1. **Primitive palettes** — raw scales (`--fe-grey-*`, `--fe-brand-*`, `--fe-credits-*`). Prefer not to use these directly in components.
 2. **Semantic tokens** — purpose-driven aliases (`--primary`, `--muted`, `--border`, …) that map onto the primitives. These are what components should use, through Tailwind utilities like `bg-primary`, `text-muted-foreground` or `border-border`.
 
 ## Primitive palettes
 
-Available in Tailwind as `grey-*`, `brand-*` and `credits-*` (e.g. `bg-brand-700`, `text-grey-600`).
+Available in Tailwind as `fe-grey-*`, `fe-brand-*` and `fe-credits-*` (e.g. `bg-fe-brand-700`, `text-fe-grey-600`).
 
 <ColorPalette>
 	<ColorItem
-		title="grey"
+		title="fe-grey"
 		subtitle="Neutral scale — text, borders, surfaces"
 		colors={{
 			50: '#fafafb',
@@ -32,7 +32,7 @@ Available in Tailwind as `grey-*`, `brand-*` and `credits-*` (e.g. `bg-brand-700
 		}}
 	/>
 	<ColorItem
-		title="brand"
+		title="fe-brand"
 		subtitle="FullEnrich purple — primary actions, accents, charts"
 		colors={{
 			50: '#f7f5ff',
@@ -49,7 +49,7 @@ Available in Tailwind as `grey-*`, `brand-*` and `credits-*` (e.g. `bg-brand-700
 		}}
 	/>
   <ColorItem
-    title="credits"
+    title="fe-credits"
     subtitle="Credits — balances, usage warnings and badges"
     colors={{
       50: '#fef8ee',
@@ -79,12 +79,12 @@ Use these in components. Each token has a matching Tailwind utility (`bg-backgro
 	/>
 	<ColorItem
 		title="primary"
-		subtitle="Primary actions — maps to brand-700"
+		subtitle="Primary actions — maps to fe-brand-700"
 		colors={{ primary: 'var(--primary)', 'primary-foreground': 'var(--primary-foreground)' }}
 	/>
 	<ColorItem
 		title="secondary"
-		subtitle="Secondary actions — maps to grey-100"
+		subtitle="Secondary actions — maps to fe-grey-100"
 		colors={{
 			secondary: 'var(--secondary)',
 			'secondary-foreground': 'var(--secondary-foreground)'
@@ -120,7 +120,7 @@ Use these in components. Each token has a matching Tailwind utility (`bg-backgro
 	/>
 	<ColorItem
 		title="chart"
-		subtitle="Chart series — brand-200 through brand-600"
+		subtitle="Chart series — fe-brand-200 through fe-brand-600"
 		colors={{
 			'chart-1': 'var(--chart-1)',
 			'chart-2': 'var(--chart-2)',
@@ -138,5 +138,5 @@ Use these in components. Each token has a matching Tailwind utility (`bg-backgro
 <div class="rounded-lg border border-border bg-muted p-4 text-muted-foreground">…</div>
 
 <!-- Reach for primitives only when no semantic token fits -->
-<span class="bg-credits-50 text-credits-800">Low credits</span>
+<span class="bg-fe-credits-50 text-fe-credits-800">Low credits</span>
 ```

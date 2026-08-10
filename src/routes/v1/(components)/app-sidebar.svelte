@@ -120,7 +120,7 @@
 		<Badge
 			variant="yellow"
 			size="lg"
-			class="justify-center gap-1.5 border-credits-200 bg-credits-50 py-1.5 text-sm text-credits-900 group-data-[collapsible=icon]:hidden"
+			class="justify-center gap-1.5 border-fe-credits-200 bg-fe-credits-50 py-1.5 text-sm text-fe-credits-900 group-data-[collapsible=icon]:hidden"
 		>
 			<Icon name="custom-credits" class="text-[16px]" />
 			<span class="flex items-center gap-0.5 font-medium">

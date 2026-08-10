@@ -15,7 +15,7 @@ export const ENRICH_FIELDS: Array<{
 		label: 'Mobile number',
 		cta: 'Find mobile',
 		icon: 'custom-phone',
-		chip: 'bg-brand-100',
+		chip: 'bg-fe-brand-100',
 		credits: 10
 	},
 	{

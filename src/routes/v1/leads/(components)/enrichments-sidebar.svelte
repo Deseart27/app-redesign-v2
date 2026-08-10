@@ -36,7 +36,7 @@
 <aside class="flex w-full min-w-0 flex-col">
 	<!-- Fixed h-14 keeps the bottom border flush with the leads header's. -->
 	<div class="flex h-14 shrink-0 items-center gap-1 border-b border-border px-3">
-		<h2 class="min-w-0 flex-1 text-sm font-medium text-grey-900">Enrichments</h2>
+		<h2 class="min-w-0 flex-1 text-sm font-medium text-fe-grey-900">Enrichments</h2>
 		{#if filtersInHeader}
 			<EnrichmentFilterButton {jobs} {filters} />
 		{/if}
@@ -50,7 +50,7 @@
 						aria-label="Hide enrichments"
 						onclick={() => (enrichmentUi.collapsed = true)}
 					>
-						<Icon name="menu_open" class="rotate-180 text-[18px] text-grey-600" />
+						<Icon name="menu_open" class="rotate-180 text-[18px] text-fe-grey-600" />
 					</Button>
 				{/snippet}
 			</Tooltip.Trigger>

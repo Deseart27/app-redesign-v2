@@ -21,14 +21,14 @@
 	<!-- The provider paints the whole canvas; the sidebar itself is transparent.
 	     --page-offset tells pages how much vertical chrome surrounds them
 	     (12px top padding + 12px bottom margin here, vs 68px in navbar mode). -->
-	<Sidebar.Provider class="bg-grey-50" style="--page-offset: 24px;">
+	<Sidebar.Provider class="bg-fe-grey-50" style="--page-offset: 24px;">
 		<AppSidebar />
 		<Sidebar.Inset class="min-w-0 bg-transparent px-3 pt-3">
 			{@render children()}
 		</Sidebar.Inset>
 	</Sidebar.Provider>
 {:else}
-	<main class="flex min-h-screen flex-col bg-grey-50 px-3">
+	<main class="flex min-h-screen flex-col bg-fe-grey-50 px-3">
 		<AppNavbar />
 		{@render children()}
 	</main>

@@ -134,7 +134,7 @@
 							value={list.name}
 							type="text"
 							aria-label="List name"
-							class="ml-0.5 h-8 w-48 rounded-md border border-border bg-white px-2 text-lg font-medium text-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+							class="ml-0.5 h-8 w-48 rounded-md border border-border bg-white px-2 text-lg font-medium text-fe-grey-900 shadow-2xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
 							{@attach (node) => {
 								node.focus();
 								node.select();
@@ -152,12 +152,12 @@
 									<Button
 										variant="ghost"
 										size="sm"
-										class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
+										class="pr-1.5 pl-2 text-lg font-medium text-fe-grey-900"
 										{...props}
 									>
 										{list.name}
-										<span class="font-normal text-grey-600 tabular-nums">{count}</span>
-										<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
+										<span class="font-normal text-fe-grey-600 tabular-nums">{count}</span>
+										<Icon name="keyboard_arrow_down" class="text-[20px] text-fe-grey-700 opacity-50" />
 									</Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
@@ -170,21 +170,21 @@
 									</DropdownMenu.Item>
 								{:else}
 									<DropdownMenu.Item>
-										<Icon name="add" class="text-grey-600" />
+										<Icon name="add" class="text-fe-grey-600" />
 										Import leads
 									</DropdownMenu.Item>
 									<DropdownMenu.Item>
-										<Icon name="search" class="text-grey-600" />
+										<Icon name="search" class="text-fe-grey-600" />
 										Find similar {type === 'company' ? 'companies' : 'people'}
 									</DropdownMenu.Item>
 									<DropdownMenu.Separator />
 									<DropdownMenu.Item>
-										<Icon name="download" class="text-grey-600" />
+										<Icon name="download" class="text-fe-grey-600" />
 										Export
 									</DropdownMenu.Item>
 									<DropdownMenu.Separator />
 									<DropdownMenu.Item onclick={() => (renaming = true)}>
-										<Icon name="edit" class="text-grey-600" />
+										<Icon name="edit" class="text-fe-grey-600" />
 										Rename
 									</DropdownMenu.Item>
 									<DropdownMenu.Item variant="destructive" onclick={onDelete}>
@@ -250,8 +250,8 @@
 	{/if}
 {:else}
 	<div class="flex flex-1 flex-col items-center justify-center gap-2">
-		<Icon name="folder_off" class="text-[28px] text-grey-500" />
-		<p class="text-sm font-medium text-grey-900">This list doesn't exist</p>
+		<Icon name="folder_off" class="text-[28px] text-fe-grey-500" />
+		<p class="text-sm font-medium text-fe-grey-900">This list doesn't exist</p>
 		<Button variant="outline" size="sm" href={surface.basePath(type)}>
 			Back to {(type === 'company'
 				? surface.labels.companies

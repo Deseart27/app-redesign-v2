@@ -19,7 +19,7 @@
 		{
 			kind: 'contact-info',
 			icon: 'send',
-			chip: 'bg-brand-100 text-brand-600',
+			chip: 'bg-fe-brand-100 text-fe-brand-600',
 			type: 'Contact enrichment',
 			title: 'Enrich emails and phone numbers',
 			description:
@@ -202,9 +202,9 @@
 		class="max-h-[85svh] gap-0 overflow-hidden p-0 sm:max-w-4xl md:grid-cols-[320px_1fr] md:grid-rows-[minmax(0,1fr)]"
 	>
 		<!-- Sidebar: switch the enrichment type without leaving the dialog. -->
-		<aside class="flex flex-col gap-4 overflow-y-auto border-r border-border bg-grey-50 p-5">
+		<aside class="flex flex-col gap-4 overflow-y-auto border-r border-border bg-fe-grey-50 p-5">
 			<div class="flex flex-col gap-1">
-				<span class="text-sm text-grey-600">
+				<span class="text-sm text-fe-grey-600">
 					{crmSidebar ? 'New CRM enrichment' : 'New enrichment'}
 				</span>
 				<Dialog.Title class="text-lg">
@@ -221,7 +221,7 @@
 						class={cn(
 							'relative flex flex-col items-start gap-3 rounded-xl border bg-white p-4 shadow-xs transition-[border-color,box-shadow]',
 							selected
-								? 'border-brand-400 shadow-[0px_0px_0px_3px_var(--color-brand-100)]'
+								? 'border-fe-brand-400 shadow-[0px_0px_0px_3px_var(--color-fe-brand-100)]'
 								: 'border-border hover:bg-muted'
 						)}
 					>
@@ -230,15 +230,15 @@
 						</span>
 						{#if selected}
 							<span
-								class="absolute top-[15px] right-[15px] flex size-4 items-center justify-center rounded-full bg-brand-500 text-white ring-2 ring-brand-200 ring-offset-1"
+								class="absolute top-[15px] right-[15px] flex size-4 items-center justify-center rounded-full bg-fe-brand-500 text-white ring-2 ring-fe-brand-200 ring-offset-1"
 								in:scale={{ start: 0.6, duration: 150, easing: cubicOut }}
 							>
 								<Icon name="check" class="text-[14px]" />
 							</span>
 						{/if}
 						<div class="flex flex-col gap-1">
-							<h3 class="text-sm font-medium text-grey-900">{card.title}</h3>
-							<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
+							<h3 class="text-sm font-medium text-fe-grey-900">{card.title}</h3>
+							<p class="text-xs leading-relaxed text-fe-grey-700">{card.description}</p>
 						</div>
 					</a>
 				{/each}

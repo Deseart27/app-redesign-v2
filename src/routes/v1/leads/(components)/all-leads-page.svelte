@@ -87,12 +87,12 @@
 							<Button
 								variant="ghost"
 								size="sm"
-								class="pr-1.5 pl-2 text-lg font-medium text-grey-900"
+								class="pr-1.5 pl-2 text-lg font-medium text-fe-grey-900"
 								{...props}
 							>
 								{type === 'company' ? surface.labels.companiesTitle : surface.labels.peopleTitle}
-								<span class="font-normal text-grey-600 tabular-nums">{count}</span>
-								<Icon name="keyboard_arrow_down" class="text-[20px] text-grey-700 opacity-50" />
+								<span class="font-normal text-fe-grey-600 tabular-nums">{count}</span>
+								<Icon name="keyboard_arrow_down" class="text-[20px] text-fe-grey-700 opacity-50" />
 							</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
@@ -105,16 +105,16 @@
 							</DropdownMenu.Item>
 						{:else}
 							<DropdownMenu.Item>
-								<Icon name="add" class="text-grey-600" />
+								<Icon name="add" class="text-fe-grey-600" />
 								Import leads
 							</DropdownMenu.Item>
 							<DropdownMenu.Item>
-								<Icon name="search" class="text-grey-600" />
+								<Icon name="search" class="text-fe-grey-600" />
 								Find similar {type === 'company' ? 'companies' : 'people'}
 							</DropdownMenu.Item>
 							<DropdownMenu.Separator />
 							<DropdownMenu.Item>
-								<Icon name="download" class="text-grey-600" />
+								<Icon name="download" class="text-fe-grey-600" />
 								Export
 							</DropdownMenu.Item>
 						{/if}

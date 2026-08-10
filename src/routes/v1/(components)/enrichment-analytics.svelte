@@ -77,7 +77,7 @@
 			{ label: 'Valid', count: results.valid, color: 'var(--color-green-500)' },
 			{ label: 'Catch-all', count: results.catchAll, color: 'var(--color-yellow-500)' },
 			{ label: 'Invalid', count: results.invalid, color: 'var(--color-red-400)' },
-			{ label: 'Not found', count: results.notFound, color: 'var(--grey-300)' }
+			{ label: 'Not found', count: results.notFound, color: 'var(--fe-grey-300)' }
 		];
 	}
 
@@ -110,13 +110,13 @@
 				field: 'mobileNumber',
 				label: 'Mobile numbers',
 				icon: 'custom-phone',
-				iconBg: 'bg-brand-100',
+				iconBg: 'bg-fe-brand-100',
 				total: phoneResults.total,
 				pending: pendingCount('mobileNumber'),
 				segments: [
 					{ label: 'Found', count: phoneResults.mobile, color: 'var(--color-green-500)' },
 					{ label: 'Landline', count: phoneResults.landline, color: 'var(--color-yellow-500)' },
-					{ label: 'Not found', count: phoneResults.notFound, color: 'var(--grey-300)' }
+					{ label: 'Not found', count: phoneResults.notFound, color: 'var(--fe-grey-300)' }
 				]
 			},
 			{
@@ -206,7 +206,7 @@
 						class="flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-white px-4 py-3 shadow-xs"
 					>
 						{@render metricTitle(metric)}
-						<p class="text-xs text-grey-600">
+						<p class="text-xs text-fe-grey-600">
 							Finding {metric.label.toLowerCase()} for {metric.pending}
 							{metric.pending === 1 ? 'person' : 'people'} in this view — results will land here
 							as they come in.
@@ -220,7 +220,7 @@
 					>
 						{@render metricTitle(metric)}
 						<div class="flex flex-col items-start gap-2">
-							<p class="text-xs text-grey-600">
+							<p class="text-xs text-fe-grey-600">
 								No {metric.label.toLowerCase()} enriched yet
 								{scopeContacts.length === 1 ? 'for the person' : 'for the people'} in this view.
 							</p>
@@ -232,7 +232,7 @@
 							>
 								<!-- <Icon name={metric.icon} class="text-[13px]" /> -->
 								{meta.cta}s
-								<span class="font-normal text-grey-600 tabular-nums">
+								<span class="font-normal text-fe-grey-600 tabular-nums">
 									· {formatCount(meta.credits * scopeContacts.length)}
 									{meta.credits * scopeContacts.length === 1 ? 'credit' : 'credits'}
 								</span>

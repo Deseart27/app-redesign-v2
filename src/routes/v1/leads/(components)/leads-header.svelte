@@ -131,7 +131,7 @@
 				<DropdownMenu.Content align="end" class="w-54">
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger disabled={bulkDisabled}>
-							<Icon name="drive_file_move" class="text-grey-600" />
+							<Icon name="drive_file_move" class="text-fe-grey-600" />
 							Move to ...
 						</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent class="w-64">
@@ -154,11 +154,11 @@
 					<DropdownMenu.Separator />
 
 					<DropdownMenu.Item>
-						<Icon name="add" class="text-grey-600" />
+						<Icon name="add" class="text-fe-grey-600" />
 						Import leads
 					</DropdownMenu.Item>
 					<DropdownMenu.Item>
-						<Icon name="search" class="text-grey-600" />
+						<Icon name="search" class="text-fe-grey-600" />
 						Find similar {entityPlural}
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
@@ -273,9 +273,9 @@
 				aria-label="Show enrichments"
 				onclick={() => (enrichmentUi.collapsed = false)}
 			>
-				<Icon name="menu_open" class="text-[18px] text-grey-600" />
+				<Icon name="menu_open" class="text-[18px] text-fe-grey-600" />
 				{#if enrichmentUi.selectedJobId}
-					<span class="absolute top-0 right-0 size-2 rounded-full bg-brand-600"></span>
+					<span class="absolute top-0 right-0 size-2 rounded-full bg-fe-brand-600"></span>
 				{/if}
 			</Button>
 		{/if}

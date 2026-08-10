@@ -10,7 +10,7 @@ The spacing unit is `--spacing: 0.25rem` (4px), the Tailwind default, defined in
   {[1, 2, 3, 4, 6, 8, 12, 16].map((n) => (
     <div key={n} style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
       <code style={{ width: '64px', fontSize: '12px' }}>{n}</code>
-      <div style={{ width: `${n * 4}px`, height: '16px', background: 'var(--brand-400)', borderRadius: '2px' }} />
+      <div style={{ width: `${n * 4}px`, height: '16px', background: 'var(--fe-brand-400)', borderRadius: '2px' }} />
       <span style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>{n * 4}px</span>
     </div>
   ))}

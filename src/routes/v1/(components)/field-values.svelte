@@ -44,7 +44,7 @@
 		onclick={() => rate(item, true)}
 		ondblclick={(event: MouseEvent) => event.stopPropagation()}
 	>
-		<Icon name="thumb_up" class="text-[14px] text-grey-600" />
+		<Icon name="thumb_up" class="text-[14px] text-fe-grey-600" />
 	</Button>
 	<Button
 		variant="ghost"
@@ -53,14 +53,14 @@
 		onclick={() => rate(item, false)}
 		ondblclick={(event: MouseEvent) => event.stopPropagation()}
 	>
-		<Icon name="thumb_down" class="text-[14px] text-grey-600" />
+		<Icon name="thumb_down" class="text-[14px] text-fe-grey-600" />
 	</Button>
 {/snippet}
 
 {#snippet valueList()}
 	<Tooltip.Content
 		side="bottom"
-		class="flex flex-col items-stretch gap-1.5 rounded-lg border border-border bg-white p-2 text-grey-900 shadow-md"
+		class="flex flex-col items-stretch gap-1.5 rounded-lg border border-border bg-white p-2 text-fe-grey-900 shadow-md"
 		arrowClasses="bg-white fill-white"
 	>
 		{#each values as item (item.value)}
@@ -70,7 +70,7 @@
 					class={cn('text-[14px]', STATUS_META[item.status].class)}
 				/>
 				<span class="text-sm whitespace-nowrap">{item.value}</span>
-				<span class="ml-auto pl-3 text-xs text-grey-500">{STATUS_META[item.status].label}</span>
+				<span class="ml-auto pl-3 text-xs text-fe-grey-500">{STATUS_META[item.status].label}</span>
 				{#if RATABLE.has(item.status)}
 					<span class="flex shrink-0 items-center">
 						{@render thumbs(item)}
@@ -88,7 +88,7 @@
 			{#snippet child({ props })}
 				<span {...props} class="flex min-w-0 items-center gap-1.5">
 					<Icon name="cancel" class="shrink-0 text-[14px] text-red-400" />
-					<span class="truncate text-sm text-grey-600">
+					<span class="truncate text-sm text-fe-grey-600">
 						{values.length} found, flagged as invalid
 					</span>
 				</span>
@@ -102,7 +102,7 @@
 			name={STATUS_META[primary.status].icon}
 			class={cn('shrink-0 text-[14px]', STATUS_META[primary.status].class)}
 		/>
-		<span class="truncate text-sm text-grey-900">{primary.value}</span>
+		<span class="truncate text-sm text-fe-grey-900">{primary.value}</span>
 	</span>
 	{#if values.length > 1}
 		<Tooltip.Root>
@@ -110,7 +110,7 @@
 				{#snippet child({ props })}
 					<span
 						{...props}
-						class="flex h-5 shrink-0 items-center rounded-full border border-border bg-white px-1.5 text-xs font-medium text-grey-700 tabular-nums"
+						class="flex h-5 shrink-0 items-center rounded-full border border-border bg-white px-1.5 text-xs font-medium text-fe-grey-700 tabular-nums"
 					>
 						+{values.length - 1}
 					</span>

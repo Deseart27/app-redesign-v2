@@ -126,7 +126,7 @@
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
 	<div class="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-6 py-12">
 		<header class="flex items-center justify-between gap-2">
-			<h1 class="text-xl font-medium text-grey-950">New CRM enrichment</h1>
+			<h1 class="text-xl font-medium text-fe-grey-950">New CRM enrichment</h1>
 
 			<!-- HubSpot sync status — dot + label, details on hover. -->
 			<Tooltip.Root>
@@ -163,7 +163,7 @@
 					class={cn(
 						'group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border bg-white p-4 shadow-xs transition-[border-color,box-shadow] hover:bg-muted',
 						selected
-							? 'border-brand-300 shadow-[0px_0px_0px_3px_var(--color-brand-100)]'
+							? 'border-fe-brand-300 shadow-[0px_0px_0px_3px_var(--color-fe-brand-100)]'
 							: 'border-border'
 					)}
 				>
@@ -188,15 +188,15 @@
 					</span>
 					{#if selected}
 						<span
-							class="absolute top-[15px] right-[15px] flex size-4 items-center justify-center rounded-full bg-brand-500 text-white ring-2 ring-brand-200 ring-offset-1"
+							class="absolute top-[15px] right-[15px] flex size-4 items-center justify-center rounded-full bg-fe-brand-500 text-white ring-2 ring-fe-brand-200 ring-offset-1"
 							in:scale={{ start: 0.6, duration: 150, easing: cubicOut }}
 						>
 							<Icon name="check" class="text-[14px]" />
 						</span>
 					{/if}
 					<div class="flex flex-col gap-1">
-						<h2 class="text-sm font-medium text-grey-900">{card.title}</h2>
-						<p class="text-xs leading-relaxed text-grey-700">{card.description}</p>
+						<h2 class="text-sm font-medium text-fe-grey-900">{card.title}</h2>
+						<p class="text-xs leading-relaxed text-fe-grey-700">{card.description}</p>
 					</div>
 				</article>
 			{/each}
@@ -217,7 +217,7 @@
 			     Enrichments home. -->
 			<section class="flex flex-col gap-4" in:fly={{ y: 8, duration: 250, easing: cubicOut }}>
 				<header class="flex items-center justify-between gap-2">
-					<h2 class="text-base font-medium text-grey-950">Enrichment history</h2>
+					<h2 class="text-base font-medium text-fe-grey-950">Enrichment history</h2>
 
 					<div class="flex flex-wrap items-center gap-1.5">
 						<span class="mr-1 text-sm text-muted-foreground">Filter by</span>
@@ -231,7 +231,7 @@
 										class={cn(
 											'max-w-36 rounded-full',
 											ownerFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+												'border-fe-brand-200 bg-fe-brand-50 text-fe-brand-700 hover:bg-fe-brand-100 hover:text-fe-brand-700'
 										)}
 									>
 										<span class="truncate">{pillLabel('Owner', [...ownerFilter])}</span>
@@ -265,7 +265,7 @@
 										class={cn(
 											'max-w-36 rounded-full',
 											typeFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+												'border-fe-brand-200 bg-fe-brand-50 text-fe-brand-700 hover:bg-fe-brand-100 hover:text-fe-brand-700'
 										)}
 									>
 										<span class="truncate">
@@ -312,7 +312,7 @@
 										class={cn(
 											'max-w-36 rounded-full',
 											statusFilter.size > 0 &&
-												'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+												'border-fe-brand-200 bg-fe-brand-50 text-fe-brand-700 hover:bg-fe-brand-100 hover:text-fe-brand-700'
 										)}
 									>
 										<span class="truncate">
@@ -364,7 +364,7 @@
 					</Empty.Root>
 				{:else}
 					<div
-						class="flex flex-col divide-y divide-grey-100 rounded-xl border border-border bg-white shadow-xs"
+						class="flex flex-col divide-y divide-fe-grey-100 rounded-xl border border-border bg-white shadow-xs"
 					>
 						{#each filteredJobs as job (job.id)}
 							<EnrichmentJobRow {job} />

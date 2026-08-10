@@ -15,7 +15,7 @@ export const TYPE_OPTIONS: Array<{
 		value: 'contact-info',
 		label: 'Contact enrichment',
 		icon: 'auto_awesome',
-		chip: 'bg-brand-100 text-brand-600'
+		chip: 'bg-fe-brand-100 text-fe-brand-600'
 	},
 	{
 		value: 'reverse-lookup',

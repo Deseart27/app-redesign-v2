@@ -15,7 +15,7 @@ export type ListColor = keyof typeof LIST_COLORS;
  * grid, `swatch` is the saturated round color swatch in the picker.
  */
 export const LIST_COLORS = {
-	grey: { chip: 'bg-grey-100 text-grey-600', icon: 'text-grey-600', swatch: 'bg-grey-500' },
+	grey: { chip: 'bg-fe-grey-100 text-fe-grey-600', icon: 'text-fe-grey-600', swatch: 'bg-fe-grey-500' },
 	pink: { chip: 'bg-pink-100 text-pink-400', icon: 'text-pink-400', swatch: 'bg-pink-400' },
 	blue: { chip: 'bg-blue-100 text-blue-400', icon: 'text-blue-400', swatch: 'bg-blue-400' },
 	yellow: {
@@ -23,7 +23,7 @@ export const LIST_COLORS = {
 		icon: 'text-yellow-500',
 		swatch: 'bg-yellow-400'
 	},
-	brand: { chip: 'bg-brand-100 text-brand-500', icon: 'text-brand-500', swatch: 'bg-brand-500' },
+	brand: { chip: 'bg-fe-brand-100 text-fe-brand-500', icon: 'text-fe-brand-500', swatch: 'bg-fe-brand-500' },
 	green: { chip: 'bg-green-100 text-green-500', icon: 'text-green-500', swatch: 'bg-green-500' },
 	red: { chip: 'bg-red-100 text-red-400', icon: 'text-red-400', swatch: 'bg-red-400' },
 	orange: {

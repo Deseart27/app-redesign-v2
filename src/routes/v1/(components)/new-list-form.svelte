@@ -32,7 +32,7 @@
 			type="text"
 			placeholder="List name..."
 			aria-label="New list name"
-			class="h-7 w-full rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+			class="h-7 w-full rounded-md border border-border bg-white px-2 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 			onkeydown={(event) => event.stopPropagation()}
 			{@attach (node: HTMLInputElement) => node.focus()}
 		/>
@@ -63,7 +63,7 @@
 				<button
 					type="button"
 					class={cn(
-						'flex size-7 items-center justify-center rounded-md hover:bg-grey-100',
+						'flex size-7 items-center justify-center rounded-md hover:bg-fe-grey-100',
 						LIST_COLORS[draft.color].icon,
 						draft.icon === option.name && LIST_COLORS[draft.color].chip
 					)}

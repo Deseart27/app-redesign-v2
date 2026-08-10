@@ -55,9 +55,9 @@
 							class="relative"
 							aria-label="Enrichment history"
 						>
-							<Icon name="history" class="text-[18px] text-grey-600" />
+							<Icon name="history" class="text-[18px] text-fe-grey-600" />
 							{#if enrichmentUi.selectedJobId}
-								<span class="absolute top-0 right-0 size-2 rounded-full bg-brand-600"></span>
+								<span class="absolute top-0 right-0 size-2 rounded-full bg-fe-brand-600"></span>
 							{/if}
 						</Button>
 					{/snippet}
@@ -69,7 +69,7 @@
 
 	<Popover.Content align="start" class="flex w-80 flex-col gap-0 overflow-hidden p-0">
 		<div class="flex h-11 shrink-0 items-center gap-1 border-b border-border pr-2 pl-3">
-			<h2 class="min-w-0 flex-1 text-sm font-medium text-grey-900">Enrichments</h2>
+			<h2 class="min-w-0 flex-1 text-sm font-medium text-fe-grey-900">Enrichments</h2>
 			<EnrichmentFilterButton {jobs} {filters} />
 		</div>
 		<div class="max-h-[min(560px,60vh)] overflow-y-auto">

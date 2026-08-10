@@ -550,20 +550,20 @@
 	<div class="relative p-1 pt-0.5">
 		<Icon
 			name="search"
-			class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-grey-600 opacity-70"
+			class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-fe-grey-600 opacity-70"
 		/>
 		<input
 			bind:value={ownerSearch}
 			type="text"
 			placeholder="Owner name..."
 			aria-label="Search owners"
-			class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+			class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 			onkeydown={(event) => event.stopPropagation()}
 		/>
 	</div>
 	<div class="max-h-60 overflow-y-auto">
 		{#if filteredOwners.length === 0}
-			<p class="px-2 py-3 text-center text-sm text-grey-600">No owners found.</p>
+			<p class="px-2 py-3 text-center text-sm text-fe-grey-600">No owners found.</p>
 		{/if}
 		<DropdownMenu.RadioGroup
 			value={current ?? ''}
@@ -614,13 +614,13 @@
 					{@const candidates = candidatesFor(record, kind)}
 					{@const resolution = resolutions.get(record.id)}
 					<div class="overflow-hidden rounded-lg border border-border">
-						<div class="flex items-center gap-2 border-b border-border bg-grey-50 px-3 py-2">
+						<div class="flex items-center gap-2 border-b border-border bg-fe-grey-50 px-3 py-2">
 							<Icon
 								name={kind === 'contact' ? 'person' : 'domain'}
-								class="text-base text-grey-600"
+								class="text-base text-fe-grey-600"
 							/>
-							<span class="shrink-0 text-sm font-medium text-grey-900">{record.name}</span>
-							<span class="truncate text-sm text-grey-600">{reviewSummary(record, kind)}</span>
+							<span class="shrink-0 text-sm font-medium text-fe-grey-900">{record.name}</span>
+							<span class="truncate text-sm text-fe-grey-600">{reviewSummary(record, kind)}</span>
 							{#if resolution === undefined}
 								<Badge
 									variant="yellow"
@@ -645,24 +645,24 @@
 									type="button"
 									class={cn(
 										'flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-left transition-colors',
-										selected ? 'border-ring bg-brand-50' : 'border-transparent hover:bg-grey-50'
+										selected ? 'border-ring bg-fe-brand-50' : 'border-transparent hover:bg-fe-grey-50'
 									)}
 									aria-pressed={selected}
 									onclick={() => resolve(record.id, candidate.id)}
 								>
 									<Icon
 										name={selected ? 'radio_button_checked' : 'radio_button_unchecked'}
-										class={cn('text-base', selected ? 'text-primary' : 'text-grey-400')}
+										class={cn('text-base', selected ? 'text-primary' : 'text-fe-grey-400')}
 									/>
 									<span class="min-w-0 flex-1">
 										<span class="flex items-baseline gap-2">
-											<span class="truncate text-sm font-medium text-grey-900">
+											<span class="truncate text-sm font-medium text-fe-grey-900">
 												{candidate.name}
 											</span>
-											<span class="truncate text-sm text-grey-600">{candidate.detail}</span>
+											<span class="truncate text-sm text-fe-grey-600">{candidate.detail}</span>
 										</span>
 										{#if candidate.secondary}
-											<span class="block truncate text-xs text-grey-600">
+											<span class="block truncate text-xs text-fe-grey-600">
 												{candidate.secondary}
 											</span>
 										{/if}
@@ -675,8 +675,8 @@
 								class={cn(
 									'flex w-full items-center gap-2.5 rounded-md border px-3 py-2 text-left transition-colors',
 									resolution === 'create'
-										? 'border-ring bg-brand-50'
-										: 'border-transparent hover:bg-grey-50'
+										? 'border-ring bg-fe-brand-50'
+										: 'border-transparent hover:bg-fe-grey-50'
 								)}
 								aria-pressed={resolution === 'create'}
 								onclick={() => resolve(record.id, 'create')}
@@ -685,9 +685,9 @@
 									name={resolution === 'create'
 										? 'radio_button_checked'
 										: 'radio_button_unchecked'}
-									class={cn('text-base', resolution === 'create' ? 'text-primary' : 'text-grey-400')}
+									class={cn('text-base', resolution === 'create' ? 'text-primary' : 'text-fe-grey-400')}
 								/>
-								<span class="text-sm text-grey-900">
+								<span class="text-sm text-fe-grey-900">
 									None of these — create a new {kind} in HubSpot
 								</span>
 							</button>
@@ -708,12 +708,12 @@
 							<Tabs.Trigger value="contacts">
 								<Icon name="person" class="text-base" />
 								{records.length > 1 ? 'Contacts' : 'Contact'}
-								<span class="text-sm text-grey-600">{records.length}</span>
+								<span class="text-sm text-fe-grey-600">{records.length}</span>
 							</Tabs.Trigger>
 							<Tabs.Trigger value="companies">
 								<Icon name="domain" class="text-base" />
 								{companies.length > 1 ? 'Companies' : 'Company'}
-								<span class="text-sm text-grey-600">{companies.length}</span>
+								<span class="text-sm text-fe-grey-600">{companies.length}</span>
 							</Tabs.Trigger>
 						</Tabs.List>
 					</Tabs.Root>
@@ -730,7 +730,7 @@
 											name="rule"
 											class={cn(
 												'text-base',
-												unresolvedCount > 0 ? 'text-yellow-600' : 'text-grey-600'
+												unresolvedCount > 0 ? 'text-yellow-600' : 'text-fe-grey-600'
 											)}
 										/>
 										{unresolvedCount > 0
@@ -757,7 +757,7 @@
 									<DropdownMenu.Trigger {...tooltipProps}>
 										{#snippet child({ props })}
 											<Button {...props} variant="outline" size="sm">
-												<Icon name="person" class="text-base text-grey-600" />
+												<Icon name="person" class="text-base text-fe-grey-600" />
 												{activeOwner ?? 'Assign owner'}
 												<Icon name="expand_more" class="text-base opacity-60" />
 											</Button>
@@ -784,7 +784,7 @@
 									<DropdownMenu.Trigger {...tooltipProps}>
 										{#snippet child({ props })}
 											<Button {...props} variant="outline" size="sm">
-												<Icon name="playlist_add" class="text-base text-grey-600" />
+												<Icon name="playlist_add" class="text-base text-fe-grey-600" />
 												{activeListsSelected.size > 0
 													? `${activeListsSelected.size} ${activeListsSelected.size === 1 ? 'list' : 'lists'}`
 													: 'Add to lists'}
@@ -802,20 +802,20 @@
 							<div class="relative p-1 pt-0.5">
 								<Icon
 									name="search"
-									class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-grey-600 opacity-70"
+									class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px] text-fe-grey-600 opacity-70"
 								/>
 								<input
 									bind:value={listSearch}
 									type="text"
 									placeholder="Search or create..."
 									aria-label="Search HubSpot lists"
-									class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
+									class="h-7 w-full rounded-md border border-border bg-white pr-2 pl-7 text-sm outline-none placeholder:text-fe-grey-600 focus:border-ring focus:ring-2 focus:ring-ring/50"
 									onkeydown={(event) => event.stopPropagation()}
 								/>
 							</div>
 							<div class="max-h-60 overflow-y-auto">
 								{#if filteredLists.length === 0 && !canCreateList}
-									<p class="px-2 py-3 text-center text-sm text-grey-600">No lists found.</p>
+									<p class="px-2 py-3 text-center text-sm text-fe-grey-600">No lists found.</p>
 								{/if}
 								{#each filteredLists as list (list)}
 									<DropdownMenu.CheckboxItem
@@ -830,7 +830,7 @@
 							{#if canCreateList}
 								<DropdownMenu.Separator />
 								<DropdownMenu.Item closeOnSelect={false} onclick={createHubspotList}>
-									<Icon name="add" class="text-base text-grey-600" />
+									<Icon name="add" class="text-base text-fe-grey-600" />
 									Create list “{newListName}”
 								</DropdownMenu.Item>
 							{/if}
@@ -849,7 +849,7 @@
 				>
 					<!-- Header row -->
 					<div
-						class="sticky top-0 left-0 z-30 flex h-10 items-center justify-center border-r border-b border-border bg-grey-50"
+						class="sticky top-0 left-0 z-30 flex h-10 items-center justify-center border-r border-b border-border bg-fe-grey-50"
 					>
 						<Tooltip.Root>
 							<Tooltip.Trigger>
@@ -870,21 +870,21 @@
 						</Tooltip.Root>
 					</div>
 					<div
-						class="sticky top-0 left-10 z-30 flex h-10 items-center border-r border-b border-border bg-grey-50 px-3"
+						class="sticky top-0 left-10 z-30 flex h-10 items-center border-r border-b border-border bg-fe-grey-50 px-3"
 					>
-						<span class="truncate text-sm text-grey-700">Name</span>
+						<span class="truncate text-sm text-fe-grey-700">Name</span>
 					</div>
 					{#if showAssociation}
 						<div
-							class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-grey-50 px-3"
+							class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-fe-grey-50 px-3"
 						>
-							<span class="truncate text-sm text-grey-700">Company · Account</span>
+							<span class="truncate text-sm text-fe-grey-700">Company · Account</span>
 						</div>
 					{/if}
 					{#each activeFields as field (field.key)}
 						{@const columnSkipped = skippedColumns.has(field.key)}
 						<div
-							class="sticky top-0 z-20 flex h-10 items-center gap-2 border-r border-b border-border bg-grey-50 px-3"
+							class="sticky top-0 z-20 flex h-10 items-center gap-2 border-r border-b border-border bg-fe-grey-50 px-3"
 						>
 							<Tooltip.Root>
 								<Tooltip.Trigger>
@@ -907,7 +907,7 @@
 							<span
 								class={cn(
 									'truncate text-sm',
-									columnSkipped ? 'text-grey-400 line-through' : 'text-grey-700'
+									columnSkipped ? 'text-fe-grey-400 line-through' : 'text-fe-grey-700'
 								)}
 							>
 								{field.property}
@@ -915,10 +915,10 @@
 						</div>
 					{/each}
 					<div
-						class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-grey-50 px-3"
+						class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-fe-grey-50 px-3"
 					>
 						<span
-							class="truncate text-sm text-grey-700"
+							class="truncate text-sm text-fe-grey-700"
 							title="Assigned to newly created records only — existing owners are kept"
 						>
 							Owner
@@ -933,8 +933,8 @@
 						{@const reviewed = scanState(record) === 'ambiguous' && !needsReview}
 						{@const rowBg =
 							highlightedCompanyId === record.id
-								? 'bg-brand-50'
-								: 'bg-white group-hover/row:bg-grey-50'}
+								? 'bg-fe-brand-50'
+								: 'bg-white group-hover/row:bg-fe-grey-50'}
 						<div class="group/row contents">
 							<div
 								class={cn(
@@ -978,7 +978,7 @@
 							>
 								<span
 									class={cn(
-										'min-w-0 flex-1 truncate text-sm font-medium text-grey-900',
+										'min-w-0 flex-1 truncate text-sm font-medium text-fe-grey-900',
 										excluded && 'opacity-50'
 									)}
 								>
@@ -1040,7 +1040,7 @@
 									)}
 								>
 									{#if !company}
-										<span class="px-1 text-sm text-grey-400">—</span>
+										<span class="px-1 text-sm text-fe-grey-400">—</span>
 									{:else if searching}
 										<Skeleton class="ml-1 h-3.5 w-24" />
 									{:else}
@@ -1052,20 +1052,20 @@
 													<button
 														{...props}
 														type="button"
-														class="flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 hover:bg-grey-100"
+														class="flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 hover:bg-fe-grey-100"
 														onclick={() => showCompany(company.id)}
 													>
 														<span
 															class={cn(
 																'truncate text-sm',
 																companyExcluded || companyStatus === 'review'
-																	? 'text-grey-400'
-																	: 'text-grey-900'
+																	? 'text-fe-grey-400'
+																	: 'text-fe-grey-900'
 															)}
 														>
 															{company.name}
 														</span>
-														<Icon name="north_east" class="shrink-0 text-[12px] text-grey-400" />
+														<Icon name="north_east" class="shrink-0 text-[12px] text-fe-grey-400" />
 													</button>
 												{/snippet}
 											</Tooltip.Trigger>
@@ -1099,7 +1099,7 @@
 													aria-label={`Don't push ${field.property} for ${record.name}`}
 													onclick={() => skippedCells.add(cellKey(record, field.key))}
 												>
-													<Icon name="block" class="text-[14px] text-grey-500" />
+													<Icon name="block" class="text-[14px] text-fe-grey-500" />
 												</Button>
 											{/snippet}
 										</Tooltip.Trigger>
@@ -1113,8 +1113,8 @@
 											class="flex min-w-0 flex-1 items-center gap-1"
 											title={`Overrides the value in HubSpot: ${oldValue} → ${value}. Double-click to edit.`}
 										>
-											<span class="min-w-0 truncate text-sm text-grey-600">{oldValue}</span>
-											<Icon name="arrow_forward" class="shrink-0 text-[14px] text-grey-400" />
+											<span class="min-w-0 truncate text-sm text-fe-grey-600">{oldValue}</span>
+											<Icon name="arrow_forward" class="shrink-0 text-[14px] text-fe-grey-400" />
 											<span class="min-w-0 truncate text-sm text-foreground">{value}</span>
 										</span>
 									{:else}
@@ -1137,7 +1137,7 @@
 										{#if fieldValue(record, field.key)}
 											<Skeleton class="h-3.5 w-24" />
 										{:else}
-											<span class="text-sm text-grey-500 italic">Empty</span>
+											<span class="text-sm text-fe-grey-500 italic">Empty</span>
 										{/if}
 									</div>
 								{:else if !value}
@@ -1147,7 +1147,7 @@
 											rowBg
 										)}
 									>
-										<span class="text-sm text-grey-500 italic">Empty</span>
+										<span class="text-sm text-fe-grey-500 italic">Empty</span>
 									</div>
 								{:else if needsReview}
 									<div
@@ -1157,7 +1157,7 @@
 										)}
 										title="Skipped until the possible duplicate is reviewed"
 									>
-										<span class="truncate text-sm text-grey-400">{value}</span>
+										<span class="truncate text-sm text-fe-grey-400">{value}</span>
 									</div>
 								{:else if ignored || excluded}
 									<div
@@ -1166,7 +1166,7 @@
 											rowBg
 										)}
 									>
-										<span class="truncate text-sm text-grey-400 line-through">
+										<span class="truncate text-sm text-fe-grey-400 line-through">
 											{fieldValue(record, field.key)}
 										</span>
 										{#if ignored && !excluded && !columnSkipped}
@@ -1181,7 +1181,7 @@
 															aria-label={`Push ${field.property} for ${record.name} again`}
 															onclick={() => skippedCells.delete(cellKey(record, field.key))}
 														>
-															<Icon name="undo" class="text-[14px] text-grey-500" />
+															<Icon name="undo" class="text-[14px] text-fe-grey-500" />
 														</Button>
 													{/snippet}
 												</Tooltip.Trigger>
@@ -1208,10 +1208,10 @@
 								{#if searching}
 									<Skeleton class="ml-1 h-3.5 w-20" />
 								{:else if excluded || needsReview}
-									<span class="px-1 text-sm text-grey-400">—</span>
+									<span class="px-1 text-sm text-fe-grey-400">—</span>
 								{:else if exists}
 									<span
-										class="truncate px-1.5 text-sm text-grey-400"
+										class="truncate px-1.5 text-sm text-fe-grey-400"
 										title={`Owned by ${crmOwner(record)} in HubSpot — owners are only assigned to newly created records`}
 									>
 										{crmOwner(record)}
@@ -1230,18 +1230,18 @@
 												<button
 													{...props}
 													type="button"
-													class="flex min-w-0 items-center gap-1 rounded-sm px-1.5 py-1 hover:bg-grey-100"
+													class="flex min-w-0 items-center gap-1 rounded-sm px-1.5 py-1 hover:bg-fe-grey-100"
 													aria-label={`Owner for ${record.name}`}
 												>
 													<span
 														class={cn(
 															'truncate text-sm',
-															owner ? 'text-grey-900' : 'text-grey-500 italic'
+															owner ? 'text-fe-grey-900' : 'text-fe-grey-500 italic'
 														)}
 													>
 														{owner ?? 'No owner'}
 													</span>
-													<Icon name="expand_more" class="shrink-0 text-[14px] text-grey-400" />
+													<Icon name="expand_more" class="shrink-0 text-[14px] text-fe-grey-400" />
 												</button>
 											{/snippet}
 										</DropdownMenu.Trigger>
@@ -1262,7 +1262,7 @@
 				</div>
 			</div>
 		{:else if step === 'preview'}
-			<p class="py-2 text-center text-sm text-grey-600">
+			<p class="py-2 text-center text-sm text-fe-grey-600">
 				{count === 1 ? `This ${entityLabel(1)} has` : `These ${entityLabel(count)} have`} no mapped fields
 				to push yet.
 			</p>
@@ -1270,7 +1270,7 @@
 
 		<Dialog.Footer>
 			{#if step === 'review'}
-				<p class="mr-auto self-center text-sm text-grey-600">
+				<p class="mr-auto self-center text-sm text-fe-grey-600">
 					{#if unresolvedCount === 0}
 						All resolved — nothing will be skipped.
 					{:else}
@@ -1288,7 +1288,7 @@
 				{#if !searching && unresolvedCount > 0}
 					<button
 						type="button"
-						class="mr-auto flex items-center gap-1.5 self-center text-sm text-grey-600 transition-colors hover:text-grey-900"
+						class="mr-auto flex items-center gap-1.5 self-center text-sm text-fe-grey-600 transition-colors hover:text-fe-grey-900"
 						onclick={() => (step = 'review')}
 					>
 						<Icon name="warning" class="text-base text-yellow-600" />

@@ -293,7 +293,7 @@
 			<!-- Header row -->
 			<div
 				class={cn(
-					'sticky left-0 z-30 flex h-10 items-center border-r border-b border-border bg-grey-50 pl-3',
+					'sticky left-0 z-30 flex h-10 items-center border-r border-b border-border bg-fe-grey-50 pl-3',
 					headerStickyTop
 				)}
 			>
@@ -308,7 +308,7 @@
 			{#each columns as column (column.key)}
 				<div
 					class={cn(
-						'sticky z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3',
+						'sticky z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-fe-grey-50 px-3',
 						headerStickyTop,
 						column.key === 'name' && ['left-22 z-30', STICKY_SHADOW],
 						column.key === 'name' && scrolledX && 'after:opacity-100'
@@ -320,18 +320,18 @@
 						>
 							<Icon name={column.icon} class="text-[14px]" />
 						</span>
-						<span class="min-w-0 flex-1 truncate text-sm text-grey-700">{column.label}</span>
+						<span class="min-w-0 flex-1 truncate text-sm text-fe-grey-700">{column.label}</span>
 						<Button
 							variant="outline"
 							size="icon-xs"
 							class="size-7"
 							aria-label={`Enrich ${column.label.toLowerCase()}`}
 						>
-							<Icon name="auto_awesome" class="text-base text-grey-600" />
+							<Icon name="auto_awesome" class="text-base text-fe-grey-600" />
 						</Button>
 					{:else}
-						<Icon name={column.icon} class="text-base text-grey-700 opacity-50" />
-						<span class="truncate text-sm text-grey-700">{column.label}</span>
+						<Icon name={column.icon} class="text-base text-fe-grey-700 opacity-50" />
+						<span class="truncate text-sm text-fe-grey-700">{column.label}</span>
 					{/if}
 				</div>
 			{/each}
@@ -342,7 +342,7 @@
 				)}
 			>
 				<Button variant="ghost" size="sm" class="px-2">
-					<Icon name="edit" class="text-base text-grey-600" />
+					<Icon name="edit" class="text-base text-fe-grey-600" />
 					Edit columns
 				</Button>
 			</div>
@@ -351,7 +351,7 @@
 			{#each pageRows as row (row.id)}
 				<div class="group/row contents">
 					<div
-						class="sticky left-0 z-10 flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-grey-50"
+						class="sticky left-0 z-10 flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-fe-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -382,7 +382,7 @@
 														aria-label={`Actions for ${row.name}`}
 														{...props}
 													>
-														<Icon name="more_horiz" class="text-base text-grey-600" />
+														<Icon name="more_horiz" class="text-base text-fe-grey-600" />
 													</Button>
 												{/snippet}
 											</DropdownMenu.Trigger>
@@ -393,7 +393,7 @@
 								<DropdownMenu.Content align="start" class="w-56">
 									<DropdownMenu.Sub>
 										<DropdownMenu.SubTrigger>
-											<Icon name="create_new_folder" class="text-grey-600" />
+											<Icon name="create_new_folder" class="text-fe-grey-600" />
 											{surface.labels.addToList}
 										</DropdownMenu.SubTrigger>
 										<DropdownMenu.SubContent class="w-64">
@@ -423,7 +423,7 @@
 											aria-label={`Open ${row.name} details`}
 											onclick={() => (detailsRow = row)}
 										>
-											<Icon name="open_in_full" class="text-sm text-grey-600" />
+											<Icon name="open_in_full" class="text-sm text-fe-grey-600" />
 										</Button>
 									{/snippet}
 								</Tooltip.Trigger>
@@ -438,26 +438,26 @@
 								<FieldValues values={state.values} />
 							{:else}
 								<span class="flex min-w-0 items-center gap-1.5">
-									<Icon name="block" class="shrink-0 text-[14px] text-grey-400" />
-									<span class="truncate text-sm text-grey-500">Not found</span>
+									<Icon name="block" class="shrink-0 text-[14px] text-fe-grey-400" />
+									<span class="truncate text-sm text-fe-grey-500">Not found</span>
 								</span>
 							{/if}
 						{/snippet}
 						{#if state.kind === 'pending'}
 							<div
 								class={cn(
-									'flex h-10 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50',
+									'flex h-10 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-fe-grey-50',
 									column.key === 'name' && ['sticky left-22 z-10', STICKY_SHADOW],
 									column.key === 'name' && scrolledX && 'after:opacity-100'
 								)}
 							>
 								<Spinner class="size-3.5 shrink-0 text-primary" />
-								<span class="truncate text-sm text-grey-600">Enriching…</span>
+								<span class="truncate text-sm text-fe-grey-600">Enriching…</span>
 							</div>
 						{:else if state.kind === 'find'}
 							<div
 								class={cn(
-									'flex h-10 min-w-0 items-center border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50',
+									'flex h-10 min-w-0 items-center border-r border-b border-border bg-white px-3 group-hover/row:bg-fe-grey-50',
 									column.key === 'name' && ['sticky left-22 z-10', STICKY_SHADOW],
 									column.key === 'name' && scrolledX && 'after:opacity-100'
 								)}
@@ -474,14 +474,14 @@
 									? cellDisplay
 									: undefined}
 								class={cn(
-									'bg-white group-hover/row:bg-grey-50',
+									'bg-white group-hover/row:bg-fe-grey-50',
 									column.key === 'name' && ['sticky left-22 z-10', STICKY_SHADOW],
 									column.key === 'name' && scrolledX && 'after:opacity-100'
 								)}
 							/>
 						{/if}
 					{/each}
-					<div class="h-10 border-b border-border bg-white group-hover/row:bg-grey-50"></div>
+					<div class="h-10 border-b border-border bg-white group-hover/row:bg-fe-grey-50"></div>
 				</div>
 			{/each}
 		</div>
@@ -489,10 +489,10 @@
 		{#if rows.length === 0}
 			{#if filtered}
 				<div class="flex flex-col items-center gap-1 py-16 text-center">
-					<p class="text-sm font-medium text-grey-900">
+					<p class="text-sm font-medium text-fe-grey-900">
 						No {entityPlural} match your filters
 					</p>
-					<p class="text-sm font-light text-grey-600">Adjust or clear the filters to see more.</p>
+					<p class="text-sm font-light text-fe-grey-600">Adjust or clear the filters to see more.</p>
 					{#if onClearFilters}
 						<Button variant="outline" size="xs" class="mt-2" onclick={onClearFilters}>
 							<Icon name="filter_list_off" class="text-[16px] opacity-60" />
@@ -502,8 +502,8 @@
 				</div>
 			{:else}
 				<div class="flex flex-col items-center gap-1 py-16 text-center">
-					<p class="text-sm font-medium text-grey-900">No {entityPlural} yet</p>
-					<p class="text-sm font-light text-grey-600">
+					<p class="text-sm font-medium text-fe-grey-900">No {entityPlural} yet</p>
+					<p class="text-sm font-light text-fe-grey-600">
 						Add {entityPlural} to see them in this table.
 					</p>
 				</div>
@@ -532,7 +532,7 @@
 		style:top={pageScroll ? `${Math.max(56, 56 + subheaderHeight - scrollTop)}px` : undefined}
 	>
 		<Button variant="ghost" size="icon-sm" aria-label="Column settings">
-			<Icon name="view_column" class="text-base text-grey-600" />
+			<Icon name="view_column" class="text-base text-fe-grey-600" />
 		</Button>
 	</div>
 
@@ -546,7 +546,7 @@
 				aria-label="Previous page"
 				onclick={() => goToPage(currentPage - 1)}
 			>
-				<Icon name="arrow_back" class="text-[16px] text-grey-800" />
+				<Icon name="arrow_back" class="text-[16px] text-fe-grey-800" />
 			</Button>
 			{#each pageNumbers as pageNumber (pageNumber)}
 				<Button
@@ -565,7 +565,7 @@
 				aria-label="Next page"
 				onclick={() => goToPage(currentPage + 1)}
 			>
-				<Icon name="arrow_forward" class="text-[16px] text-grey-800" />
+				<Icon name="arrow_forward" class="text-[16px] text-fe-grey-800" />
 			</Button>
 		</div>
 
@@ -574,8 +574,8 @@
 				{#snippet child({ props })}
 					<Button variant="outline" size="sm" class="pr-1.5 font-medium" {...props}>
 						Rows per page
-						<span class="font-medium text-grey-600">{rowsPerPage}</span>
-						<Icon name="expand_more" class="text-[16px] text-grey-800" />
+						<span class="font-medium text-fe-grey-600">{rowsPerPage}</span>
+						<Icon name="expand_more" class="text-[16px] text-fe-grey-800" />
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
@@ -584,7 +584,7 @@
 					<DropdownMenu.Item onclick={() => setRowsPerPage(option)}>
 						{option}
 						{#if option === rowsPerPage}
-							<Icon name="check" class="ml-auto text-grey-600" />
+							<Icon name="check" class="ml-auto text-fe-grey-600" />
 						{/if}
 					</DropdownMenu.Item>
 				{/each}
@@ -617,7 +617,7 @@
 						<span class="rounded-sm bg-red-100 px-1 py-px text-red-500">
 							{pendingEdit.oldValue || '(empty)'}
 						</span>
-						<Icon name="arrow_forward" class="text-[16px] text-grey-500" />
+						<Icon name="arrow_forward" class="text-[16px] text-fe-grey-500" />
 						<span class="rounded-sm bg-green-100 px-1 py-px text-green-500">
 							{pendingEdit.newValue || '(empty)'}
 						</span>
@@ -627,7 +627,7 @@
 		</AlertDialog.Header>
 		<div class="flex items-center gap-2">
 			<Checkbox id="dont-ask-edit-confirm" bind:checked={dontAskAgain} />
-			<label for="dont-ask-edit-confirm" class="text-sm text-grey-700 select-none">
+			<label for="dont-ask-edit-confirm" class="text-sm text-fe-grey-700 select-none">
 				Don't ask me again
 			</label>
 		</div>

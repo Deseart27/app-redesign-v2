@@ -67,13 +67,13 @@
 		<div class="mx-auto flex w-full max-w-[880px] flex-col gap-5 px-6 py-12">
 			<header class="flex items-center gap-3">
 				<Button variant="ghost" size="icon" aria-label="Back to enrichments" href="/v1/enrichments">
-					<Icon name="arrow_back" class="text-[18px] text-grey-700" />
+					<Icon name="arrow_back" class="text-[18px] text-fe-grey-700" />
 				</Button>
 				{#if typeOption}
 					<span class={cn('flex size-6 items-center justify-center rounded-sm', typeOption.chip)}>
 						<Icon name={typeOption.icon} class="text-[16px]" />
 					</span>
-					<h1 class="text-lg font-medium text-grey-950">{typeOption.label}</h1>
+					<h1 class="text-lg font-medium text-fe-grey-950">{typeOption.label}</h1>
 				{/if}
 
 				{#if kind === 'crm'}
@@ -82,7 +82,7 @@
 					     criteria entered so far. -->
 					<nav
 						aria-label="CRM enrichment kind"
-						class="ml-auto flex items-center gap-0.5 rounded-lg border border-border bg-grey-50 p-0.5"
+						class="ml-auto flex items-center gap-0.5 rounded-lg border border-border bg-fe-grey-50 p-0.5"
 					>
 						{#each CRM_ENRICHMENT_KINDS as option (option.kind)}
 							{@const selected = option.kind === crmKind}
@@ -93,8 +93,8 @@
 								class={cn(
 									'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
 									selected
-										? 'bg-white text-grey-950 shadow-xs'
-										: 'text-grey-600 hover:text-grey-900'
+										? 'bg-white text-fe-grey-950 shadow-xs'
+										: 'text-fe-grey-600 hover:text-fe-grey-900'
 								)}
 							>
 								<Icon name={option.icon} class="text-[14px]" />

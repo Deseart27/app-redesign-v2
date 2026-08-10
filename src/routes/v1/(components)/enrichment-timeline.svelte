@@ -143,7 +143,7 @@
 
 <section class="flex flex-col px-2 py-4">
 	{#if jobs.length === 0}
-		<p class="px-2.5 py-4 text-center text-sm text-grey-600">
+		<p class="px-2.5 py-4 text-center text-sm text-fe-grey-600">
 			No one in this list has been enriched yet.
 		</p>
 	{:else}
@@ -160,7 +160,7 @@
 								class={cn(
 									'max-w-36 rounded-full',
 									filters.owner.size > 0 &&
-										'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+										'border-fe-brand-200 bg-fe-brand-50 text-fe-brand-700 hover:bg-fe-brand-100 hover:text-fe-brand-700'
 								)}
 							>
 								<span class="truncate">{pillLabel('Owner', [...filters.owner])}</span>
@@ -194,7 +194,7 @@
 							class={cn(
 								'max-w-40 rounded-full',
 								filters.type.size > 0 &&
-									'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									'border-fe-brand-200 bg-fe-brand-50 text-fe-brand-700 hover:bg-fe-brand-100 hover:text-fe-brand-700'
 							)}
 						>
 							<span class="truncate">
@@ -244,7 +244,7 @@
 							class={cn(
 								'max-w-36 rounded-full',
 								filters.source.size > 0 &&
-									'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+									'border-fe-brand-200 bg-fe-brand-50 text-fe-brand-700 hover:bg-fe-brand-100 hover:text-fe-brand-700'
 							)}
 						>
 							<span class="truncate">
@@ -288,7 +288,7 @@
 								class={cn(
 									'max-w-36 rounded-full',
 									filters.status.size > 0 &&
-										'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 hover:text-brand-700'
+										'border-fe-brand-200 bg-fe-brand-50 text-fe-brand-700 hover:bg-fe-brand-100 hover:text-fe-brand-700'
 								)}
 							>
 								<span class="truncate">
@@ -327,7 +327,7 @@
 					aria-label="Clear filters"
 					onclick={clearFilters}
 				>
-					<Icon name="filter_list_off" class="text-[14px] text-grey-600" />
+					<Icon name="filter_list_off" class="text-[14px] text-fe-grey-600" />
 				</Button>
 			{/if} -->
 			</div>
@@ -353,7 +353,7 @@
 				<!-- The rail runs through the header and row icon chips, which sit
 				     on top of it — their centers are all 20px from the left. -->
 				<div
-					class="absolute top-4.5 bottom-6.5 left-[19.5px] w-px bg-grey-200"
+					class="absolute top-4.5 bottom-6.5 left-[19.5px] w-px bg-fe-grey-200"
 					aria-hidden="true"
 				></div>
 
@@ -367,9 +367,9 @@
 							onclick={() => openOverrides.set(group.key, !open)}
 						>
 							<span
-								class="flex size-5 shrink-0 items-center justify-center rounded-full bg-grey-100 ring-2 ring-white"
+								class="flex size-5 shrink-0 items-center justify-center rounded-full bg-fe-grey-100 ring-2 ring-white"
 							>
-								<Icon name="calendar_today" class="text-[12px] text-grey-500" />
+								<Icon name="calendar_today" class="text-[12px] text-fe-grey-500" />
 							</span>
 							<span
 								class="min-w-0 flex-1 truncate text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
@@ -378,7 +378,7 @@
 							</span>
 							{#if !open}
 								<span
-									class="flex h-5 shrink-0 items-center rounded-full border border-border bg-white px-1.5 text-xs font-medium text-grey-600 tabular-nums"
+									class="flex h-5 shrink-0 items-center rounded-full border border-border bg-white px-1.5 text-xs font-medium text-fe-grey-600 tabular-nums"
 								>
 									{group.jobs.length}
 									{group.jobs.length === 1 ? 'job' : 'jobs'}
@@ -387,7 +387,7 @@
 							<Icon
 								name="expand_more"
 								class={cn(
-									'shrink-0 text-[16px] text-grey-400 transition-transform group-hover:text-grey-600',
+									'shrink-0 text-[16px] text-fe-grey-400 transition-transform group-hover:text-fe-grey-600',
 									open && 'rotate-180'
 								)}
 							/>
@@ -400,7 +400,7 @@
 							{#if hiddenCount > 0}
 								<button
 									type="button"
-									class="mb-0.5 flex h-8 shrink-0 items-center gap-3 rounded-lg px-2.5 text-left text-xs font-medium text-grey-600 transition-colors hover:text-grey-900"
+									class="mb-0.5 flex h-8 shrink-0 items-center gap-3 rounded-lg px-2.5 text-left text-xs font-medium text-fe-grey-600 transition-colors hover:text-fe-grey-900"
 									onclick={() => {
 										if (expanded) expandedGroups.delete(group.key);
 										else expandedGroups.add(group.key);
@@ -409,7 +409,7 @@
 									<span
 										class="flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-white"
 									>
-										<Icon name={expanded ? 'remove' : 'add'} class="text-[12px] text-grey-500" />
+										<Icon name={expanded ? 'remove' : 'add'} class="text-[12px] text-fe-grey-500" />
 									</span>
 									{expanded ? 'Show less' : `Show ${hiddenCount} more`}
 								</button>

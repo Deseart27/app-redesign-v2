@@ -53,9 +53,9 @@
 					{:else}
 						<ListIcon
 							icon="folder"
-							class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+							class="size-5 rounded-[4px] border border-dashed border-fe-grey-400 text-fe-grey-500"
 						/>
-						<span class="font-normal text-grey-600">Select list</span>
+						<span class="font-normal text-fe-grey-600">Select list</span>
 					{/if}
 				</span>
 				<Icon name="expand_more" class="text-[16px] opacity-60" />

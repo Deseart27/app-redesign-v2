@@ -68,7 +68,7 @@
 			label: 'Phone number',
 			icon: 'custom-phone',
 			locked: true,
-			enrichChip: 'bg-brand-100'
+			enrichChip: 'bg-fe-brand-100'
 		},
 		{
 			key: 'workEmail',
@@ -229,7 +229,7 @@
 									aria-label={`Actions for ${name}`}
 									{...props}
 								>
-									<Icon name="more_horiz" class="text-base text-grey-600" />
+									<Icon name="more_horiz" class="text-base text-fe-grey-600" />
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
@@ -240,7 +240,7 @@
 			<DropdownMenu.Content align="start" class="w-56">
 				<DropdownMenu.Sub>
 					<DropdownMenu.SubTrigger>
-						<Icon name="playlist_add" class="text-grey-600" />
+						<Icon name="playlist_add" class="text-fe-grey-600" />
 						Add to list
 					</DropdownMenu.SubTrigger>
 					<DropdownMenu.SubContent class="w-64">
@@ -283,7 +283,7 @@
 						aria-label={`Open ${name} details`}
 						onclick={() => (detailsRow = { name })}
 					>
-						<Icon name="open_in_full" class="text-sm text-grey-600" />
+						<Icon name="open_in_full" class="text-sm text-fe-grey-600" />
 					</Button>
 				{/snippet}
 			</Tooltip.Trigger>
@@ -300,7 +300,7 @@
 	>
 		<!-- Header row -->
 		<div
-			class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-grey-50 pl-3"
+			class="sticky top-0 z-20 flex h-10 items-center border-r border-b border-border bg-fe-grey-50 pl-3"
 		>
 			<Checkbox
 				class="size-3.5 bg-white"
@@ -312,7 +312,7 @@
 		</div>
 		{#each columns as column (column.key)}
 			<div
-				class="sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-grey-50 px-3"
+				class="sticky top-0 z-20 flex h-10 items-center gap-1.5 border-r border-b border-border bg-fe-grey-50 px-3"
 			>
 				{#if 'enrichChip' in column && column.enrichChip}
 					<span
@@ -320,18 +320,18 @@
 					>
 						<Icon name={column.icon} class="text-[14px]" />
 					</span>
-					<span class="min-w-0 flex-1 truncate text-sm text-grey-700">{column.label}</span>
+					<span class="min-w-0 flex-1 truncate text-sm text-fe-grey-700">{column.label}</span>
 					<Button
 						variant="outline"
 						size="icon-xs"
 						class="size-7"
 						aria-label={`Enrich ${column.label.toLowerCase()}`}
 					>
-						<Icon name="play_arrow" class="text-[18px] text-grey-600" />
+						<Icon name="play_arrow" class="text-[18px] text-fe-grey-600" />
 					</Button>
 				{:else}
-					<Icon name={column.icon} class="text-[18px] text-grey-700 opacity-50" />
-					<span class="truncate text-sm text-grey-700">{column.label}</span>
+					<Icon name={column.icon} class="text-[18px] text-fe-grey-700 opacity-50" />
+					<span class="truncate text-sm text-fe-grey-700">{column.label}</span>
 				{/if}
 			</div>
 		{/each}
@@ -343,7 +343,7 @@
 				{@const lead = leadForSearchPerson(person.id)}
 				<div class="group/row contents">
 					<div
-						class="flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-grey-50"
+						class="flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-fe-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -357,7 +357,7 @@
 					{#each columns as column (column.key)}
 						<div
 							class={cn(
-								'flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50',
+								'flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-fe-grey-50',
 								column.key === 'name' && 'font-medium'
 							)}
 						>
@@ -365,16 +365,16 @@
 								{@const field = column.key as EnrichmentTarget}
 								{#if lead && fieldPending(lead, field)}
 									<Spinner class="size-3.5 shrink-0 text-primary" />
-									<span class="truncate text-sm text-grey-600">Enriching…</span>
+									<span class="truncate text-sm text-fe-grey-600">Enriching…</span>
 								{:else if lead && lead[field]}
 									{#if fieldAttempted(lead, field)}
 										<FieldValues values={fieldValues(lead, field)} />
 									{:else}
-										<span class="truncate text-sm text-grey-900">{lead[field]}</span>
+										<span class="truncate text-sm text-fe-grey-900">{lead[field]}</span>
 									{/if}
 								{:else if lead && fieldAttempted(lead, field)}
-									<Icon name="block" class="shrink-0 text-[14px] text-grey-400" />
-									<span class="truncate text-sm text-grey-500">Not found</span>
+									<Icon name="block" class="shrink-0 text-[14px] text-fe-grey-400" />
+									<span class="truncate text-sm text-fe-grey-500">Not found</span>
 								{:else}
 									<EnrichDropdown
 										field={column.key as EnrichField}
@@ -384,9 +384,9 @@
 								{/if}
 							{:else if column.key === 'company'}
 								<img src={company.logoUrl} alt="" class="size-4 shrink-0 rounded-sm" />
-								<span class="truncate text-sm text-grey-900">{company.name}</span>
+								<span class="truncate text-sm text-fe-grey-900">{company.name}</span>
 							{:else if column.key === 'name'}
-								<span class="truncate text-sm text-grey-950">{person.name}</span>
+								<span class="truncate text-sm text-fe-grey-950">{person.name}</span>
 								{#if lead}
 									<span title={savedTitle(lead)} class="ml-auto flex shrink-0">
 										<Tooltip.Root delayDuration={0}>
@@ -405,7 +405,7 @@
 									</span>
 								{/if}
 							{:else}
-								<span class="truncate text-sm text-grey-900">
+								<span class="truncate text-sm text-fe-grey-900">
 									{personCell(person, company, column.key)}
 								</span>
 							{/if}
@@ -417,7 +417,7 @@
 			{#each companies as company (company.id)}
 				<div class="group/row contents">
 					<div
-						class="flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-grey-50"
+						class="flex h-10 items-center border-r border-b border-border bg-white pr-1 pl-3 group-hover/row:bg-fe-grey-50"
 					>
 						<Checkbox
 							class="size-3.5"
@@ -430,13 +430,13 @@
 					</div>
 					{#each columns as column (column.key)}
 						<div
-							class="flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-grey-50"
+							class="flex h-10 min-w-0 items-center gap-1.5 border-r border-b border-border bg-white px-3 group-hover/row:bg-fe-grey-50"
 						>
 							{#if column.key === 'name'}
 								<img src={company.logoUrl} alt="" class="size-4 shrink-0 rounded-sm" />
-								<span class="truncate text-sm font-medium text-grey-950">{company.name}</span>
+								<span class="truncate text-sm font-medium text-fe-grey-950">{company.name}</span>
 							{:else}
-								<span class="truncate text-sm text-grey-900">
+								<span class="truncate text-sm text-fe-grey-900">
 									{companyCell(company, column.key)}
 								</span>
 							{/if}
@@ -449,9 +449,9 @@
 
 	{#if rowIds.length === 0}
 		<div class="flex flex-col items-center gap-1 py-16 text-center">
-			<Icon name="search_off" class="text-[24px] text-grey-500" />
-			<p class="text-sm font-medium text-grey-900">No results</p>
-			<p class="text-sm text-grey-600">Try removing some filters.</p>
+			<Icon name="search_off" class="text-[24px] text-fe-grey-500" />
+			<p class="text-sm font-medium text-fe-grey-900">No results</p>
+			<p class="text-sm text-fe-grey-600">Try removing some filters.</p>
 		</div>
 	{/if}
 </div>

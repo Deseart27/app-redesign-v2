@@ -36,7 +36,7 @@
 			{value}
 			type="text"
 			aria-label={label}
-			class="h-full w-full bg-white px-3 text-sm font-medium text-grey-900 ring-2 ring-ring outline-none ring-inset"
+			class="h-full w-full bg-white px-3 text-sm font-medium text-fe-grey-900 ring-2 ring-ring outline-none ring-inset"
 			{@attach (node: HTMLInputElement) => {
 				node.focus();
 				node.select();
@@ -69,7 +69,7 @@
 				{#if logo && value}
 					<img src={logo} alt="" class="size-4 shrink-0 rounded-xs" />
 				{/if}
-				<span class="truncate text-sm font-medium text-grey-900">{value}</span>
+				<span class="truncate text-sm font-medium text-fe-grey-900">{value}</span>
 			{/if}
 		</div>
 	{/if}

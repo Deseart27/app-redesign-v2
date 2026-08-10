@@ -155,7 +155,7 @@
 		<!-- Same "no list" placeholder as the Add to list dropdown. -->
 		<ListIcon
 			icon="folder"
-			class="size-5 rounded-[4px] border border-dashed border-grey-400 text-grey-500"
+			class="size-5 rounded-[4px] border border-dashed border-fe-grey-400 text-fe-grey-500"
 		/>
 	{/if}
 
@@ -165,30 +165,30 @@
 		     Scheduled run" for automation runs. -->
 		{#if triggerMeta}
 			<span
-				class="max-w-36 shrink-0 truncate text-sm font-medium text-grey-600"
+				class="max-w-36 shrink-0 truncate text-sm font-medium text-fe-grey-600"
 				title="Part of the {enrichmentJobName(job)} automation"
 			>
 				{enrichmentJobName(job)}
 			</span>
-			<Icon name="chevron_right" class="shrink-0 text-[14px] text-grey-500" />
-			<span class="truncate text-sm font-medium text-grey-950">
+			<Icon name="chevron_right" class="shrink-0 text-[14px] text-fe-grey-500" />
+			<span class="truncate text-sm font-medium text-fe-grey-950">
 				{triggerMeta.label}
 			</span>
 		{:else}
 			{#if jobList}
 				<span
-					class="max-w-36 shrink-0 truncate text-sm font-medium text-grey-600"
+					class="max-w-36 shrink-0 truncate text-sm font-medium text-fe-grey-600"
 					title="Started in {jobList.name}"
 				>
 					{jobList.name}
 				</span>
-				<Icon name="chevron_right" class="shrink-0 text-[14px] text-grey-500" />
+				<Icon name="chevron_right" class="shrink-0 text-[14px] text-fe-grey-500" />
 			{/if}
-			<span class="truncate text-sm font-medium text-grey-950">
+			<span class="truncate text-sm font-medium text-fe-grey-950">
 				{title}
 			</span>
 		{/if}
-		<span class="ml-0.5 shrink-0 text-xs text-grey-500">
+		<span class="ml-0.5 shrink-0 text-xs text-fe-grey-500">
 			{relativeTime(jobUpdatedAt(job))} · {job.createdBy.split(' ')[0]}
 		</span>
 	</span>
@@ -198,8 +198,8 @@
 			class="flex h-5 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
 			title="People in this enrichment"
 		>
-			<Icon name="group" class="text-[14px] text-grey-600 opacity-60" />
-			<span class="text-xs font-medium text-grey-700 tabular-nums">
+			<Icon name="group" class="text-[14px] text-fe-grey-600 opacity-60" />
+			<span class="text-xs font-medium text-fe-grey-700 tabular-nums">
 				{formatCount(stats.total)}
 			</span>
 		</span>
@@ -209,7 +209,7 @@
 				title={FIELD_META[target].label}
 			>
 				<Icon name={FIELD_META[target].icon} class="text-[12px]" />
-				<span class="text-xs font-medium text-grey-700 tabular-nums">
+				<span class="text-xs font-medium text-fe-grey-700 tabular-nums">
 					{formatCount(foundFor(stats, target))}
 				</span>
 			</span>
@@ -245,28 +245,28 @@
 					class="relative z-10 shrink-0"
 					aria-label="Job actions"
 				>
-					<Icon name="more_vert" class="text-[16px] text-grey-600" />
+					<Icon name="more_vert" class="text-[16px] text-fe-grey-600" />
 				</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="w-44">
 			<DropdownMenu.Item onclick={() => gotoJobLeads(job)}>
-				<Icon name="table_view" class="text-grey-600" />
+				<Icon name="table_view" class="text-fe-grey-600" />
 				View enrichment
 			</DropdownMenu.Item>
 			<DropdownMenu.Item disabled={job.status !== 'completed'} onclick={() => downloadCsv(job)}>
-				<Icon name="download" class="text-grey-600" />
+				<Icon name="download" class="text-fe-grey-600" />
 				Download CSV
 			</DropdownMenu.Item>
 			{#if automation}
 				<DropdownMenu.Item onclick={() => editCrmAutomation(automation.id)}>
-					<Icon name="edit" class="text-grey-600" />
+					<Icon name="edit" class="text-fe-grey-600" />
 					Edit automation
 				</DropdownMenu.Item>
 			{/if}
 			{#if job.status === 'failed'}
 				<DropdownMenu.Item onclick={() => retry(job)}>
-					<Icon name="play_arrow" class="text-grey-600" />
+					<Icon name="play_arrow" class="text-fe-grey-600" />
 					Retry
 				</DropdownMenu.Item>
 			{/if}

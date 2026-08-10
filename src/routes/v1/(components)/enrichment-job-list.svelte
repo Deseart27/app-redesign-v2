@@ -33,7 +33,7 @@
 
 	/** Field chips on the cards and rows in the tooltip, matching the table. */
 	const FIELD_META: Record<EnrichmentTarget, { icon: string; label: string; chip: string }> = {
-		mobileNumber: { icon: 'custom-phone', label: 'Phone numbers', chip: 'bg-brand-100' },
+		mobileNumber: { icon: 'custom-phone', label: 'Phone numbers', chip: 'bg-fe-brand-100' },
 		workEmail: { icon: 'custom-work_email', label: 'Work emails', chip: 'bg-pink-100' },
 		personalEmail: { icon: 'custom-personal_email', label: 'Personal emails', chip: 'bg-blue-100' }
 	};
@@ -69,7 +69,7 @@
 						})}
 						class={cn(
 							'mb-0.5 flex h-[52px] shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 text-left transition-colors',
-							selected ? 'bg-grey-100 hover:bg-grey-50' : 'hover:bg-accent',
+							selected ? 'bg-fe-grey-100 hover:bg-fe-grey-50' : 'hover:bg-accent',
 							!selected && enrichmentUi.selectedJobId && 'opacity-50'
 						)}
 					>
@@ -96,7 +96,7 @@
 						</span>
 
 						<span class="flex min-w-0 flex-1 flex-col">
-							<span class="flex items-center gap-1.5 text-sm font-medium text-grey-950">
+							<span class="flex items-center gap-1.5 text-sm font-medium text-fe-grey-950">
 								<span class="truncate">{enrichmentJobName(job)}</span>
 								{#if job.status === 'in-progress'}
 									<Spinner class="size-3 shrink-0 text-primary" />
@@ -104,7 +104,7 @@
 									<Icon name="error" class="shrink-0 text-[14px] text-red-400" />
 								{/if}
 							</span>
-							<span class="truncate text-xs text-grey-600">
+							<span class="truncate text-xs text-fe-grey-600">
 								{#if job.status === 'in-progress'}
 									Enriching… {stats.processed}/{stats.total} people
 								{:else if job.status === 'failed'}
@@ -116,7 +116,7 @@
 						</span>
 
 						{#if selected}
-							<span class="text-xs font-medium text-brand-600">Clear</span>
+							<span class="text-xs font-medium text-fe-brand-600">Clear</span>
 						{/if}
 
 						<!-- Asked-data chips, hidden for now.
@@ -137,8 +137,8 @@
 						<span
 							class="flex h-5 shrink-0 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
 						>
-							<Icon name="group" class="text-[14px] text-grey-600 opacity-60" />
-							<span class="text-xs font-medium text-grey-700 tabular-nums">
+							<Icon name="group" class="text-[14px] text-fe-grey-600 opacity-60" />
+							<span class="text-xs font-medium text-fe-grey-700 tabular-nums">
 								{formatCount(stats.total)}
 							</span>
 						</span>
@@ -149,7 +149,7 @@
 			<Tooltip.Content
 				side="left"
 				sideOffset={8}
-				class="flex w-72 flex-col items-stretch gap-3 rounded-lg border border-border bg-white p-3 text-grey-900 shadow-md"
+				class="flex w-72 flex-col items-stretch gap-3 rounded-lg border border-border bg-white p-3 text-fe-grey-900 shadow-md"
 				arrowClasses="bg-white fill-white"
 			>
 				{#if job.status === 'failed'}
@@ -159,7 +159,7 @@
 				{:else}
 					{#if job.status === 'in-progress'}
 						<div class="flex flex-col gap-1.5 border-b border-border pb-3">
-							<div class="flex items-center justify-between text-xs text-grey-600">
+							<div class="flex items-center justify-between text-xs text-fe-grey-600">
 								<span class="flex items-center gap-1.5">
 									<Spinner class="size-3 text-primary" />
 									Enriching...
@@ -187,40 +187,40 @@
 								>
 									<Icon name={FIELD_META[target].icon} class="text-[13px]" />
 								</span>
-								<span class="min-w-0 flex-1 truncate text-sm text-grey-700">
+								<span class="min-w-0 flex-1 truncate text-sm text-fe-grey-700">
 									{FIELD_META[target].label}
 								</span>
-								<span class="text-sm font-medium text-grey-900 tabular-nums">{found}</span>
+								<span class="text-sm font-medium text-fe-grey-900 tabular-nums">{found}</span>
 							</div>
 						{/each}
 					</div>
 
 					<div class="flex flex-col gap-2 border-t border-border pt-3">
 						<div class="flex items-center gap-2">
-							<Icon name="storage" class="text-[16px] text-grey-600 opacity-70" />
-							<span class="flex-1 text-sm text-grey-700">Providers checked</span>
-							<span class="text-sm font-medium text-grey-900 tabular-nums">
+							<Icon name="storage" class="text-[16px] text-fe-grey-600 opacity-70" />
+							<span class="flex-1 text-sm text-fe-grey-700">Providers checked</span>
+							<span class="text-sm font-medium text-fe-grey-900 tabular-nums">
 								{job.providersChecked}
 							</span>
 						</div>
 						<div class="flex items-center gap-2">
-							<Icon name="insights" class="text-[16px] text-grey-600 opacity-70" />
-							<span class="flex-1 text-sm text-grey-700">Success rate</span>
-							<span class="text-sm font-medium text-grey-900 tabular-nums">
+							<Icon name="insights" class="text-[16px] text-fe-grey-600 opacity-70" />
+							<span class="flex-1 text-sm text-fe-grey-700">Success rate</span>
+							<span class="text-sm font-medium text-fe-grey-900 tabular-nums">
 								{stats.processed === 0 ? '—' : percent(stats.successRate)}
 							</span>
 						</div>
 						<div class="flex items-center gap-2">
 							<Icon name="custom-credits" class="text-[16px]" />
-							<span class="flex-1 text-sm text-grey-700">Credits spent</span>
-							<span class="text-sm font-medium text-grey-900 tabular-nums">
+							<span class="flex-1 text-sm text-fe-grey-700">Credits spent</span>
+							<span class="text-sm font-medium text-fe-grey-900 tabular-nums">
 								{stats.creditsSpent.toLocaleString('en-US')}
 							</span>
 						</div>
 					</div>
 				{/if}
 
-				<div class="flex items-center gap-2 border-t border-border pt-3 text-xs text-grey-600">
+				<div class="flex items-center gap-2 border-t border-border pt-3 text-xs text-fe-grey-600">
 					<Icon name={sourceMeta(job.source).icon} class="text-[14px] opacity-70" />
 					<span class="min-w-0 flex-1 truncate">From {sourceLabel(job.source)}</span>
 					<span class="shrink-0">by {job.createdBy.split(' ')[0]}</span>

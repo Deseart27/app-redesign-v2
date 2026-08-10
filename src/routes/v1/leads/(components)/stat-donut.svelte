@@ -55,7 +55,7 @@
 		{#each segments as segment (segment.label)}
 			<div class="flex items-center gap-1.5 text-xs">
 				<span class="size-1.5 shrink-0 rounded-full" style:background-color={segment.color}></span>
-				<span class="min-w-0 truncate text-grey-600">{segment.label}</span>
+				<span class="min-w-0 truncate text-fe-grey-600">{segment.label}</span>
 				<span class="font-medium text-foreground tabular-nums">{formatCount(segment.count)}</span>
 			</div>
 		{/each}

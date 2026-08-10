@@ -22,7 +22,7 @@ export const Swatch = ({ label, value, style }) => (
 
 Shadow tokens are defined in `src/routes/layout.css` and exposed as the Tailwind `shadow-*` utilities. They are soft, downward shadows with a slight negative spread: all levels share the same base offset (`0px 3px 4px -3px`) and only grow the secondary layer.
 
-<div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap', margin: '24px 0', padding: '24px', background: 'var(--grey-50)', borderRadius: '12px' }}>
+<div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap', margin: '24px 0', padding: '24px', background: 'var(--fe-grey-50)', borderRadius: '12px' }}>
   <Swatch label="shadow-xs" value="--shadow-xs" style={{ boxShadow: 'var(--shadow-xs)' }} />
   <Swatch label="shadow-sm" value="--shadow-sm" style={{ boxShadow: 'var(--shadow-sm)' }} />
   <Swatch label="shadow-md" value="--shadow-md" style={{ boxShadow: 'var(--shadow-md)' }} />

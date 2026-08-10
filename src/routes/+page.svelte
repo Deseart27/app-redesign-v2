@@ -31,7 +31,7 @@
 		<header class="flex flex-col items-center gap-4 text-center">
 			<img src={logo} alt="FullEnrich" class="size-10" />
 			<div class="flex flex-col gap-1.5">
-				<h1 class="text-2xl font-semibold text-grey-900">FullEnrich v2 Prototype</h1>
+				<h1 class="text-2xl font-semibold text-fe-grey-900">FullEnrich v2 Prototype</h1>
 				<p class="font-light text-muted-foreground">Pick how you want to start your session.</p>
 			</div>
 		</header>
@@ -41,19 +41,19 @@
 				<button
 					type="button"
 					onclick={() => open(option.value)}
-					class="group flex cursor-pointer flex-col gap-3 rounded-xl border bg-white p-4 text-left shadow-2xs transition-colors hover:border-brand-300 hover:bg-brand-50/50"
+					class="group flex cursor-pointer flex-col gap-3 rounded-xl border bg-white p-4 text-left shadow-2xs transition-colors hover:border-fe-brand-300 hover:bg-fe-brand-50/50"
 				>
 					<span
-						class="flex size-8 items-center justify-center rounded-lg bg-grey-100 text-grey-600 transition-colors group-hover:bg-brand-100 group-hover:text-brand-700"
+						class="flex size-8 items-center justify-center rounded-lg bg-fe-grey-100 text-fe-grey-600 transition-colors group-hover:bg-fe-brand-100 group-hover:text-fe-brand-700"
 					>
 						<Icon name={option.icon} class="text-[18px]" />
 					</span>
 					<span class="flex flex-col gap-1">
-						<span class="flex items-center gap-1.5 text-sm font-medium text-grey-900">
+						<span class="flex items-center gap-1.5 text-sm font-medium text-fe-grey-900">
 							{option.title}
 							<Icon
 								name="arrow_forward"
-								class="text-[16px] text-grey-500 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700"
+								class="text-[16px] text-fe-grey-500 transition-transform group-hover:translate-x-0.5 group-hover:text-fe-brand-700"
 							/>
 						</span>
 						<span class="text-sm leading-snug font-normal text-muted-foreground">

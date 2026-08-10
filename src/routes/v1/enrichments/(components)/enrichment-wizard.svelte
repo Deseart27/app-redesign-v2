@@ -93,7 +93,7 @@
 			label: 'Contact enrichment',
 			description: 'Find mobile numbers and emails for a list of people.',
 			icon: 'auto_awesome',
-			chip: 'bg-brand-100'
+			chip: 'bg-fe-brand-100'
 		},
 		{
 			kind: 'reverse-lookup',
@@ -350,7 +350,7 @@
 							<!-- Completed steps navigate back — entered data is kept. -->
 							<button
 								type="button"
-								class="cursor-pointer text-grey-700 transition-colors hover:text-foreground"
+								class="cursor-pointer text-fe-grey-700 transition-colors hover:text-foreground"
 								onclick={() => (step = candidate)}
 							>
 								{STEP_LABELS[candidate]}
@@ -364,7 +364,7 @@
 		</Breadcrumb.Root>
 		{#if onExit}
 			<Button variant="ghost" size="icon-sm" aria-label="Cancel enrichment" onclick={onExit}>
-				<Icon name="close" class="text-[18px] text-grey-600" />
+				<Icon name="close" class="text-[18px] text-fe-grey-600" />
 			</Button>
 		{/if}
 	</header>
@@ -372,7 +372,7 @@
 	<div class="flex flex-1 flex-col gap-6 overflow-y-auto p-5">
 		{#if step === 'type'}
 			<div class="flex flex-col gap-3">
-				<h2 class="text-sm font-medium text-grey-900">What do you want to enrich?</h2>
+				<h2 class="text-sm font-medium text-fe-grey-900">What do you want to enrich?</h2>
 				{#each TYPE_CARDS as card (card.kind)}
 					{@const disabled = card.kind === 'crm'}
 					<button
@@ -382,7 +382,7 @@
 							'flex items-center gap-3 rounded-lg border border-border p-4 text-left transition-colors',
 							disabled
 								? 'cursor-not-allowed opacity-60'
-								: 'cursor-pointer hover:border-grey-400 hover:bg-grey-50'
+								: 'cursor-pointer hover:border-fe-grey-400 hover:bg-fe-grey-50'
 						)}
 						onclick={() => {
 							if (!disabled) chooseKind(card.kind as WizardKind);
@@ -394,36 +394,36 @@
 							<Icon name={card.icon} class="text-[18px]" />
 						</span>
 						<span class="flex min-w-0 flex-col">
-							<span class="flex items-center gap-2 text-sm font-medium text-grey-950">
+							<span class="flex items-center gap-2 text-sm font-medium text-fe-grey-950">
 								{card.label}
 								{#if disabled}
 									<Badge size="sm" variant="muted">Coming soon</Badge>
 								{/if}
 							</span>
-							<span class="text-sm text-grey-600">{card.description}</span>
+							<span class="text-sm text-fe-grey-600">{card.description}</span>
 						</span>
 						{#if !disabled}
-							<Icon name="chevron_right" class="ml-auto text-[18px] text-grey-400" />
+							<Icon name="chevron_right" class="ml-auto text-[18px] text-fe-grey-400" />
 						{/if}
 					</button>
 				{/each}
 			</div>
 		{:else if step === 'input'}
 			<div class="flex flex-col gap-4">
-				<!-- <h2 class="text-sm font-medium text-grey-900">
+				<!-- <h2 class="text-sm font-medium text-fe-grey-900">
 					{kind === 'reverse-lookup' ? 'Emails to look up' : 'People to enrich'}
 				</h2> -->
 
 				<!-- Manual / CSV toggle -->
-				<div class="flex w-fit items-center gap-1 rounded-lg bg-grey-100 p-1">
+				<div class="flex w-fit items-center gap-1 rounded-lg bg-fe-grey-100 p-1">
 					{#each [{ id: 'manual', label: 'Enter manually', icon: 'edit' }, { id: 'csv', label: 'CSV or XSLX file', icon: 'upload_file' }] as mode (mode.id)}
 						<button
 							type="button"
 							class={cn(
 								'flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm transition-colors',
 								inputMode === mode.id
-									? 'bg-white font-medium text-grey-950 shadow-xs'
-									: 'text-grey-600 hover:text-grey-900'
+									? 'bg-white font-medium text-fe-grey-950 shadow-xs'
+									: 'text-fe-grey-600 hover:text-fe-grey-900'
 							)}
 							onclick={() => (inputMode = mode.id as 'manual' | 'csv')}
 						>
@@ -446,7 +446,7 @@
 										disabled={emails.length === 1}
 										onclick={() => emails.splice(index, 1)}
 									>
-										<Icon name="remove" class="text-[16px] text-grey-600" />
+										<Icon name="remove" class="text-[16px] text-fe-grey-600" />
 									</Button>
 								</div>
 							{/each}
@@ -457,10 +457,10 @@
 						</div>
 					{:else}
 						<div class="flex flex-col gap-2">
-							<div class="grid grid-cols-[1fr_1fr_32px] gap-2 px-1 text-xs text-grey-600">
+							<div class="grid grid-cols-[1fr_1fr_32px] gap-2 px-1 text-xs text-fe-grey-600">
 								<span> Name or LinkedIn URL </span>
 								<span>
-									Company <span class="text-grey-500">· optional for LinkedIn URLs</span>
+									Company <span class="text-fe-grey-500">· optional for LinkedIn URLs</span>
 								</span>
 								<span></span>
 							</div>
@@ -496,7 +496,7 @@
 										disabled={people.length === 1}
 										onclick={() => people.splice(index, 1)}
 									>
-										<Icon name="remove" class="text-[16px] text-grey-600" />
+										<Icon name="remove" class="text-[16px] text-fe-grey-600" />
 									</Button>
 								</div>
 							{/each}
@@ -513,18 +513,18 @@
 					{/if}
 				{:else}
 					<label
-						class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-grey-300 px-4 py-20 text-center transition-colors hover:border-grey-400 hover:bg-grey-50"
+						class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-fe-grey-300 px-4 py-20 text-center transition-colors hover:border-fe-grey-400 hover:bg-fe-grey-50"
 					>
-						<Icon name="upload_file" class="text-[24px] text-grey-500" />
-						<span class="text-sm font-medium text-grey-900">
+						<Icon name="upload_file" class="text-[24px] text-fe-grey-500" />
+						<span class="text-sm font-medium text-fe-grey-900">
 							{csv ? csv.fileName : 'Choose a CSV or XSLX file'}
 						</span>
 						{#if csv}
-							<span class="text-xs text-grey-600">
+							<span class="text-xs text-fe-grey-600">
 								{csv.rows.length} rows — pick another file to replace it
 							</span>
 						{:else}
-							<span class="text-xs text-grey-600">
+							<span class="text-xs text-fe-grey-600">
 								Your file must contain columns for name and company, and/or LinkedIn URL.
 							</span>
 						{/if}
@@ -543,8 +543,8 @@
 		{:else if step === 'mapping' && csv}
 			<div class="flex flex-col gap-6">
 				<div class="space-y-0.5">
-					<h2 class="text-base font-medium text-grey-900">Map your columns</h2>
-					<p class="text-sm font-light text-grey-600">
+					<h2 class="text-base font-medium text-fe-grey-900">Map your columns</h2>
+					<p class="text-sm font-light text-fe-grey-600">
 						Tell us which column of “{csv.fileName}” holds what.
 					</p>
 				</div>
@@ -552,7 +552,7 @@
 				<div class="flex flex-col gap-2">
 					{#each MAP_FIELDS[kind] as field (field.id)}
 						<div class="grid grid-cols-[140px_1fr] items-center gap-3">
-							<span class="text-sm text-grey-900">{field.label}</span>
+							<span class="text-sm text-fe-grey-900">{field.label}</span>
 							<select
 								bind:value={mapping[field.id]}
 								class="h-8 w-full cursor-pointer rounded-md border border-border bg-white px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/50"
@@ -567,7 +567,7 @@
 				</div>
 
 				{#if !mappingValid}
-					<p class="text-sm text-grey-600">
+					<p class="text-sm text-fe-grey-600">
 						{kind === 'reverse-lookup'
 							? 'Map the Email column to continue.'
 							: 'Map a Full name column — or both First name and Last name — to continue.'}
@@ -577,7 +577,7 @@
 				<!-- Preview of what will actually be submitted -->
 				{#if mappingValid && inputCount > 0}
 					<div class="overflow-hidden rounded-lg border border-border">
-						<div class="border-b border-border bg-grey-50 px-3 py-1.5 text-xs text-grey-600">
+						<div class="border-b border-border bg-fe-grey-50 px-3 py-1.5 text-xs text-fe-grey-600">
 							Preview — {inputCount}
 							{kind === 'reverse-lookup'
 								? inputCount === 1
@@ -590,7 +590,7 @@
 						{#if kind === 'reverse-lookup'}
 							{#each csvEmails.slice(0, 3) as email, index (index)}
 								<div
-									class="border-b border-grey-100 px-3 py-1.5 text-sm text-grey-900 last:border-b-0"
+									class="border-b border-fe-grey-100 px-3 py-1.5 text-sm text-fe-grey-900 last:border-b-0"
 								>
 									{email}
 								</div>
@@ -598,14 +598,14 @@
 						{:else}
 							{#each csvPeople.slice(0, 3) as person, index (index)}
 								<div
-									class="flex items-center gap-2 border-b border-grey-100 px-3 py-1.5 text-sm last:border-b-0"
+									class="flex items-center gap-2 border-b border-fe-grey-100 px-3 py-1.5 text-sm last:border-b-0"
 								>
-									<span class="font-medium text-grey-900">{person.name}</span>
+									<span class="font-medium text-fe-grey-900">{person.name}</span>
 									{#if person.company}
-										<span class="text-grey-600">· {person.company}</span>
+										<span class="text-fe-grey-600">· {person.company}</span>
 									{/if}
 									{#if person.jobTitle}
-										<span class="text-grey-600">· {person.jobTitle}</span>
+										<span class="text-fe-grey-600">· {person.jobTitle}</span>
 									{/if}
 								</div>
 							{/each}
@@ -616,7 +616,7 @@
 		{:else if step === 'configure'}
 			<div class="flex flex-col gap-5">
 				<div class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-grey-900">Enrichment data</h2>
+					<h2 class="text-sm font-medium text-fe-grey-900">Enrichment data</h2>
 					<div class="flex flex-col overflow-hidden rounded-lg border border-border">
 						{#if kind === 'reverse-lookup'}
 							<!-- The input email itself, always part of the job -->
@@ -624,7 +624,7 @@
 								<span class="flex size-5 items-center justify-center rounded-[4px] bg-pink-100">
 									<Icon name="custom-work_email" class="text-[14px]" />
 								</span>
-								<span class="text-sm text-grey-950">Work email &amp; identity</span>
+								<span class="text-sm text-fe-grey-950">Work email &amp; identity</span>
 								<!-- No per-row cost on input fields — the lookup's base credit
 								     is folded into the footer total. -->
 								<Badge size="sm" variant="muted" class="ml-auto">Input</Badge>
@@ -634,7 +634,7 @@
 							{@const checked = checkedFields.has(field.key)}
 							<button
 								type="button"
-								class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-grey-50"
+								class="flex h-10 cursor-pointer items-center gap-2.5 border-b border-border px-3 transition-colors last:border-b-0 hover:bg-fe-grey-50"
 								onclick={() => toggleField(field.key)}
 							>
 								<span
@@ -646,8 +646,8 @@
 								>
 									<Icon name={field.icon} class="text-[14px]" />
 								</span>
-								<span class="text-sm text-grey-950">{field.label}</span>
-								<span class="ml-auto text-xs text-grey-600 tabular-nums">
+								<span class="text-sm text-fe-grey-950">{field.label}</span>
+								<span class="ml-auto text-xs text-fe-grey-600 tabular-nums">
 									{field.credits}
 									{field.credits === 1 ? 'credit' : 'credits'}
 								</span>
@@ -663,8 +663,8 @@
 				</div>
 
 				<div class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-grey-900">
-						Add to list <span class="font-normal text-grey-600">· optional</span>
+					<h2 class="text-sm font-medium text-fe-grey-900">
+						Add to list <span class="font-normal text-fe-grey-600">· optional</span>
 					</h2>
 					<ListSelect bind:selectedListId bind:draft />
 				</div>
@@ -683,7 +683,7 @@
 			)}
 		>
 			{#if step === 'configure'}
-				<span class="text-sm text-grey-900">
+				<span class="text-sm text-fe-grey-900">
 					{inputCount}
 					{inputCount === 1 ? 'person' : 'people'}
 				</span>
@@ -707,8 +707,8 @@
 						Continue
 					</Button>
 				{:else if step === 'configure'}
-					<span class="flex items-center gap-1 text-sm text-grey-900">
-						<Icon name="custom-credits" class="text-[14px] text-credits-800" />
+					<span class="flex items-center gap-1 text-sm text-fe-grey-900">
+						<Icon name="custom-credits" class="text-[14px] text-fe-credits-800" />
 						<span class="tabular-nums">up to {creditsPerPerson * inputCount}</span>
 						credits
 					</span>

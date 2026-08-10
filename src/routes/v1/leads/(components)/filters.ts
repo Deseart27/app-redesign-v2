@@ -78,16 +78,16 @@ const EMAIL_STATUS_OPTIONS: StatusOption[] = [
 	{ value: 'catch-all', label: 'Catch-all', icon: 'help', iconClass: 'text-yellow-500' },
 	{ value: 'invalid', label: 'Invalid', icon: 'cancel', iconClass: 'text-red-400' },
 	{ value: 'in-progress', label: 'In progress', icon: 'refresh', iconClass: 'text-primary' },
-	{ value: 'not-found', label: 'Not found', icon: 'block', iconClass: 'text-grey-400' },
-	{ value: 'not-enriched', label: 'Not enriched', icon: 'auto_awesome', iconClass: 'text-grey-400' }
+	{ value: 'not-found', label: 'Not found', icon: 'block', iconClass: 'text-fe-grey-400' },
+	{ value: 'not-enriched', label: 'Not enriched', icon: 'auto_awesome', iconClass: 'text-fe-grey-400' }
 ];
 
 const PHONE_STATUS_OPTIONS: StatusOption[] = [
 	{ value: 'mobile', label: 'Mobile', icon: 'check_circle', iconClass: 'text-green-500' },
 	{ value: 'landline', label: 'Landline', icon: 'warning', iconClass: 'text-yellow-500' },
 	{ value: 'in-progress', label: 'In progress', icon: 'refresh', iconClass: 'text-primary' },
-	{ value: 'not-found', label: 'Not found', icon: 'block', iconClass: 'text-grey-400' },
-	{ value: 'not-enriched', label: 'Not enriched', icon: 'auto_awesome', iconClass: 'text-grey-400' }
+	{ value: 'not-found', label: 'Not found', icon: 'block', iconClass: 'text-fe-grey-400' },
+	{ value: 'not-enriched', label: 'Not enriched', icon: 'auto_awesome', iconClass: 'text-fe-grey-400' }
 ];
 
 export function statusOptionsFor(key: string): StatusOption[] {

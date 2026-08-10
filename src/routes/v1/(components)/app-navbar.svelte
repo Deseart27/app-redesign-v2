@@ -86,7 +86,7 @@
 			     first — hidden (divider included) unless the prototype's CRM
 			     tab setting turns them on. -->
 			{#if prototypeSettings.crmTab === 'shown'}
-				<div class="mx-2 h-5 w-px shrink-0 bg-grey-400"></div>
+				<div class="mx-2 h-5 w-px shrink-0 bg-fe-grey-400"></div>
 				{#each INTEGRATION_NAV_ITEMS as item (item.href)}
 					{@render navTab(item, true)}
 				{/each}
@@ -102,11 +102,11 @@
 			<Icon name="add" class="text-[16px] opacity-60" />
 			New enrichment
 		</Button>
-		<div class="mx-1 h-6 w-px bg-grey-400"></div>
+		<div class="mx-1 h-6 w-px bg-fe-grey-400"></div>
 		<Badge
 			variant="yellow"
 			size="lg"
-			class="gap-1.5 border-credits-200 bg-credits-50 pr-2.5 pl-2 text-sm text-credits-900"
+			class="gap-1.5 border-fe-credits-200 bg-fe-credits-50 pr-2.5 pl-2 text-sm text-fe-credits-900"
 		>
 			<Icon name="custom-credits" class="text-[16px]" />
 			<span class="flex items-center gap-0.5 font-medium">
