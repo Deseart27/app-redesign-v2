@@ -67,7 +67,7 @@
 				{@render display()}
 			{:else}
 				{#if logo && value}
-					<img src={logo} alt="" class="size-4 shrink-0 rounded-sm" />
+					<img src={logo} alt="" class="size-4 shrink-0 rounded-xs" />
 				{/if}
 				<span class="truncate text-sm font-medium text-grey-900">{value}</span>
 			{/if}
