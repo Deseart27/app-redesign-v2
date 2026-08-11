@@ -19,7 +19,6 @@
 		type EnrichmentJob
 	} from '$lib/data/contacts.svelte';
 	import { sourceMeta } from '../../(components)/enrichment-sources';
-	import { enrichmentUi } from '../../(components)/enrichments-state.svelte';
 	import ListMembershipMenu from '../../leads/(components)/list-membership-menu.svelte';
 	import PeopleTable from '../../leads/(components)/people-table.svelte';
 	import EnrichmentDetailsSidebar from '../(components)/enrichment-details-sidebar.svelte';
@@ -30,22 +29,10 @@
 
 	let addToListOpen = $state(false);
 
-	// The URL owns the selection here, but the timeline and details sidebar
-	// read the shared state — adopt the param (before effects, so the
-	// state→URL effect below sees them equal on mount) and on navigation.
-	enrichmentUi.selectedJobId = page.params.jobId ?? null;
-	$effect(() => {
-		enrichmentUi.selectedJobId = page.params.jobId ?? null;
-	});
-
-	// Timeline rows toggle the shared state; follow with navigation. Clearing
-	// the selection goes back to the enrichments home.
-	$effect(() => {
-		const target = enrichmentUi.selectedJobId;
-		if (target !== page.params.jobId) {
-			goto(target ? `/v1/enrichments/${target}` : '/v1/enrichments');
-		}
-	});
+	// The timeline and details sidebar read the selection from the shared
+	// state, which resolves it from this page's route param — no syncing
+	// needed. Timeline row clicks navigate between job pages (see
+	// toggleJobFilter).
 
 	// Unknown job id (bad deep link) — back to the home view.
 	$effect(() => {
