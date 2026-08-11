@@ -80,8 +80,8 @@
 >
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
-			<Button variant="outline" size="sm" {disabled} {...props}>
-				<Icon name="playlist_add" class="text-base text-fe-grey-600" />
+			<Button variant="ghost" size="sm" {disabled} {...props}>
+				<Icon name="add" class="text-base text-fe-grey-600" />
 				Add to list
 				{#if selected.size > 0}
 					<span class="font-normal text-fe-grey-600 tabular-nums">{selected.size}</span>

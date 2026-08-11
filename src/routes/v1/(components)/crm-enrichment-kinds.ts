@@ -1,4 +1,5 @@
 import type { CrmTrigger } from '$lib/data/contacts.svelte';
+import { typeChip } from './prototype-settings.svelte';
 
 /**
  * The three ways a CRM enrichment can run. Shared vocabulary for the CRM
@@ -17,21 +18,27 @@ export const CRM_ENRICHMENT_KINDS: Array<{
 	{
 		kind: 'one-shot',
 		icon: 'send',
-		chip: 'bg-fe-brand-100 text-fe-brand-600',
+		get chip() {
+			return typeChip('bg-fe-brand-100 text-fe-brand-600');
+		},
 		title: 'New one-shot enrichment',
 		description: 'Enrich the CRM contacts matching a set of criteria, right now.'
 	},
 	{
 		kind: 'scheduled',
 		icon: 'event',
-		chip: 'bg-blue-100 text-blue-600',
+		get chip() {
+			return typeChip('bg-blue-100 text-blue-600');
+		},
 		title: 'New scheduled enrichment',
 		description: 'Enrich the contacts matching your criteria on a schedule (e.g, every day at 8pm).'
 	},
 	{
 		kind: 'automatic',
 		icon: 'auto_mode',
-		chip: 'bg-green-100 text-green-600',
+		get chip() {
+			return typeChip('bg-green-100 text-green-600');
+		},
 		title: 'New automatic enrichment',
 		description: 'Enrich contacts as soon as they match your criteria.'
 	}
@@ -51,12 +58,16 @@ export function crmKindMeta(kind: CrmEnrichmentKind) {
 export const CRM_TRIGGER_META: Record<CrmTrigger, { icon: string; chip: string; label: string }> = {
 	scheduled: {
 		icon: 'event',
-		chip: 'bg-blue-100 text-blue-600',
+		get chip() {
+			return typeChip('bg-blue-100 text-blue-600');
+		},
 		label: 'Scheduled run'
 	},
 	automatic: {
 		icon: 'auto_mode',
-		chip: 'bg-green-100 text-green-600',
+		get chip() {
+			return typeChip('bg-green-100 text-green-600');
+		},
 		label: 'Automatic run'
 	}
 };

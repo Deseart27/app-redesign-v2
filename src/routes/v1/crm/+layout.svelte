@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import * as Resizable from '$lib/components/ui/resizable';
 	import { enrichmentUi } from '../(components)/enrichments-state.svelte';
 	import { prototypeSettings } from '../(components)/prototype-settings.svelte';
 	import EnrichmentsSidebar from '../leads/(components)/enrichments-sidebar.svelte';
+	import { crmFiltersUi } from '../leads/(components)/filters-state.svelte';
 	import ListsSidebar from '../leads/(components)/lists-sidebar.svelte';
 	import { CRM_SURFACE, provideSurface } from '../leads/(components)/surface';
 
@@ -14,26 +15,16 @@
 	// data — same components, different surface.
 	provideSurface(CRM_SURFACE);
 
-	// The job filter is mirrored in the URL as ?job= so filtered views are
-	// shareable and survive a refresh. Adopt a deep link before effects run…
-	const initialJob = page.url.searchParams.get('job');
-	if (initialJob) enrichmentUi.selectedJobId = initialJob;
-
-	// …restore whichever filter a history entry had on back/forward…
+	// The job filter needs no syncing here: it lives in the URL as ?job=
+	// (see enrichmentUi), so navigating to another scope drops it on its
+	// own. Column filters do need help — they describe the view they were
+	// built on, so landing on a different scope (another list, All
+	// contacts/accounts) starts them fresh.
 	afterNavigate((navigation) => {
-		if (navigation.type === 'popstate') {
-			enrichmentUi.selectedJobId = page.url.searchParams.get('job');
+		if (navigation.from && navigation.from.url.pathname !== navigation.to?.url.pathname) {
+			crmFiltersUi.people.length = 0;
+			crmFiltersUi.company.length = 0;
 		}
-	});
-
-	// …and mirror filter changes (timeline clicks, "Clear") back into the URL.
-	$effect(() => {
-		const jobId = enrichmentUi.selectedJobId;
-		if (jobId === page.url.searchParams.get('job')) return;
-		const url = new URL(page.url.href);
-		if (jobId) url.searchParams.set('job', jobId);
-		else url.searchParams.delete('job');
-		goto(url, { replaceState: true, keepFocus: true, noScroll: true });
 	});
 
 	// Enrichment jobs are people-only for now, so the panel hides on accounts.

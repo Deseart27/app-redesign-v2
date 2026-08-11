@@ -40,7 +40,7 @@ export const SOURCE_META: Record<string, { icon: string; chip: string }> = {
 	Manual: { icon: 'edit', chip: 'bg-pink-100 text-pink-500' },
 	'CSV upload': { icon: 'upload_file', chip: 'bg-green-100 text-green-600' },
 	Search: { icon: 'search', chip: 'bg-blue-100 text-blue-500' },
-	API: { icon: 'code', chip: 'bg-fe-grey-900 text-white' },
+	API: { icon: 'code', chip: 'bg-fe-grey-100 text-fe-grey-700' },
 	Zapier: { icon: 'custom-zapier', chip: 'bg-orange-100' },
 	Make: { icon: 'custom-make', chip: 'bg-purple-100' },
 	n8n: { icon: 'custom-n8n', chip: 'bg-pink-100' },

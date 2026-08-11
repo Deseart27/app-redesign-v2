@@ -8,11 +8,13 @@
 		ENRICHMENT_FLOWS,
 		NAV_DESIGNS,
 		prototypeSettings,
+		TYPE_CHIP_STYLES,
 		type CrmDesign,
 		type CrmTabMode,
 		type EnrichmentDesign,
 		type EnrichmentFlow,
-		type NavDesign
+		type NavDesign,
+		type TypeChipStyle
 	} from './prototype-settings.svelte';
 
 	let open = $state(false);
@@ -66,6 +68,13 @@
 			options: ENRICHMENT_FLOWS,
 			active: () => prototypeSettings.enrichmentFlow,
 			select: (id) => prototypeSettings.setEnrichmentFlow(id as EnrichmentFlow)
+		},
+		{
+			section: 'Enrichments',
+			subgroup: 'Type colors',
+			options: TYPE_CHIP_STYLES,
+			active: () => prototypeSettings.typeChipStyle,
+			select: (id) => prototypeSettings.setTypeChipStyle(id as TypeChipStyle)
 		},
 		{
 			section: 'Lists',

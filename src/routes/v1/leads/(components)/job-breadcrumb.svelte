@@ -96,7 +96,9 @@
 	</DropdownMenu.Root>
 {:else}
 	<span class="flex min-w-0 items-center gap-2 px-1 text-lg font-medium text-fe-grey-900">
-		<span class="truncate">{job ? enrichmentJobName(job) : 'Enrichment'}</span>
+		<span class="max-w-60 truncate" title={job ? enrichmentJobName(job) : undefined}
+			>{job ? enrichmentJobName(job) : 'Enrichment'}</span
+		>
 		<span class="font-normal text-fe-grey-600 tabular-nums">{count}</span>
 	</span>
 {/if}

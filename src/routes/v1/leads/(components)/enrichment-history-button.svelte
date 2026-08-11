@@ -73,7 +73,7 @@
 			<EnrichmentFilterButton {jobs} {filters} />
 		</div>
 		<div class="max-h-[min(560px,60vh)] overflow-y-auto">
-			<EnrichmentTimeline {jobs} {filters} showFilterBar={false} />
+			<EnrichmentTimeline {jobs} {filters} showFilterBar={false} class="pt-1.5" />
 		</div>
 	</Popover.Content>
 </Popover.Root>

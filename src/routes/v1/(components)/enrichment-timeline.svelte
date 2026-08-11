@@ -17,11 +17,13 @@
 		// Callers can lift the filter state out (e.g. into a header button)
 		// and hide the inline pill row.
 		filters = new EnrichmentFilters(),
-		showFilterBar = true
+		showFilterBar = true,
+		class: className
 	}: {
 		jobs: EnrichmentJob[];
 		filters?: EnrichmentFilters;
 		showFilterBar?: boolean;
+		class?: string;
 	} = $props();
 
 	// --- Filters ------------------------------------------------------------
@@ -141,7 +143,7 @@
 	});
 </script>
 
-<section class="flex flex-col px-2 py-4">
+<section class={cn('flex flex-col px-2 py-4', className)}>
 	{#if jobs.length === 0}
 		<p class="px-2.5 py-4 text-center text-sm text-fe-grey-600">
 			No one in this list has been enriched yet.

@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { page } from '$app/state';
 	import { CRM_ENRICHMENT_KINDS, type CrmEnrichmentKind } from './crm-enrichment-kinds';
-	import { prototypeSettings } from './prototype-settings.svelte';
+	import { prototypeSettings, typeChip } from './prototype-settings.svelte';
 
 	/**
 	 * Starter cards — shared by the dialog's sidebar and the enrichments
@@ -19,7 +19,9 @@
 		{
 			kind: 'contact-info',
 			icon: 'send',
-			chip: 'bg-fe-brand-100 text-fe-brand-600',
+			get chip() {
+				return typeChip('bg-fe-brand-100 text-fe-brand-600');
+			},
 			type: 'Contact enrichment',
 			title: 'Enrich emails and phone numbers',
 			description:
@@ -29,7 +31,9 @@
 		{
 			kind: 'reverse-lookup',
 			icon: 'person_search',
-			chip: 'bg-pink-100 text-pink-500',
+			get chip() {
+				return typeChip('bg-pink-100 text-pink-500');
+			},
 			type: 'Reverse email lookup',
 			title: 'Enrich B2B profiles behind emails',
 			description:
@@ -39,7 +43,9 @@
 		{
 			kind: 'crm',
 			icon: 'folder_shared',
-			chip: 'bg-orange-100 text-orange-500',
+			get chip() {
+				return typeChip('bg-orange-100 text-orange-500');
+			},
 			type: 'CRM enrichment',
 			title: 'Enrich CRM',
 			description:

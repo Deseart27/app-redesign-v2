@@ -16,8 +16,8 @@
 		type EnrichmentType
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-	import { sourceGroupsFor, sourceLabel } from '../../(components)/enrichment-sources';
-	import { TYPE_OPTIONS } from '../../(components)/enrichment-types';
+	import { sourceGroupsFor, sourceLabel, sourceMeta } from '../../(components)/enrichment-sources';
+	import { jobMatchesType, TYPE_OPTIONS } from '../../(components)/enrichment-types';
 	import ListIcon from '../../(components)/list-icon.svelte';
 	import {
 		CARD_ACTIONS,
@@ -100,7 +100,8 @@
 					(ownerFilter.size === 0 || ownerFilter.has(job.createdBy)) &&
 					(listFilter.size === 0 || listFilter.has(job.listId ?? NO_LIST)) &&
 					(sourceFilter.size === 0 || sourceFilter.has(job.source)) &&
-					(typeFilter.size === 0 || typeFilter.has(job.type)) &&
+					(typeFilter.size === 0 ||
+						[...typeFilter].some((type) => jobMatchesType(job, type))) &&
 					(statusFilter.size === 0 || statusFilter.has(job.status))
 			)
 			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
@@ -323,14 +324,28 @@
 									<DropdownMenu.Label>{group.label}</DropdownMenu.Label>
 								{/if}
 								{#each group.options as option (option.value)}
+									{@const checked = sourceFilter.has(option.value)}
 									<DropdownMenu.CheckboxItem
-										checked={sourceFilter.has(option.value)}
+										{checked}
 										closeOnSelect={false}
 										onCheckedChange={(checked) => {
 											if (checked) sourceFilter.add(option.value);
 											else sourceFilter.delete(option.value);
 										}}
 									>
+										<!-- data-color-lock keeps the item's focus style from recoloring
+										     the chip; unselected sources sit greyed until picked, like the
+										     enrichment-data fields in the wizard. -->
+										<span
+											data-color-lock
+											class={cn(
+												'flex size-5 shrink-0 items-center justify-center rounded-[4px] transition-all',
+												sourceMeta(option.value).chip,
+												!checked && 'opacity-40 grayscale'
+											)}
+										>
+											<Icon name={sourceMeta(option.value).icon} class="text-[14px]" />
+										</span>
 										{option.label}
 									</DropdownMenu.CheckboxItem>
 								{/each}

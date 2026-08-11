@@ -1,9 +1,11 @@
 import type { ColumnFilter } from './filters';
 
 /**
- * Column filters shared across all leads views, so they survive navigating
- * between lists and toggling enrichment jobs. One set per entity type since
- * people and companies have different columns. Session only — never persisted.
+ * Column filters for the leads views. They survive toggling enrichment jobs
+ * (same view, different job filter) but are cleared by the section layouts
+ * when the scope changes — another list, or All people/companies. One set per
+ * entity type since people and companies have different columns. Session
+ * only — never persisted.
  */
 export const filtersUi = $state({
 	people: [] as ColumnFilter[],

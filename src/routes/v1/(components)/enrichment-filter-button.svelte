@@ -10,7 +10,7 @@
 		STATUS_OPTIONS,
 		type EnrichmentFilters
 	} from './enrichment-filters.svelte';
-	import { sourceGroupsFor } from './enrichment-sources';
+	import { sourceGroupsFor, sourceMeta } from './enrichment-sources';
 	import { TYPE_OPTIONS } from './enrichment-types';
 	import ListIcon from './list-icon.svelte';
 
@@ -134,14 +134,28 @@
 						<DropdownMenu.Label>{group.label}</DropdownMenu.Label>
 					{/if}
 					{#each group.options as option (option.value)}
+						{@const checked = filters.source.has(option.value)}
 						<DropdownMenu.CheckboxItem
-							checked={filters.source.has(option.value)}
+							{checked}
 							closeOnSelect={false}
 							onCheckedChange={(checked) => {
 								if (checked) filters.source.add(option.value);
 								else filters.source.delete(option.value);
 							}}
 						>
+							<!-- data-color-lock keeps the item's focus style from recoloring
+							     the chip; unselected sources sit greyed until picked, like the
+							     enrichment-data fields in the wizard. -->
+							<span
+								data-color-lock
+								class={cn(
+									'flex size-5 shrink-0 items-center justify-center rounded-[4px] transition-all',
+									sourceMeta(option.value).chip,
+									!checked && 'opacity-40 grayscale'
+								)}
+							>
+								<Icon name={sourceMeta(option.value).icon} class="text-[14px]" />
+							</span>
 							{option.label}
 						</DropdownMenu.CheckboxItem>
 					{/each}

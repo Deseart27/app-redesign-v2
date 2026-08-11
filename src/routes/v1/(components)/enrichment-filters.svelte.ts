@@ -7,6 +7,7 @@
 
 import { SvelteSet } from 'svelte/reactivity';
 import type { EnrichmentJob, EnrichmentStatus, EnrichmentType } from '$lib/data/contacts.svelte';
+import { jobMatchesType } from './enrichment-types';
 
 export const STATUS_OPTIONS: Array<{ value: EnrichmentStatus; label: string }> = [
 	{ value: 'completed', label: 'Completed' },
@@ -44,7 +45,8 @@ export class EnrichmentFilters {
 				(this.owner.size === 0 || this.owner.has(job.createdBy)) &&
 				(this.list.size === 0 || this.list.has(job.listId ?? NO_LIST)) &&
 				(this.source.size === 0 || this.source.has(job.source)) &&
-				(this.type.size === 0 || this.type.has(job.type)) &&
+				(this.type.size === 0 ||
+					[...this.type].some((type) => jobMatchesType(job, type))) &&
 				(this.status.size === 0 || this.status.has(job.status))
 		);
 	}

@@ -35,6 +35,7 @@
 	import { ENRICH_FIELDS, type EnrichField } from '../../(components)/enrich-fields';
 	import { gotoJobLeads } from '../../(components)/enrichments-state.svelte';
 	import { newListDraft } from '../../(components)/new-list-form.svelte';
+	import { typeChip } from '../../(components)/prototype-settings.svelte';
 	import { guessColumn, parseCsv, type ParsedCsv } from './csv';
 	import ListSelect, { NEW_LIST_ID } from './list-select.svelte';
 
@@ -93,21 +94,27 @@
 			label: 'Contact enrichment',
 			description: 'Find mobile numbers and emails for a list of people.',
 			icon: 'auto_awesome',
-			chip: 'bg-fe-brand-100'
+			get chip() {
+				return typeChip('bg-fe-brand-100');
+			}
 		},
 		{
 			kind: 'reverse-lookup',
 			label: 'Reverse email lookup',
 			description: 'Find out who is behind a list of email addresses.',
 			icon: 'person_search',
-			chip: 'bg-pink-100'
+			get chip() {
+				return typeChip('bg-pink-100');
+			}
 		},
 		{
 			kind: 'crm',
 			label: 'CRM enrichment',
 			description: 'Enrich records straight from your HubSpot or Salesforce.',
 			icon: 'sync',
-			chip: 'bg-blue-100'
+			get chip() {
+				return typeChip('bg-blue-100');
+			}
 		}
 	];
 

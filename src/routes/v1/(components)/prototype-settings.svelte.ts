@@ -61,6 +61,18 @@ export const CRM_DESIGNS = [
 
 export type CrmDesign = (typeof CRM_DESIGNS)[number]['id'];
 
+/**
+ * Whether enrichment types (the starter cards, Type filter options, CRM run
+ * kinds) wear their own identity color or a uniform grey — greying them
+ * reserves color for user-created lists.
+ */
+export const TYPE_CHIP_STYLES = [
+	{ id: 'grey', label: 'Grey' },
+	{ id: 'colored', label: 'Colored' }
+] as const;
+
+export type TypeChipStyle = (typeof TYPE_CHIP_STYLES)[number]['id'];
+
 const STORAGE_KEY = 'fe-prototype:nav-design';
 const DEFAULT_NAV_DESIGN: NavDesign = 'navbar';
 
@@ -75,6 +87,9 @@ const DEFAULT_CRM_TAB: CrmTabMode = 'shown';
 
 const CRM_DESIGN_STORAGE_KEY = 'fe-prototype:crm-design';
 const DEFAULT_CRM_DESIGN: CrmDesign = 'simple';
+
+const TYPE_CHIP_STORAGE_KEY = 'fe-prototype:type-chip-style';
+const DEFAULT_TYPE_CHIP_STYLE: TypeChipStyle = 'grey';
 
 function isNavDesign(value: string): value is NavDesign {
 	return NAV_DESIGNS.some((design) => design.id === value);
@@ -96,12 +111,17 @@ function isCrmDesign(value: string): value is CrmDesign {
 	return CRM_DESIGNS.some((design) => design.id === value);
 }
 
+function isTypeChipStyle(value: string): value is TypeChipStyle {
+	return TYPE_CHIP_STYLES.some((style) => style.id === value);
+}
+
 class PrototypeSettings {
 	navDesign = $state<NavDesign>(DEFAULT_NAV_DESIGN);
 	enrichmentDesign = $state<EnrichmentDesign>(DEFAULT_ENRICHMENT_DESIGN);
 	enrichmentFlow = $state<EnrichmentFlow>(DEFAULT_ENRICHMENT_FLOW);
 	crmTab = $state<CrmTabMode>(DEFAULT_CRM_TAB);
 	crmDesign = $state<CrmDesign>(DEFAULT_CRM_DESIGN);
+	typeChipStyle = $state<TypeChipStyle>(DEFAULT_TYPE_CHIP_STYLE);
 
 	constructor() {
 		// Module state is created on the server too, where localStorage doesn't exist.
@@ -123,6 +143,10 @@ class PrototypeSettings {
 		const storedCrmDesign = localStorage.getItem(CRM_DESIGN_STORAGE_KEY);
 		if (storedCrmDesign !== null && isCrmDesign(storedCrmDesign)) {
 			this.crmDesign = storedCrmDesign;
+		}
+		const storedTypeChipStyle = localStorage.getItem(TYPE_CHIP_STORAGE_KEY);
+		if (storedTypeChipStyle !== null && isTypeChipStyle(storedTypeChipStyle)) {
+			this.typeChipStyle = storedTypeChipStyle;
 		}
 	}
 
@@ -156,6 +180,23 @@ class PrototypeSettings {
 		this.crmDesign = design;
 		localStorage.setItem(CRM_DESIGN_STORAGE_KEY, design);
 	}
+
+	setTypeChipStyle(style: TypeChipStyle) {
+		this.typeChipStyle = style;
+		localStorage.setItem(TYPE_CHIP_STORAGE_KEY, style);
+	}
 }
 
 export const prototypeSettings = new PrototypeSettings();
+
+/**
+ * Resolves an enrichment type's chip classes per the "Type colors" setting:
+ * the given identity color when colored, the uniform grey chip otherwise.
+ * Call from a reactive context (metadata getters, templates) so chips follow
+ * the toggle live.
+ */
+export function typeChip(colored: string): string {
+	return prototypeSettings.typeChipStyle === 'colored'
+		? colored
+		: 'bg-fe-grey-100 text-fe-grey-600';
+}
