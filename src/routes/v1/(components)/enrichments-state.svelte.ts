@@ -54,7 +54,14 @@ export const enrichmentUi = {
 };
 
 export function toggleJobFilter(jobId: string) {
-	enrichmentUi.selectedJobId = enrichmentUi.selectedJobId === jobId ? null : jobId;
+	const next = enrichmentUi.selectedJobId === jobId ? null : jobId;
+	// On the enrichments pages the selection is the route itself, so hop
+	// between job pages (clearing goes back to the enrichments home).
+	if (page.params.jobId) {
+		goto(next ? `/v1/enrichments/${next}` : '/v1/enrichments');
+		return;
+	}
+	enrichmentUi.selectedJobId = next;
 }
 
 /**
