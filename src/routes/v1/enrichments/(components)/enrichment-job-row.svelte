@@ -2,6 +2,7 @@
 	import { toast } from 'svelte-sonner';
 	import Badge from '$lib/components/ui/badge/badge.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import * as ContextMenu from '$lib/components/ui/context-menu';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import Spinner from '$lib/components/ui/spinner/spinner.svelte';
@@ -17,9 +18,11 @@
 		jobUpdatedAt,
 		relativeTime,
 		retryEnrichment,
+		runDateLabel,
 		type EnrichmentJob,
 		type EnrichmentTarget
 	} from '$lib/data/contacts.svelte';
+	import { cn } from '$lib/utils';
 	import {
 		crmAutomationFor,
 		editCrmAutomation
@@ -32,9 +35,11 @@
 	/**
 	 * One job row of the enrichment history. The whole row opens the job's
 	 * people — in Leads, or in the CRM section for CRM runs; the trailing
-	 * menu holds the job actions.
+	 * menu holds the job actions. `nested` renders the compact variant used
+	 * inside an automation's accordion group: indented, denser, and without
+	 * the automation-name breadcrumb (the group header already carries it).
 	 */
-	let { job }: { job: EnrichmentJob } = $props();
+	let { job, nested = false }: { job: EnrichmentJob; nested?: boolean } = $props();
 
 	const rowHref = $derived(jobLeadsPath(job));
 
@@ -113,27 +118,56 @@
 	);
 </script>
 
-<article class="relative flex h-14 items-center gap-3 px-4 hover:bg-muted/50">
+<article
+	class={cn(
+		'relative flex items-center gap-3 px-4 hover:bg-muted/50',
+		nested ? 'h-12 pl-12' : 'h-14'
+	)}
+>
 	<!-- Stretched link: the whole row opens the job. Plain clicks go through
 	     gotoJobLeads (job filter + lists collapse); modified clicks keep the
-	     browser's default (new tab etc.) via the href. -->
-	<a
-		href={rowHref}
-		class="absolute inset-0"
-		onclick={(event) => {
-			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-			event.preventDefault();
-			gotoJobLeads(job);
-		}}
-		oncontextmenu={(event) => {
-			// Automation runs: right-click edits the rule behind them.
-			if (!automation) return;
-			event.preventDefault();
-			editCrmAutomation(automation.id);
-		}}
-	>
-		<span class="sr-only">Open {enrichmentJobName(job)}</span>
-	</a>
+	     browser's default (new tab etc.) via the href. Right-click opens
+	     the same actions as the trailing "More" menu. -->
+	<ContextMenu.Root>
+		<ContextMenu.Trigger>
+			{#snippet child({ props })}
+				<a
+					{...props}
+					href={rowHref}
+					class="absolute inset-0"
+					onclick={(event) => {
+						if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+						event.preventDefault();
+						gotoJobLeads(job);
+					}}
+				>
+					<span class="sr-only">Open {enrichmentJobName(job)}</span>
+				</a>
+			{/snippet}
+		</ContextMenu.Trigger>
+		<ContextMenu.Content class="w-44">
+			<ContextMenu.Item onclick={() => gotoJobLeads(job)}>
+				<Icon name="table_view" class="text-fe-grey-600" />
+				View enrichment
+			</ContextMenu.Item>
+			<ContextMenu.Item disabled={job.status !== 'completed'} onclick={() => downloadCsv(job)}>
+				<Icon name="download" class="text-fe-grey-600" />
+				Download CSV
+			</ContextMenu.Item>
+			{#if automation}
+				<ContextMenu.Item onclick={() => editCrmAutomation(automation.id)}>
+					<Icon name="edit" class="text-fe-grey-600" />
+					Edit automation
+				</ContextMenu.Item>
+			{/if}
+			{#if job.status === 'failed'}
+				<ContextMenu.Item onclick={() => retry(job)}>
+					<Icon name="play_arrow" class="text-fe-grey-600" />
+					Retry
+				</ContextMenu.Item>
+			{/if}
+		</ContextMenu.Content>
+	</ContextMenu.Root>
 
 	{#if integration}
 		<span
@@ -164,16 +198,24 @@
 		     "Favorites › Manual enrichment" for list jobs, "Stale SQLs ›
 		     Scheduled run" for automation runs. -->
 		{#if triggerMeta}
-			<span
-				class="max-w-36 shrink-0 truncate text-sm font-medium text-fe-grey-600"
-				title="Part of the {enrichmentJobName(job)} automation"
-			>
-				{enrichmentJobName(job)}
-			</span>
-			<Icon name="chevron_right" class="shrink-0 text-[14px] text-fe-grey-500" />
-			<span class="truncate text-sm font-medium text-fe-grey-950">
-				{triggerMeta.label}
-			</span>
+			{#if nested}
+				<!-- Inside the automation's accordion the kind is already on the
+				     header — the run's date is what tells runs apart. -->
+				<span class="truncate text-sm font-medium text-fe-grey-950">
+					{runDateLabel(jobUpdatedAt(job))}
+				</span>
+			{:else}
+				<span
+					class="max-w-36 shrink-0 truncate text-sm font-medium text-fe-grey-600"
+					title="Part of the {enrichmentJobName(job)} automation"
+				>
+					{enrichmentJobName(job)}
+				</span>
+				<Icon name="chevron_right" class="shrink-0 text-[14px] text-fe-grey-500" />
+				<span class="truncate text-sm font-medium text-fe-grey-950">
+					{triggerMeta.label}
+				</span>
+			{/if}
 		{:else}
 			{#if jobList}
 				<span
@@ -188,9 +230,13 @@
 				{title}
 			</span>
 		{/if}
-		<span class="ml-0.5 shrink-0 text-xs text-fe-grey-500">
-			{relativeTime(jobUpdatedAt(job))} · {job.createdBy.split(' ')[0]}
-		</span>
+		<!-- Nested rows drop the meta: the date is the title and the group
+		     header already carries the owner. -->
+		{#if !nested}
+			<span class="ml-0.5 shrink-0 text-xs text-fe-grey-500">
+				{relativeTime(jobUpdatedAt(job))} · {job.createdBy.split(' ')[0]}
+			</span>
+		{/if}
 	</span>
 
 	<span class="flex shrink-0 items-center gap-1.5">

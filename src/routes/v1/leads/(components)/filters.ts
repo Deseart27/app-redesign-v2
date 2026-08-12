@@ -74,7 +74,7 @@ export interface StatusOption {
 }
 
 const EMAIL_STATUS_OPTIONS: StatusOption[] = [
-	{ value: 'valid', label: 'Valid', icon: 'check_circle', iconClass: 'text-green-500' },
+	{ value: 'valid', label: 'Valid', icon: 'verified_user', iconClass: 'text-green-500' },
 	{ value: 'catch-all', label: 'Catch-all', icon: 'help', iconClass: 'text-yellow-500' },
 	{ value: 'invalid', label: 'Invalid', icon: 'cancel', iconClass: 'text-red-400' },
 	{ value: 'in-progress', label: 'In progress', icon: 'refresh', iconClass: 'text-primary' },
@@ -83,7 +83,7 @@ const EMAIL_STATUS_OPTIONS: StatusOption[] = [
 ];
 
 const PHONE_STATUS_OPTIONS: StatusOption[] = [
-	{ value: 'mobile', label: 'Mobile', icon: 'check_circle', iconClass: 'text-green-500' },
+	{ value: 'mobile', label: 'Mobile', icon: 'verified_user', iconClass: 'text-green-500' },
 	{ value: 'landline', label: 'Landline', icon: 'warning', iconClass: 'text-yellow-500' },
 	{ value: 'in-progress', label: 'In progress', icon: 'refresh', iconClass: 'text-primary' },
 	{ value: 'not-found', label: 'Not found', icon: 'block', iconClass: 'text-fe-grey-400' },

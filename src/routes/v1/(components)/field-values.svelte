@@ -3,8 +3,8 @@
 
 	/** Icon + color per verification status — same palette as the donuts. */
 	export const STATUS_META: Record<FieldStatus, { icon: string; label: string; class: string }> = {
-		valid: { icon: 'check_circle', label: 'Valid', class: 'text-green-500' },
-		mobile: { icon: 'check_circle', label: 'Mobile', class: 'text-green-500' },
+		valid: { icon: 'verified_user', label: 'Valid', class: 'text-green-500' },
+		mobile: { icon: 'verified_user', label: 'Mobile', class: 'text-green-500' },
 		'catch-all': { icon: 'help', label: 'Catch-all', class: 'text-yellow-500' },
 		landline: { icon: 'warning', label: 'Landline', class: 'text-yellow-500' },
 		invalid: { icon: 'cancel', label: 'Invalid', class: 'text-red-400' }

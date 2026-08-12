@@ -50,6 +50,22 @@
 	{/snippet}
 </Story>
 
+<Story name="Link">
+	{#snippet template()}
+		<Card.Root href="#top" class="w-full max-w-sm">
+			<Card.Header>
+				<Card.Title>Clickable card</Card.Title>
+				<Card.Description>
+					This card has an href, so it renders as a link and shows a hover style.
+				</Card.Description>
+			</Card.Header>
+			<Card.Content>
+				<p class="text-sm text-muted-foreground">Hover me, then click to navigate.</p>
+			</Card.Content>
+		</Card.Root>
+	{/snippet}
+</Story>
+
 <Story name="Notification">
 	{#snippet template()}
 		<Card.Root class="w-full max-w-sm">

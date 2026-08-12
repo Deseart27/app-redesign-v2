@@ -12,10 +12,12 @@
 		CURRENT_USER,
 		db,
 		jobUpdatedAt,
+		type EnrichmentJob,
 		type EnrichmentStatus,
 		type EnrichmentType
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
+	import CrmAutomationGroup from '../../crm/(components)/crm-automation-group.svelte';
 	import { sourceGroupsFor, sourceLabel, sourceMeta } from '../../(components)/enrichment-sources';
 	import { jobMatchesType, TYPE_OPTIONS } from '../../(components)/enrichment-types';
 	import ListIcon from '../../(components)/list-icon.svelte';
@@ -100,12 +102,41 @@
 					(ownerFilter.size === 0 || ownerFilter.has(job.createdBy)) &&
 					(listFilter.size === 0 || listFilter.has(job.listId ?? NO_LIST)) &&
 					(sourceFilter.size === 0 || sourceFilter.has(job.source)) &&
-					(typeFilter.size === 0 ||
-						[...typeFilter].some((type) => jobMatchesType(job, type))) &&
+					(typeFilter.size === 0 || [...typeFilter].some((type) => jobMatchesType(job, type))) &&
 					(statusFilter.size === 0 || statusFilter.has(job.status))
 			)
 			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
 	);
+
+	// Same grouping as the simple CRM page: runs of one CRM automation fold
+	// under an accordion row instead of flooding the history. Runs are
+	// sorted newest-first, so placing each group where its newest run sits
+	// keeps the whole list ordered by latest activity. Unlike the CRM page,
+	// automations that never ran stay off this tab — this is a history of
+	// what actually happened; managing automations lives on the CRM page.
+	type HistoryEntry =
+		| { kind: 'job'; job: EnrichmentJob }
+		| { kind: 'automation'; automationId: string; jobs: EnrichmentJob[] };
+
+	const historyEntries = $derived.by<HistoryEntry[]>(() => {
+		const entries: HistoryEntry[] = [];
+		const groups = new Map<string, EnrichmentJob[]>();
+		for (const job of filteredJobs) {
+			if (!job.automationId) {
+				entries.push({ kind: 'job', job });
+				continue;
+			}
+			const group = groups.get(job.automationId);
+			if (group) {
+				group.push(job);
+			} else {
+				const jobs = [job];
+				groups.set(job.automationId, jobs);
+				entries.push({ kind: 'automation', automationId: job.automationId, jobs });
+			}
+		}
+		return entries;
+	});
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -472,8 +503,12 @@
 				<div
 					class="flex flex-col divide-y divide-fe-grey-100 rounded-xl border border-border bg-white shadow-xs"
 				>
-					{#each filteredJobs as job (job.id)}
-						<EnrichmentJobRow {job} />
+					{#each historyEntries as entry (entry.kind === 'job' ? entry.job.id : entry.automationId)}
+						{#if entry.kind === 'job'}
+							<EnrichmentJobRow job={entry.job} />
+						{:else}
+							<CrmAutomationGroup automationId={entry.automationId} jobs={entry.jobs} />
+						{/if}
 					{/each}
 				</div>
 			{/if}

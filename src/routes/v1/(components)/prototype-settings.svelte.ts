@@ -25,6 +25,19 @@ export const ENRICHMENT_DESIGNS = [
 export type EnrichmentDesign = (typeof ENRICHMENT_DESIGNS)[number]['id'];
 
 /**
+ * What the per-field enrichment stats cards show. Donut: the full status
+ * breakdown (valid / catch-all / invalid / not found). Ratio: how many
+ * people got the field out of how many were asked, with a callout for
+ * values verified invalid and discarded.
+ */
+export const ENRICHMENT_STAT_DESIGNS = [
+	{ id: 'donut', label: 'Status donut' },
+	{ id: 'ratio', label: 'Found / asked ratio' }
+] as const;
+
+export type EnrichmentStatDesign = (typeof ENRICHMENT_STAT_DESIGNS)[number]['id'];
+
+/**
  * How the new-enrichment wizard opens: inline pages under
  * /v1/enrichments/new/[kind] (entry points land on the Enrichments home),
  * or the layout-level dialog driven by ?kind on any page.
@@ -62,6 +75,19 @@ export const CRM_DESIGNS = [
 export type CrmDesign = (typeof CRM_DESIGNS)[number]['id'];
 
 /**
+ * How a CRM automation row in the enrichment histories opens its details.
+ * Accordion: the row unfolds in place to reveal the runs (file-tree style).
+ * Sheet: the row opens the automation sheet — runs in a rail at the left
+ * of the settings form.
+ */
+export const CRM_AUTOMATION_DESIGNS = [
+	{ id: 'accordion', label: 'Accordion in table' },
+	{ id: 'sheet', label: 'Sheet' }
+] as const;
+
+export type CrmAutomationDesign = (typeof CRM_AUTOMATION_DESIGNS)[number]['id'];
+
+/**
  * Whether enrichment types (the starter cards, Type filter options, CRM run
  * kinds) wear their own identity color or a uniform grey — greying them
  * reserves color for user-created lists.
@@ -79,6 +105,9 @@ const DEFAULT_NAV_DESIGN: NavDesign = 'navbar';
 const ENRICHMENT_STORAGE_KEY = 'fe-prototype:enrichment-design';
 const DEFAULT_ENRICHMENT_DESIGN: EnrichmentDesign = 'header';
 
+const ENRICHMENT_STAT_STORAGE_KEY = 'fe-prototype:enrichment-stat-design';
+const DEFAULT_ENRICHMENT_STAT_DESIGN: EnrichmentStatDesign = 'donut';
+
 const ENRICHMENT_FLOW_STORAGE_KEY = 'fe-prototype:enrichment-flow';
 const DEFAULT_ENRICHMENT_FLOW: EnrichmentFlow = 'inline';
 
@@ -87,6 +116,9 @@ const DEFAULT_CRM_TAB: CrmTabMode = 'shown';
 
 const CRM_DESIGN_STORAGE_KEY = 'fe-prototype:crm-design';
 const DEFAULT_CRM_DESIGN: CrmDesign = 'simple';
+
+const CRM_AUTOMATION_STORAGE_KEY = 'fe-prototype:crm-automation-design';
+const DEFAULT_CRM_AUTOMATION_DESIGN: CrmAutomationDesign = 'sheet';
 
 const TYPE_CHIP_STORAGE_KEY = 'fe-prototype:type-chip-style';
 const DEFAULT_TYPE_CHIP_STYLE: TypeChipStyle = 'grey';
@@ -97,6 +129,10 @@ function isNavDesign(value: string): value is NavDesign {
 
 function isEnrichmentDesign(value: string): value is EnrichmentDesign {
 	return ENRICHMENT_DESIGNS.some((design) => design.id === value);
+}
+
+function isEnrichmentStatDesign(value: string): value is EnrichmentStatDesign {
+	return ENRICHMENT_STAT_DESIGNS.some((design) => design.id === value);
 }
 
 function isEnrichmentFlow(value: string): value is EnrichmentFlow {
@@ -111,43 +147,48 @@ function isCrmDesign(value: string): value is CrmDesign {
 	return CRM_DESIGNS.some((design) => design.id === value);
 }
 
+function isCrmAutomationDesign(value: string): value is CrmAutomationDesign {
+	return CRM_AUTOMATION_DESIGNS.some((design) => design.id === value);
+}
+
 function isTypeChipStyle(value: string): value is TypeChipStyle {
 	return TYPE_CHIP_STYLES.some((style) => style.id === value);
+}
+
+/** The persisted value for a setting, or undefined when absent or stale. */
+function stored<T extends string>(
+	key: string,
+	guard: (value: string) => value is T
+): T | undefined {
+	const value = localStorage.getItem(key);
+	return value !== null && guard(value) ? value : undefined;
 }
 
 class PrototypeSettings {
 	navDesign = $state<NavDesign>(DEFAULT_NAV_DESIGN);
 	enrichmentDesign = $state<EnrichmentDesign>(DEFAULT_ENRICHMENT_DESIGN);
+	enrichmentStatDesign = $state<EnrichmentStatDesign>(DEFAULT_ENRICHMENT_STAT_DESIGN);
 	enrichmentFlow = $state<EnrichmentFlow>(DEFAULT_ENRICHMENT_FLOW);
 	crmTab = $state<CrmTabMode>(DEFAULT_CRM_TAB);
 	crmDesign = $state<CrmDesign>(DEFAULT_CRM_DESIGN);
+	crmAutomationDesign = $state<CrmAutomationDesign>(DEFAULT_CRM_AUTOMATION_DESIGN);
 	typeChipStyle = $state<TypeChipStyle>(DEFAULT_TYPE_CHIP_STYLE);
 
 	constructor() {
 		// Module state is created on the server too, where localStorage doesn't exist.
 		if (typeof localStorage === 'undefined') return;
-		const stored = localStorage.getItem(STORAGE_KEY);
-		if (stored !== null && isNavDesign(stored)) this.navDesign = stored;
-		const storedEnrichment = localStorage.getItem(ENRICHMENT_STORAGE_KEY);
-		if (storedEnrichment !== null && isEnrichmentDesign(storedEnrichment)) {
-			this.enrichmentDesign = storedEnrichment;
-		}
-		const storedFlow = localStorage.getItem(ENRICHMENT_FLOW_STORAGE_KEY);
-		if (storedFlow !== null && isEnrichmentFlow(storedFlow)) {
-			this.enrichmentFlow = storedFlow;
-		}
-		const storedCrmTab = localStorage.getItem(CRM_TAB_STORAGE_KEY);
-		if (storedCrmTab !== null && isCrmTabMode(storedCrmTab)) {
-			this.crmTab = storedCrmTab;
-		}
-		const storedCrmDesign = localStorage.getItem(CRM_DESIGN_STORAGE_KEY);
-		if (storedCrmDesign !== null && isCrmDesign(storedCrmDesign)) {
-			this.crmDesign = storedCrmDesign;
-		}
-		const storedTypeChipStyle = localStorage.getItem(TYPE_CHIP_STORAGE_KEY);
-		if (storedTypeChipStyle !== null && isTypeChipStyle(storedTypeChipStyle)) {
-			this.typeChipStyle = storedTypeChipStyle;
-		}
+		this.navDesign = stored(STORAGE_KEY, isNavDesign) ?? this.navDesign;
+		this.enrichmentDesign =
+			stored(ENRICHMENT_STORAGE_KEY, isEnrichmentDesign) ?? this.enrichmentDesign;
+		this.enrichmentStatDesign =
+			stored(ENRICHMENT_STAT_STORAGE_KEY, isEnrichmentStatDesign) ?? this.enrichmentStatDesign;
+		this.enrichmentFlow =
+			stored(ENRICHMENT_FLOW_STORAGE_KEY, isEnrichmentFlow) ?? this.enrichmentFlow;
+		this.crmTab = stored(CRM_TAB_STORAGE_KEY, isCrmTabMode) ?? this.crmTab;
+		this.crmDesign = stored(CRM_DESIGN_STORAGE_KEY, isCrmDesign) ?? this.crmDesign;
+		this.crmAutomationDesign =
+			stored(CRM_AUTOMATION_STORAGE_KEY, isCrmAutomationDesign) ?? this.crmAutomationDesign;
+		this.typeChipStyle = stored(TYPE_CHIP_STORAGE_KEY, isTypeChipStyle) ?? this.typeChipStyle;
 	}
 
 	setNavDesign(design: NavDesign) {
@@ -166,6 +207,11 @@ class PrototypeSettings {
 		localStorage.setItem(ENRICHMENT_STORAGE_KEY, design);
 	}
 
+	setEnrichmentStatDesign(design: EnrichmentStatDesign) {
+		this.enrichmentStatDesign = design;
+		localStorage.setItem(ENRICHMENT_STAT_STORAGE_KEY, design);
+	}
+
 	setEnrichmentFlow(flow: EnrichmentFlow) {
 		this.enrichmentFlow = flow;
 		localStorage.setItem(ENRICHMENT_FLOW_STORAGE_KEY, flow);
@@ -179,6 +225,11 @@ class PrototypeSettings {
 	setCrmDesign(design: CrmDesign) {
 		this.crmDesign = design;
 		localStorage.setItem(CRM_DESIGN_STORAGE_KEY, design);
+	}
+
+	setCrmAutomationDesign(design: CrmAutomationDesign) {
+		this.crmAutomationDesign = design;
+		localStorage.setItem(CRM_AUTOMATION_STORAGE_KEY, design);
 	}
 
 	setTypeChipStyle(style: TypeChipStyle) {

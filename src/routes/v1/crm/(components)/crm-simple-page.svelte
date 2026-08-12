@@ -5,14 +5,17 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/button/button.svelte';
+	import * as Card from '$lib/components/ui/card';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Empty from '$lib/components/ui/empty';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
 		adoptCrmJobsAsLeadImports,
+		crmDb,
 		db,
 		jobUpdatedAt,
+		type EnrichmentJob,
 		type EnrichmentStatus
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
@@ -25,6 +28,7 @@
 	import { crmEnrichmentHref } from '../../(components)/new-enrichment-dialog.svelte';
 	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import EnrichmentJobRow from '../../enrichments/(components)/enrichment-job-row.svelte';
+	import CrmAutomationGroup from './crm-automation-group.svelte';
 
 	// The 'Simple' CRM design (CRM_DESIGNS in prototype-settings.svelte.ts):
 	// the CRM tab is this one enrichments-style home, rendered at /v1/crm.
@@ -121,6 +125,51 @@
 				(statusFilter.size === 0 || statusFilter.has(job.status))
 		)
 	);
+
+	// The history interleaves flat one-shot rows with one accordion group
+	// per automation, everything sorted by latest activity: a group counts
+	// as of its newest run — so when an automation fires again it rises to
+	// the top — and an automation that hasn't run yet counts as of its
+	// creation (it still deserves a row, with an empty fold).
+	type HistoryEntry =
+		| { kind: 'job'; job: EnrichmentJob }
+		| { kind: 'automation'; automationId: string; jobs: EnrichmentJob[] };
+
+	const historyEntries = $derived.by<HistoryEntry[]>(() => {
+		const entries: Array<{ at: number; entry: HistoryEntry }> = [];
+		const groups = new Map<string, EnrichmentJob[]>();
+		for (const job of filteredJobs) {
+			const at = new Date(jobUpdatedAt(job)).getTime();
+			if (!job.automationId) {
+				entries.push({ at, entry: { kind: 'job', job } });
+				continue;
+			}
+			const group = groups.get(job.automationId);
+			if (group) {
+				group.push(job);
+			} else {
+				const jobs = [job];
+				groups.set(job.automationId, jobs);
+				entries.push({ at, entry: { kind: 'automation', automationId: job.automationId, jobs } });
+			}
+		}
+		// Automations without any run at all (fresh schedules). Ones whose
+		// runs merely fell out of the filters stay hidden with them; the
+		// status filter can't match an automation that never ran.
+		for (const automation of crmDb.automations) {
+			if (crmJobs.some((job) => job.automationId === automation.id)) continue;
+			const matches =
+				(ownerFilter.size === 0 || ownerFilter.has(automation.createdBy)) &&
+				(typeFilter.size === 0 || typeFilter.has(automation.trigger)) &&
+				statusFilter.size === 0;
+			if (!matches) continue;
+			entries.push({
+				at: new Date(automation.createdAt).getTime(),
+				entry: { kind: 'automation', automationId: automation.id, jobs: [] }
+			});
+		}
+		return entries.toSorted((a, b) => b.at - a.at).map((item) => item.entry);
+	});
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -159,24 +208,18 @@
 		<section class="grid grid-cols-3 gap-3">
 			{#each CRM_ENRICHMENT_KINDS as card (card.kind)}
 				{@const selected = card.kind === selectedKind}
-				<article
+				<!-- Linked card: opens the wizard preset to this kind (or
+				     deselects when already active in the dialog flow). -->
+				<Card.Root
+					href={selected ? '/v1/crm' : crmEnrichmentHref(card.kind)}
+					data-sveltekit-noscroll
+					aria-current={selected ? 'true' : undefined}
 					class={cn(
-						'group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border bg-white p-4 shadow-xs transition-[border-color,box-shadow] hover:bg-muted',
-						selected
-							? 'border-fe-brand-300 shadow-[0px_0px_0px_3px_var(--color-fe-brand-100)]'
-							: 'border-border'
+						'group relative min-h-32 items-start gap-3 p-4',
+						selected &&
+							'shadow-[0px_0px_0px_3px_var(--color-fe-brand-100)] ring-fe-brand-300 hover:shadow-[0px_0px_0px_3px_var(--color-fe-brand-100)]'
 					)}
 				>
-					<!-- Stretched link: opens the wizard preset to this kind (or
-					     deselects when already active in the dialog flow). -->
-					<a
-						href={selected ? '/v1/crm' : crmEnrichmentHref(card.kind)}
-						data-sveltekit-noscroll
-						aria-current={selected ? 'true' : undefined}
-						class="absolute inset-0 rounded-xl"
-					>
-						<span class="sr-only">{card.title}</span>
-					</a>
 					<span class={cn('flex size-6 items-center justify-center rounded-sm', card.chip)}>
 						{#if !selected}
 							<!-- Hovering hints at the action. -->
@@ -198,12 +241,12 @@
 						<h2 class="text-sm font-medium text-fe-grey-900">{card.title}</h2>
 						<p class="text-xs leading-relaxed text-fe-grey-700">{card.description}</p>
 					</div>
-				</article>
+				</Card.Root>
 			{/each}
 		</section>
 
-		{#if crmJobs.length === 0}
-			<Empty.Root class="rounded-xl border border-border">
+	{#if crmJobs.length === 0 && crmDb.automations.length === 0}
+		<Empty.Root class="rounded-xl border border-border">
 				<Empty.Header>
 					<Empty.Title class="text-base">No CRM enrichments yet</Empty.Title>
 					<Empty.Description class="text-sm">
@@ -345,7 +388,7 @@
 					</div>
 				</header>
 
-				{#if filteredJobs.length === 0}
+				{#if historyEntries.length === 0}
 					<Empty.Root class="rounded-xl border border-border">
 						<Empty.Header>
 							<Empty.Title class="text-base">No enrichments found</Empty.Title>
@@ -366,8 +409,12 @@
 					<div
 						class="flex flex-col divide-y divide-fe-grey-100 rounded-xl border border-border bg-white shadow-xs"
 					>
-						{#each filteredJobs as job (job.id)}
-							<EnrichmentJobRow {job} />
+						{#each historyEntries as entry (entry.kind === 'job' ? entry.job.id : entry.automationId)}
+							{#if entry.kind === 'job'}
+								<EnrichmentJobRow job={entry.job} />
+							{:else}
+								<CrmAutomationGroup automationId={entry.automationId} jobs={entry.jobs} />
+							{/if}
 						{/each}
 					</div>
 				{/if}

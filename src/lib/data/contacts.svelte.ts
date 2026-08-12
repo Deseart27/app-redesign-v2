@@ -15,7 +15,11 @@ export type ListColor = keyof typeof LIST_COLORS;
  * grid, `swatch` is the saturated round color swatch in the picker.
  */
 export const LIST_COLORS = {
-	grey: { chip: 'bg-fe-grey-100 text-fe-grey-600', icon: 'text-fe-grey-600', swatch: 'bg-fe-grey-500' },
+	grey: {
+		chip: 'bg-fe-grey-100 text-fe-grey-600',
+		icon: 'text-fe-grey-600',
+		swatch: 'bg-fe-grey-500'
+	},
 	pink: { chip: 'bg-pink-100 text-pink-400', icon: 'text-pink-400', swatch: 'bg-pink-400' },
 	blue: { chip: 'bg-blue-100 text-blue-400', icon: 'text-blue-400', swatch: 'bg-blue-400' },
 	yellow: {
@@ -23,7 +27,11 @@ export const LIST_COLORS = {
 		icon: 'text-yellow-500',
 		swatch: 'bg-yellow-400'
 	},
-	brand: { chip: 'bg-fe-brand-100 text-fe-brand-500', icon: 'text-fe-brand-500', swatch: 'bg-fe-brand-500' },
+	brand: {
+		chip: 'bg-fe-brand-100 text-fe-brand-500',
+		icon: 'text-fe-brand-500',
+		swatch: 'bg-fe-brand-500'
+	},
 	green: { chip: 'bg-green-100 text-green-500', icon: 'text-green-500', swatch: 'bg-green-500' },
 	red: { chip: 'bg-red-100 text-red-400', icon: 'text-red-400', swatch: 'bg-red-400' },
 	orange: {
@@ -1428,12 +1436,22 @@ export function contactPending(contact: Contact): boolean {
 	);
 }
 
+/**
+ * Whether the field is the job's reverse-lookup input. The input email sits
+ * in `targets` because it is "found" by definition — but the job never
+ * actually searches for it, so it is attempted instantly and never pending.
+ */
+function isReverseLookupInput(job: EnrichmentJob, field: EnrichmentTarget): boolean {
+	return job.type === 'reverse-lookup' && field === 'workEmail';
+}
+
 /** Whether a running job is still trying to find this field for this contact. */
 export function fieldPending(contact: Contact, field: EnrichmentTarget): boolean {
 	return db.enrichments.some(
 		(job) =>
 			job.status === 'in-progress' &&
 			job.targets.includes(field) &&
+			!isReverseLookupInput(job, field) &&
 			contact.enrichmentIds.includes(job.id) &&
 			!jobProcessed(job, contact.id)
 	);
@@ -1445,7 +1463,7 @@ export function fieldAttempted(contact: Contact, field: EnrichmentTarget): boole
 		(job) =>
 			contact.enrichmentIds.includes(job.id) &&
 			job.targets.includes(field) &&
-			jobProcessed(job, contact.id)
+			(jobProcessed(job, contact.id) || isReverseLookupInput(job, field))
 	);
 }
 
@@ -2282,6 +2300,23 @@ export function deleteList(listId: string) {
 export function formatCount(count: number): string {
 	if (count < 1000) return String(count);
 	return `${(count / 1000).toFixed(count < 10000 ? 1 : 0).replace(/\.0$/, '')}k`;
+}
+
+/**
+ * Absolute run timestamps — "Today, 9:20 AM", "Yesterday, 8:00 PM",
+ * "Aug 3, 8:00 PM". What tells an automation's runs apart is when they
+ * ran, so their rows are titled with this.
+ */
+export function runDateLabel(iso: string): string {
+	const date = new Date(iso);
+	const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+	const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+	const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000);
+	if (diffDays === 0) return `Today, ${time}`;
+	if (diffDays === 1) return `Yesterday, ${time}`;
+	const day = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+	const year = date.getFullYear() === new Date().getFullYear() ? '' : `, ${date.getFullYear()}`;
+	return `${day}${year}, ${time}`;
 }
 
 /** "3m ago", "5h ago", "12d ago"… for job timestamps. */

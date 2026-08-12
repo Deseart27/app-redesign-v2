@@ -2,17 +2,21 @@
 	import * as Command from '$lib/components/ui/command';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
+		CRM_AUTOMATION_DESIGNS,
 		CRM_DESIGNS,
 		CRM_TAB_MODES,
 		ENRICHMENT_DESIGNS,
 		ENRICHMENT_FLOWS,
+		ENRICHMENT_STAT_DESIGNS,
 		NAV_DESIGNS,
 		prototypeSettings,
 		TYPE_CHIP_STYLES,
+		type CrmAutomationDesign,
 		type CrmDesign,
 		type CrmTabMode,
 		type EnrichmentDesign,
 		type EnrichmentFlow,
+		type EnrichmentStatDesign,
 		type NavDesign,
 		type TypeChipStyle
 	} from './prototype-settings.svelte';
@@ -84,11 +88,25 @@
 			select: (id) => prototypeSettings.setEnrichmentDesign(id as EnrichmentDesign)
 		},
 		{
+			section: 'Lists',
+			subgroup: 'Stats cards',
+			options: ENRICHMENT_STAT_DESIGNS,
+			active: () => prototypeSettings.enrichmentStatDesign,
+			select: (id) => prototypeSettings.setEnrichmentStatDesign(id as EnrichmentStatDesign)
+		},
+		{
 			section: 'CRM',
 			subgroup: 'Page design',
 			options: CRM_DESIGNS,
 			active: () => prototypeSettings.crmDesign,
 			select: (id) => prototypeSettings.setCrmDesign(id as CrmDesign)
+		},
+		{
+			section: 'CRM',
+			subgroup: 'Automation details',
+			options: CRM_AUTOMATION_DESIGNS,
+			active: () => prototypeSettings.crmAutomationDesign,
+			select: (id) => prototypeSettings.setCrmAutomationDesign(id as CrmAutomationDesign)
 		}
 		// The CRM sync-state group is still a draft, hidden for now.
 	];

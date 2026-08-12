@@ -1,5 +1,6 @@
 <script lang="ts">
 	import logo from '$lib/assets/logo.svg';
+	import * as Card from '$lib/components/ui/card';
 	import Icon from '$lib/components/ui/icon/icon.svelte';
 	import {
 		CARD_ACTIONS,
@@ -94,14 +95,17 @@
 			<div class="grid w-full grid-cols-3 gap-3">
 				{#each ENRICHMENT_CARDS as card (card.title)}
 					{@const action = CARD_ACTIONS[card.kind]}
-					<article
-						class="group relative flex min-h-32 flex-col items-start gap-3 rounded-xl border border-border bg-white p-4 shadow-xs hover:bg-muted"
+					<!-- The footer chip is a link of its own, so the card can't be an
+					     <a> itself (Card.Root href) — it keeps the stretched-link
+					     pattern and mirrors the linked card's hover/pressed/focus. -->
+					<Card.Root
+						class="group relative min-h-32 items-start gap-3 p-4 transition-all hover:bg-muted hover:shadow-lg active:translate-y-px has-[>a:focus-visible]:ring-3 has-[>a:focus-visible]:ring-ring/50"
 					>
 						<!-- Stretched link: the whole card opens the wizard dialog. -->
 						<a
 							href={enrichmentHref(card.kind, 'manual')}
 							data-sveltekit-noscroll
-							class="absolute inset-0 rounded-xl"
+							class="absolute inset-0 rounded-xl outline-none"
 						>
 							<span class="sr-only">{card.title}</span>
 						</a>
@@ -135,7 +139,7 @@
 							</span>
 							<span class="text-xs font-medium text-fe-grey-950">{action.label}</span>
 						</a>
-					</article>
+					</Card.Root>
 				{/each}
 			</div>
 		</div>
