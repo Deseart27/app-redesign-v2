@@ -26,6 +26,7 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: '/app-redesign-v2'
+      - run: cp build/404.html build/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build
