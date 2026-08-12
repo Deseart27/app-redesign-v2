@@ -113,13 +113,13 @@
 					     creations start nothing, so they land on the home. -->
 					<CrmEnrichmentWizard
 						kind={crmKind}
-						onStarted={(jobs) => (jobs[0] ? gotoJobLeads(jobs[0]) : goto('/v1/enrichments'))}
+						onStarted={(jobs) => (jobs[0] ? goto(`/v1/enrichments/${jobs[0].id}`) : goto('/v1/enrichments'))}
 					/>
 				{:else if kind}
 					<EnrichmentWizard
 						initialKind={kind}
 						initialInputMode={inputMode}
-						onStarted={gotoJobLeads}
+						onStarted={(job) => goto(`/v1/enrichments/${job.id}`)}
 					/>
 				{/if}
 			</section>

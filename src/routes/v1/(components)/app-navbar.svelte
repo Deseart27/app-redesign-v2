@@ -98,8 +98,8 @@
 		<RunningEnrichments />
 		<!-- Opens the wizard dialog in place, or the Enrichments home in the
 		     inline flow — per the prototype's enrichment-flow setting. -->
-		<Button variant="outline" size="sm" href={newEnrichmentEntryHref()}>
-			<Icon name="add" class="text-[16px] opacity-60" />
+		<Button size="sm" href={newEnrichmentEntryHref()}>
+			<Icon name="add" class="text-[16px]" />
 			New enrichment
 		</Button>
 		<div class="mx-1 h-6 w-px bg-fe-grey-400"></div>

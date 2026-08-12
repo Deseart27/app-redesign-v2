@@ -261,7 +261,7 @@
 					framed
 					kind={selectedCrmKind}
 					onExit={closeDialog}
-					onStarted={(jobs) => (jobs[0] ? gotoJobLeads(jobs[0]) : closeDialog())}
+					onStarted={(jobs) => (jobs[0] ? goto(`/v1/enrichments/${jobs[0].id}`) : closeDialog())}
 				/>
 			{:else if selectedKind}
 				<EnrichmentWizard
@@ -269,7 +269,7 @@
 					initialKind={selectedKind}
 					initialInputMode={selectedInputMode}
 					onExit={closeDialog}
-					onStarted={gotoJobLeads}
+					onStarted={(job) => goto(`/v1/enrichments/${job.id}`)}
 				/>
 			{/if}
 		</div>

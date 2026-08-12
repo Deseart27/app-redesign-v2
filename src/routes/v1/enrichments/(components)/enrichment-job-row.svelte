@@ -28,7 +28,7 @@
 		editCrmAutomation
 	} from '../../(components)/crm-automations-state.svelte';
 	import { CRM_TRIGGER_META } from '../../(components)/crm-enrichment-kinds';
-	import { integrationMeta } from '../../(components)/enrichment-sources';
+	import { integrationMeta, sourceMeta } from '../../(components)/enrichment-sources';
 	import { gotoJobLeads } from '../../(components)/enrichments-state.svelte';
 	import ListIcon from '../../(components)/list-icon.svelte';
 
@@ -41,7 +41,7 @@
 	 */
 	let { job, nested = false }: { job: EnrichmentJob; nested?: boolean } = $props();
 
-	const rowHref = $derived(jobLeadsPath(job));
+	const rowHref = $derived(`/v1/enrichments/${job.id}`);
 
 	/** Found-count chips per target, matching the tables' field colors. */
 	const FIELD_META: Record<EnrichmentTarget, { icon: string; label: string }> = {
@@ -109,6 +109,7 @@
 	// the row (or the menu item) edits it.
 	const triggerMeta = $derived(job.trigger ? CRM_TRIGGER_META[job.trigger] : undefined);
 	const automation = $derived(crmAutomationFor(job.automationId));
+	const source = $derived(sourceMeta(job.source));
 
 	// CRM jobs are named after their HubSpot list; once the crumb shows the
 	// list, repeating that name as the title would read "Stale SQLs › Stale
@@ -135,11 +136,6 @@
 					{...props}
 					href={rowHref}
 					class="absolute inset-0"
-					onclick={(event) => {
-						if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-						event.preventDefault();
-						gotoJobLeads(job);
-					}}
 				>
 					<span class="sr-only">Open {enrichmentJobName(job)}</span>
 				</a>
@@ -148,7 +144,7 @@
 		<ContextMenu.Content class="w-44">
 			<ContextMenu.Item onclick={() => gotoJobLeads(job)}>
 				<Icon name="table_view" class="text-fe-grey-600" />
-				View enrichment
+				View in Contacts
 			</ContextMenu.Item>
 			<ContextMenu.Item disabled={job.status !== 'completed'} onclick={() => downloadCsv(job)}>
 				<Icon name="download" class="text-fe-grey-600" />
@@ -169,80 +165,73 @@
 		</ContextMenu.Content>
 	</ContextMenu.Root>
 
-	{#if integration}
-		<span
-			class="relative flex size-5 shrink-0 items-center justify-center rounded-[4px] {integration.chip}"
-		>
-			<Icon name={integration.icon} class="text-[13px]" />
-			{#if triggerMeta}
-				<span
-					class="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full ring-2 ring-white {triggerMeta.chip}"
-					title={triggerMeta.label}
-				>
-					<Icon name={triggerMeta.icon} class="text-[9px]" />
-				</span>
-			{/if}
-		</span>
-	{:else if jobList}
-		<ListIcon icon={jobList.icon} color={jobList.color} class="size-5 rounded-[4px]" />
-	{:else}
-		<!-- Same "no list" placeholder as the Add to list dropdown. -->
-		<ListIcon
-			icon="folder"
-			class="size-5 rounded-[4px] border border-dashed border-fe-grey-400 text-fe-grey-500"
-		/>
-	{/if}
+	<!-- Leading icon: always the source chip (Manual, CSV, Search, API, etc.)
+	     so the job identity comes first, not the list. -->
+	<span
+		class="relative flex size-5 shrink-0 items-center justify-center rounded-[4px] {source.chip}"
+	>
+		<Icon name={source.icon} class="text-[13px]" />
+		{#if triggerMeta}
+			<span
+				class="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full ring-2 ring-white {triggerMeta.chip}"
+				title={triggerMeta.label}
+			>
+				<Icon name={triggerMeta.icon} class="text-[9px]" />
+			</span>
+		{/if}
+	</span>
 
 	<span class="flex min-w-0 flex-1 items-center gap-1.5">
-		<!-- Breadcrumb title: the container the run belongs to, then the run —
-		     "Favorites › Manual enrichment" for list jobs, "Stale SQLs ›
-		     Scheduled run" for automation runs. -->
+		<!-- Job name first, then list/automation as secondary info. -->
 		{#if triggerMeta}
 			{#if nested}
-				<!-- Inside the automation's accordion the kind is already on the
-				     header — the run's date is what tells runs apart. -->
 				<span class="truncate text-sm font-medium text-fe-grey-950">
 					{runDateLabel(jobUpdatedAt(job))}
 				</span>
 			{:else}
-				<span
-					class="max-w-36 shrink-0 truncate text-sm font-medium text-fe-grey-600"
-					title="Part of the {enrichmentJobName(job)} automation"
-				>
-					{enrichmentJobName(job)}
-				</span>
-				<Icon name="chevron_right" class="shrink-0 text-[14px] text-fe-grey-500" />
 				<span class="truncate text-sm font-medium text-fe-grey-950">
-					{triggerMeta.label}
+					{title}
 				</span>
+				{#if !nested}
+					<span class="ml-0.5 shrink-0 text-xs text-fe-grey-500">
+						{relativeTime(jobUpdatedAt(job))}
+					</span>
+				{/if}
+				{#if jobList}
+					<span
+						class="flex h-5 shrink-0 items-center gap-1 rounded-full border border-border bg-white px-1.5 text-xs text-fe-grey-600"
+						title="Started in {jobList.name}"
+					>
+						<ListIcon icon={jobList.icon} color={jobList.color} class="size-3.5 rounded-[2px]" />
+						<span class="max-w-24 truncate">{jobList.name}</span>
+					</span>
+				{/if}
 			{/if}
 		{:else}
-			{#if jobList}
-				<span
-					class="max-w-36 shrink-0 truncate text-sm font-medium text-fe-grey-600"
-					title="Started in {jobList.name}"
-				>
-					{jobList.name}
-				</span>
-				<Icon name="chevron_right" class="shrink-0 text-[14px] text-fe-grey-500" />
-			{/if}
 			<span class="truncate text-sm font-medium text-fe-grey-950">
 				{title}
 			</span>
-		{/if}
-		<!-- Nested rows drop the meta: the date is the title and the group
-		     header already carries the owner. -->
-		{#if !nested}
-			<span class="ml-0.5 shrink-0 text-xs text-fe-grey-500">
-				{relativeTime(jobUpdatedAt(job))} · {job.createdBy.split(' ')[0]}
-			</span>
+			{#if !nested}
+				<span class="ml-0.5 shrink-0 text-xs text-fe-grey-500">
+					{relativeTime(jobUpdatedAt(job))}
+				</span>
+			{/if}
+			{#if jobList}
+				<span
+					class="flex h-5 shrink-0 items-center gap-1 rounded-full border border-border bg-white px-1.5 text-xs text-fe-grey-600"
+					title="Started in {jobList.name}"
+				>
+					<ListIcon icon={jobList.icon} color={jobList.color} class="size-3.5 rounded-[2px]" />
+					<span class="max-w-24 truncate">{jobList.name}</span>
+				</span>
+			{/if}
 		{/if}
 	</span>
 
 	<span class="flex shrink-0 items-center gap-1.5">
 		<span
 			class="flex h-5 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
-			title="People in this enrichment"
+			title="Contacts in this enrichment"
 		>
 			<Icon name="group" class="text-[14px] text-fe-grey-600 opacity-60" />
 			<span class="text-xs font-medium text-fe-grey-700 tabular-nums">
@@ -298,7 +287,7 @@
 		<DropdownMenu.Content align="end" class="w-44">
 			<DropdownMenu.Item onclick={() => gotoJobLeads(job)}>
 				<Icon name="table_view" class="text-fe-grey-600" />
-				View enrichment
+				View in Contacts
 			</DropdownMenu.Item>
 			<DropdownMenu.Item disabled={job.status !== 'completed'} onclick={() => downloadCsv(job)}>
 				<Icon name="download" class="text-fe-grey-600" />

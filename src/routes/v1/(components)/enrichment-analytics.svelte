@@ -398,7 +398,7 @@
 		const contacts = scopeContacts;
 		const job = surface.startEnrichment(contacts, [metric.field], page.params.listId);
 		toast.success(
-			`Enrichment started on ${contacts.length} ${contacts.length === 1 ? 'person' : 'people'}`,
+			`Enrichment started on ${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}`,
 			{
 				action: { label: 'View job', onClick: () => (enrichmentUi.selectedJobId = job.id) }
 			}
@@ -634,7 +634,7 @@
 						{@render metricTitle(metric)}
 						<p class="text-xs text-fe-grey-600">
 							Finding {metric.label.toLowerCase()} for {metric.pending}
-							{metric.pending === 1 ? 'person' : 'people'} in this view — results will land here as they
+							{metric.pending === 1 ? 'contact' : 'contacts'} in this view — results will land here as they
 							come in.
 						</p>
 					</div>

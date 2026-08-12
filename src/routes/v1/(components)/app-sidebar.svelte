@@ -36,7 +36,7 @@
 			<Sidebar.MenuItem>
 				<!-- Opens the wizard dialog in place, or the Enrichments home in
 				     the inline flow — per the prototype's enrichment-flow setting. -->
-				<Sidebar.MenuButton variant="outline" tooltipContent="New enrichment">
+				<Sidebar.MenuButton variant="default" tooltipContent="New enrichment">
 					{#snippet child({ props })}
 						<a href={newEnrichmentEntryHref()} {...props}>
 							<Icon name="add" class="text-[16px] opacity-60" />

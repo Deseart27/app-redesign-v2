@@ -328,7 +328,7 @@
 	<div class="flex items-center px-4 pt-3">
 		<button
 			type="button"
-			class="flex cursor-pointer items-center gap-1 text-xs font-medium text-fe-grey-600 transition-colors hover:text-fe-grey-900"
+			class="flex cursor-pointer items-center gap-1 text-sm font-medium text-fe-grey-700 transition-colors hover:text-fe-grey-900"
 			aria-expanded={!listsCollapsed}
 			onclick={() => (listsCollapsed = !listsCollapsed)}
 		>

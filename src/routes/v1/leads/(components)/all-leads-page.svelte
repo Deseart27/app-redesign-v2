@@ -110,7 +110,7 @@
 							</DropdownMenu.Item>
 							<DropdownMenu.Item>
 								<Icon name="search" class="text-fe-grey-600" />
-								Find similar {type === 'company' ? 'companies' : 'people'}
+								Find similar {type === 'company' ? 'companies' : 'contacts'}
 							</DropdownMenu.Item>
 							<DropdownMenu.Separator />
 							<DropdownMenu.Item>
@@ -143,7 +143,7 @@
 			<!-- <Empty.Media variant="icon">
 				<Icon name={type === 'company' ? 'domain' : 'person_search'} />
 			</Empty.Media> -->
-			<Empty.Title>No {type === 'company' ? 'companies' : 'people'} yet</Empty.Title>
+			<Empty.Title>No {type === 'company' ? 'companies' : 'contacts'} yet</Empty.Title>
 			<Empty.Description>
 				Find prospects in the FullEnrich database, or import the leads you already have.
 			</Empty.Description>
@@ -151,7 +151,7 @@
 		<Empty.Content>
 			<div class="flex items-center gap-2">
 				<Button href="/v1/search">Find prospects</Button>
-				<Button variant="outline" href="/v1/enrichments?kind=contact-info">Import people</Button>
+				<Button variant="outline" href="/v1/enrichments?kind=contact-info">Import contacts</Button>
 			</div>
 		</Empty.Content>
 	</Empty.Root>

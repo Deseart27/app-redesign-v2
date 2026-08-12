@@ -210,7 +210,7 @@
 			<span class="flex shrink-0 items-center gap-1.5">
 				<span
 					class="flex h-5 items-center gap-0.5 rounded-full border border-border bg-white px-1.5"
-					title="People enriched across runs"
+					title="Contacts enriched across runs"
 				>
 					<Icon name="group" class="text-[14px] text-fe-grey-600 opacity-60" />
 					<span class="text-xs font-medium text-fe-grey-700 tabular-nums">

@@ -44,11 +44,11 @@
 
 	const surface = getSurface();
 
-	const entityPlural = $derived(type === 'company' ? 'companies' : 'people');
+	const entityPlural = $derived(type === 'company' ? 'companies' : 'contacts');
 
 	function entityLabel(count: number): string {
 		if (type === 'company') return count === 1 ? 'company' : 'companies';
-		return count === 1 ? 'person' : 'people';
+		return count === 1 ? 'contact' : 'contacts';
 	}
 
 	// --- Bulk actions -----------------------------------------------------

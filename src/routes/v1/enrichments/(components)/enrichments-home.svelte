@@ -11,23 +11,27 @@
 	import {
 		CURRENT_USER,
 		db,
+		enrichmentJobName,
 		jobUpdatedAt,
 		type EnrichmentJob,
 		type EnrichmentStatus,
 		type EnrichmentType
 	} from '$lib/data/contacts.svelte';
 	import { cn } from '$lib/utils';
-	import CrmAutomationGroup from '../../crm/(components)/crm-automation-group.svelte';
 	import { sourceGroupsFor, sourceLabel, sourceMeta } from '../../(components)/enrichment-sources';
 	import { jobMatchesType, TYPE_OPTIONS } from '../../(components)/enrichment-types';
 	import ListIcon from '../../(components)/list-icon.svelte';
 	import {
 		CARD_ACTIONS,
 		ENRICHMENT_CARDS,
-		enrichmentHref
+		enrichmentHref,
+		newEnrichmentEntryHref
 	} from '../../(components)/new-enrichment-dialog.svelte';
 	import { prototypeSettings } from '../../(components)/prototype-settings.svelte';
 	import EnrichmentJobRow from './enrichment-job-row.svelte';
+
+	// --- Search ---------------------------------------------------------------
+	let searchQuery = $state('');
 
 	// --- New enrichment CTAs -------------------------------------------------
 	// Same starter cards as the dialog's sidebar. In the dialog flow, clicking
@@ -95,10 +99,24 @@
 		return `${base} · ${selected.length}`;
 	}
 
+	/** Check if a job matches the current search query (job name or list name). */
+	function matchesSearch(job: EnrichmentJob): boolean {
+		if (!searchQuery.trim()) return true;
+		const query = searchQuery.trim().toLowerCase();
+		const jobName = enrichmentJobName(job).toLowerCase();
+		if (jobName.includes(query)) return true;
+		if (job.listId) {
+			const list = db.lists.find((l) => l.id === job.listId);
+			if (list && list.name.toLowerCase().includes(query)) return true;
+		}
+		return false;
+	}
+
 	const filteredJobs = $derived(
 		db.enrichments
 			.filter(
 				(job) =>
+					matchesSearch(job) &&
 					(ownerFilter.size === 0 || ownerFilter.has(job.createdBy)) &&
 					(listFilter.size === 0 || listFilter.has(job.listId ?? NO_LIST)) &&
 					(sourceFilter.size === 0 || sourceFilter.has(job.source)) &&
@@ -108,35 +126,8 @@
 			.toSorted((a, b) => new Date(jobUpdatedAt(b)).getTime() - new Date(jobUpdatedAt(a)).getTime())
 	);
 
-	// Same grouping as the simple CRM page: runs of one CRM automation fold
-	// under an accordion row instead of flooding the history. Runs are
-	// sorted newest-first, so placing each group where its newest run sits
-	// keeps the whole list ordered by latest activity. Unlike the CRM page,
-	// automations that never ran stay off this tab — this is a history of
-	// what actually happened; managing automations lives on the CRM page.
-	type HistoryEntry =
-		| { kind: 'job'; job: EnrichmentJob }
-		| { kind: 'automation'; automationId: string; jobs: EnrichmentJob[] };
-
-	const historyEntries = $derived.by<HistoryEntry[]>(() => {
-		const entries: HistoryEntry[] = [];
-		const groups = new Map<string, EnrichmentJob[]>();
-		for (const job of filteredJobs) {
-			if (!job.automationId) {
-				entries.push({ kind: 'job', job });
-				continue;
-			}
-			const group = groups.get(job.automationId);
-			if (group) {
-				group.push(job);
-			} else {
-				const jobs = [job];
-				groups.set(job.automationId, jobs);
-				entries.push({ kind: 'automation', automationId: job.automationId, jobs });
-			}
-		}
-		return entries;
-	});
+	// Flat list — no automation grouping here. Automation management
+	// lives on the CRM Enrichments page; this is a simple job history.
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -144,7 +135,7 @@
 		<!-- New enrichment CTAs -->
 		<section class="flex flex-col gap-4">
 			<header class="flex items-center justify-between gap-2">
-				<h1 class="text-xl font-medium text-fe-grey-950">New Enrichment</h1>
+				<h1 class="text-xl font-medium text-fe-grey-950">Enrichments</h1>
 				<span class="flex items-center gap-1 text-xs text-fe-grey-600">
 					<Icon name="schedule" class="text-[14px] opacity-70" />
 					Enrichments are stored 3 months
@@ -226,8 +217,30 @@
 
 		<!-- Job history -->
 		<section class="flex flex-col gap-4">
-			<header class="flex items-center justify-between gap-2">
-				<h2 class="text-base font-medium text-fe-grey-950">Enrichment history</h2>
+			<header class="flex flex-col gap-3">
+				<div class="flex items-center justify-between gap-2">
+					<h2 class="text-base font-medium text-fe-grey-950">Enrichment history</h2>
+				</div>
+
+				<!-- Search bar -->
+				<div class="relative">
+					<Icon name="search" class="absolute top-1/2 left-3 -translate-y-1/2 text-[16px] text-fe-grey-500" />
+					<input
+						type="text"
+						placeholder="Search enrichments..."
+						bind:value={searchQuery}
+						class="h-9 w-full rounded-lg border border-border bg-white pr-3 pl-9 text-sm text-fe-grey-900 shadow-2xs outline-none placeholder:text-fe-grey-500 focus:border-ring focus:ring-3 focus:ring-ring/50"
+					/>
+					{#if searchQuery}
+						<button
+							type="button"
+							class="absolute top-1/2 right-2.5 -translate-y-1/2 flex size-4 items-center justify-center rounded-full bg-fe-grey-200 text-fe-grey-600 hover:bg-fe-grey-300"
+							onclick={() => (searchQuery = '')}
+						>
+							<Icon name="close" class="text-[12px]" />
+						</button>
+					{/if}
+				</div>
 
 				<div class="flex flex-wrap items-center gap-1.5">
 					<span class="mr-1 text-sm text-muted-foreground">Filter by</span>
@@ -503,12 +516,8 @@
 				<div
 					class="flex flex-col divide-y divide-fe-grey-100 rounded-xl border border-border bg-white shadow-xs"
 				>
-					{#each historyEntries as entry (entry.kind === 'job' ? entry.job.id : entry.automationId)}
-						{#if entry.kind === 'job'}
-							<EnrichmentJobRow job={entry.job} />
-						{:else}
-							<CrmAutomationGroup automationId={entry.automationId} jobs={entry.jobs} />
-						{/if}
+					{#each filteredJobs as job (job.id)}
+						<EnrichmentJobRow {job} />
 					{/each}
 				</div>
 			{/if}

@@ -311,10 +311,10 @@
 			const batch = (inputMode === 'csv' ? csvPeople : manualPeople).map(saveEnrichmentLead);
 			job = startContactsEnrichment(batch, [...checkedFields], source, listId);
 		}
-		toast.success(`Enrichment started on ${inputCount} ${inputCount === 1 ? 'person' : 'people'}`, {
+		toast.success(`Enrichment started on ${inputCount} ${inputCount === 1 ? 'contact' : 'contacts'}`, {
 			description: 'It can take a few minutes to complete.',
 			action: {
-				label: 'View in lists',
+				label: 'View in Contacts',
 				onClick: () => gotoJobLeads(job)
 			}
 		});
@@ -692,7 +692,7 @@
 			{#if step === 'configure'}
 				<span class="text-sm text-fe-grey-900">
 					{inputCount}
-					{inputCount === 1 ? 'person' : 'people'}
+					{inputCount === 1 ? 'contact' : 'contacts'}
 				</span>
 			{/if}
 			<div class="ml-auto flex items-center gap-3">
@@ -702,7 +702,7 @@
 							Continue
 							{#if inputCount > 0}
 								<span class="font-normal tabular-nums opacity-70"
-									>with {inputCount} {inputCount === 1 ? 'person' : 'people'}</span
+									>with {inputCount} {inputCount === 1 ? 'contact' : 'contacts'}</span
 								>
 							{/if}
 						</Button>

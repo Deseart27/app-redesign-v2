@@ -283,7 +283,7 @@
 									Failed before enriching
 								{:else}
 									{formatCount(stats.total)}
-									{stats.total === 1 ? 'person' : 'people'} · {formatCount(stats.withResults)} enriched
+									{stats.total === 1 ? 'contact' : 'contacts'} · {formatCount(stats.withResults)} enriched
 								{/if}
 							</span>
 						</button>

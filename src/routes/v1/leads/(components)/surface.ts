@@ -68,11 +68,11 @@ export interface LeadsSurface {
 export const LEADS_SURFACE: LeadsSurface = {
 	id: 'leads',
 	labels: {
-		people: 'People',
+		people: 'Contacts',
 		companies: 'Companies',
-		peopleTitle: 'All people',
+		peopleTitle: 'All contacts',
 		companiesTitle: 'All companies',
-		allPeople: 'All people',
+		allPeople: 'All contacts',
 		allPeopleDescription: 'Everyone in your workspace',
 		allCompanies: 'All companies',
 		allCompaniesDescription: 'Every company in your workspace',

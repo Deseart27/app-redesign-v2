@@ -175,7 +175,7 @@
 <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
 	<div class="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-6 py-12">
 		<header class="flex items-center justify-between gap-2">
-			<h1 class="text-xl font-medium text-fe-grey-950">New CRM enrichment</h1>
+			<h1 class="text-xl font-medium text-fe-grey-950">CRM Enrichments</h1>
 
 			<!-- HubSpot sync status — dot + label, details on hover. -->
 			<Tooltip.Root>

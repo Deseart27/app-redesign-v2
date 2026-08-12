@@ -175,7 +175,7 @@
 									</DropdownMenu.Item>
 									<DropdownMenu.Item>
 										<Icon name="search" class="text-fe-grey-600" />
-										Find similar {type === 'company' ? 'companies' : 'people'}
+										Find similar {type === 'company' ? 'companies' : 'contacts'}
 									</DropdownMenu.Item>
 									<DropdownMenu.Separator />
 									<DropdownMenu.Item>

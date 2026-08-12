@@ -21,7 +21,7 @@
 				const stats = enrichmentStats(job);
 				toast.success(`${enrichmentJobName(job)} finished`, {
 					duration: 5000,
-					description: `${stats.withResults} of ${stats.total} ${stats.total === 1 ? 'person' : 'people'} got results.`,
+					description: `${stats.withResults} of ${stats.total} ${stats.total === 1 ? 'contact' : 'contacts'} got results.`,
 					action: {
 						label: 'View enrichment',
 						onClick: () => gotoJobLeads(job)

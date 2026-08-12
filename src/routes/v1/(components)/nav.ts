@@ -20,10 +20,10 @@ export const NAV_ITEMS: NavItem[] = [
 		description: 'Find your ideal customers across a 500M+ people and companies database.'
 	},
 	{
-		label: 'Lists',
+		label: 'Contacts',
 		href: `${BASE_PATH}/leads`,
-		icon: 'format_list_bulleted',
-		description: "All the people and companies you've saved or enriched."
+		icon: 'contacts',
+		description: "All the contacts and companies you've saved or enriched."
 	},
 	{
 		label: 'Enrichments',
@@ -45,13 +45,13 @@ export const NAV_ITEMS: NavItem[] = [
  */
 export const INTEGRATION_NAV_ITEMS: NavItem[] = [
 	{
-		label: 'CRM',
+		label: 'CRM Enrichments',
 		href: `${BASE_PATH}/crm`,
 		icon: 'custom-hubspot',
 		// Same chip as HubSpot-sourced jobs in the enrichments history.
 		chip: 'bg-orange-100',
 		description:
-			'Refresh stale records in your CRM with verified numbers, emails and B2B profile data.'
+			'Manage CRM automations and track enrichment runs on your HubSpot records.'
 	}
 ];
 
@@ -72,7 +72,7 @@ export const NAV_SECTIONS = [
 		]
 	},
 	{
-		label: 'Leads',
+		label: 'Contacts',
 		items: [
 			{
 				label: 'All contacts',

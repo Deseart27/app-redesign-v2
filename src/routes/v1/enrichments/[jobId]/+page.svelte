@@ -19,10 +19,10 @@
 		type EnrichmentJob
 	} from '$lib/data/contacts.svelte';
 	import { sourceMeta } from '../../(components)/enrichment-sources';
+	import { gotoJobLeads } from '../../(components)/enrichments-state.svelte';
 	import ListMembershipMenu from '../../leads/(components)/list-membership-menu.svelte';
 	import PeopleTable from '../../leads/(components)/people-table.svelte';
 	import EnrichmentDetailsSidebar from '../(components)/enrichment-details-sidebar.svelte';
-	import EnrichmentHistorySidebar from '../(components)/enrichment-history-sidebar.svelte';
 
 	const job = $derived(db.enrichments.find(({ id }) => id === page.params.jobId) ?? null);
 	const members = $derived(job ? contactsInEnrichment(job.id) : []);
@@ -97,25 +97,20 @@
 		class="mb-3 flex h-[calc(100dvh-var(--page-offset,68px))] overflow-clip rounded-xl border border-border bg-white shadow-xs"
 	>
 		<Resizable.PaneGroup direction="horizontal" class="min-w-0 flex-1">
-			<!-- The history sidebar for hopping between jobs — the home view
-			     lists them in the page itself. -->
-			<Resizable.Pane
-				order={1}
-				defaultSize={toPercent(SIDEBAR.default, FALLBACK.default)}
-				minSize={toPercent(SIDEBAR.min, FALLBACK.min)}
-				maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
-				class="flex"
-			>
-				<EnrichmentHistorySidebar />
-			</Resizable.Pane>
-			<Resizable.Handle />
-
-			<Resizable.Pane order={2} class="flex min-w-0 flex-col">
+			<Resizable.Pane order={1} class="flex min-w-0 flex-col">
 				{@const stats = enrichmentStats(job, members)}
 				<header
 					class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3"
 				>
 					<div class="flex min-w-0 items-center gap-3 px-2">
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label="Back to enrichments"
+							onclick={() => goto('/v1/enrichments')}
+						>
+							<Icon name="chevron_left" class="text-[20px] text-fe-grey-600" />
+						</Button>
 						<!-- Source chip, like list icons in the Leads header. -->
 						<span
 							class="flex size-6 shrink-0 items-center justify-center rounded-sm {sourceMeta(
@@ -133,7 +128,7 @@
 							{#if job.status === 'in-progress'}
 								<Badge variant="purple" class="pl-1.5">
 									<Spinner class="size-4 text-primary" />
-									{stats.processed}/{stats.total} people
+									{stats.processed}/{stats.total} contacts
 								</Badge>
 							{:else if job.status === 'failed'}
 								<Badge variant="red" class="pr-0.5 pl-1.5">
@@ -167,9 +162,9 @@
 								<Icon name="north_east" class="text-[16px] opacity-75" />
 							</Button>
 						{/if}
-						<Button size="sm" variant="ghost" onclick={() => goto(basePath('people'))}>
-							<Icon name="table_view" class="text-[16px] opacity-75" />
-							View in lists
+						<Button size="sm" variant="outline" onclick={() => gotoJobLeads(job)}>
+							<Icon name="contacts" class="text-[16px] opacity-75" />
+							View in Contacts
 						</Button>
 
 						<DropdownMenu.Root bind:open={addToListOpen}>
@@ -214,9 +209,9 @@
 			</Resizable.Pane>
 
 			<Resizable.Handle />
-			<!-- The details sidebar opens at its narrowest allowed width. -->
+			<!-- The details sidebar on the right, like in Contacts. -->
 			<Resizable.Pane
-				order={3}
+				order={2}
 				defaultSize={toPercent(SIDEBAR.min, FALLBACK.min)}
 				minSize={toPercent(SIDEBAR.min, FALLBACK.min)}
 				maxSize={toPercent(SIDEBAR.max, FALLBACK.max)}
